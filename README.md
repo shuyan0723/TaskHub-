@@ -1,0 +1,144 @@
+# TaskHub — 任务/待办管理系统后端
+
+Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
+
+> 说明：原本计划用 MySQL，但当前网络无法从 MySQL 官网下载安装包，暂时复用本机已有的 PostgreSQL 16（独立数据目录、独立端口 5433、独立数据库 `taskhub`）。JPA/Flyway 代码基本一致，后续要切 MySQL 只需换驱动、URL 和迁移脚本方言。
+
+## 当前进度
+
+- [x] 阶段 0：数据库连接 + Flyway 建表 + JPA 实体/Repository + 数据库自检接口
+- [x] 阶段 1：统一响应格式 + 全局异常处理
+- [x] 阶段 2：用户注册 / 登录 + BCrypt + JWT + Spring Security
+- [ ] 阶段 3：任务 CRUD + 归属校验
+- [ ] 阶段 4：分页、筛选、搜索、排序
+- [ ] 阶段 5：管理员与角色权限
+- [ ] 阶段 6：自动化测试
+- [ ] 阶段 7：Swagger + Actuator
+- [ ] 阶段 8：Dockerfile + docker-compose
+
+## 本地启动
+
+```powershell
+# 1. 启动数据库（PostgreSQL 16，127.0.0.1:5433）
+powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
+
+# 2. 启动应用（默认端口 8082，可在 application.yml 或命令行覆盖）
+mvn spring-boot:run
+
+# 或打包后运行
+mvn -DskipTests package
+java -jar target\backend-0.0.1-SNAPSHOT.jar
+```
+
+验证：
+
+```powershell
+curl.exe http://127.0.0.1:8082/api/ping
+curl.exe http://127.0.0.1:8082/api/system/db
+```
+
+统一响应格式（`code = 0` 表示成功）：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": { "status": "ok", "app": "backend" },
+  "timestamp": "2026-12-21T02:00:12Z"
+}
+```
+
+停止：
+
+```powershell
+# 应用：在运行它的终端按 Ctrl + C
+powershell -ExecutionPolicy Bypass -File scripts\db-stop.ps1
+```
+
+## 配置
+
+`src/main/resources/application.yml` 中的数据库连接默认值：
+
+| 配置项 | 默认值 | 可用环境变量覆盖 |
+|---|---|---|
+| JDBC URL | `jdbc:postgresql://127.0.0.1:5433/taskhub` | `DB_URL` |
+| 用户名 | `taskhub` | `DB_USERNAME` |
+| 密码 | `taskhub` | `DB_PASSWORD` |
+| 服务端口 | `8082` | `SERVER_PORT` |
+| JWT 密钥 | `application.yml` 默认值（生产环境务必覆盖） | `JWT_SECRET` |
+| JWT 有效期（分钟） | `120` | `JWT_EXPIRATION_MINUTES` |
+
+## 认证接口
+
+除 `/api/ping` 和 `/api/auth/**` 外，其它接口都需要在请求头带 `Authorization: Bearer <token>`。
+
+```powershell
+# 注册（默认角色 USER）
+$register = @{ username = "alice"; email = "alice@example.com"; password = "password123"; nickname = "Alice" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8082/api/auth/register -ContentType "application/json" -Body $register
+
+# 登录，拿到 token
+$login = @{ username = "alice"; password = "password123" } | ConvertTo-Json
+$resp = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8082/api/auth/login -ContentType "application/json" -Body $login
+$token = $resp.data.token
+
+# 获取当前用户
+Invoke-RestMethod -Uri http://127.0.0.1:8082/api/users/me -Headers @{ Authorization = "Bearer $token" }
+
+# 数据库自检（同样需要登录）
+Invoke-RestMethod -Uri http://127.0.0.1:8082/api/system/db -Headers @{ Authorization = "Bearer $token" }
+```
+
+密码使用 BCrypt 存储；JWT 签名算法为 HS256；未登录或 token 无效返回 401 统一 JSON。
+
+## 数据库查看器（pgweb）
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
+```
+
+然后浏览器打开 <http://127.0.0.1:8084/>。
+
+- 连接信息：Host `127.0.0.1`，Port `5433`，Database `taskhub`，User `taskhub`，Password `taskhub`。
+- 注意：`http://127.0.0.1:8081/` 是 ManjuForge 自带的 pgweb，查看的是另一个库（`5432/manjuforge`，只读），不是本项目的 `taskhub`。
+- 本项目查看器是本机开发用、可写；不要拿来做生产环境入口。
+
+## 目录结构
+
+```text
+src/main/java/com/example/backend/
+├── BackendApplication.java
+├── common/
+│   ├── ApiResponse.java            统一响应结构
+│   ├── ErrorCode.java              业务错误码
+│   ├── BusinessException.java      业务异常
+│   └── GlobalExceptionHandler.java 全局异常处理
+├── web/
+│   ├── PingController.java        GET /api/ping
+│   └── SystemController.java      GET /api/system/db（数据库自检）
+├── user/                          用户实体、角色、Repository
+│   ├── dto/                       注册/登录/用户响应 DTO
+│   ├── AuthService.java           注册、登录
+│   ├── AuthController.java        POST /api/auth/register、/api/auth/login
+│   ├── UserService.java
+│   └── UserController.java        GET /api/users/me
+├── security/
+│   ├── JwtService.java            签发 / 解析 JWT
+│   ├── JwtAuthenticationFilter.java
+│   ├── LoginUser.java
+│   ├── UserDetailsServiceImpl.java
+│   ├── RestAuthenticationEntryPoint.java  401 JSON
+│   └── RestAccessDeniedHandler.java       403 JSON
+├── config/
+│   └── SecurityConfig.java        过滤器链、PasswordEncoder、AuthenticationManager
+└── task/                          任务实体、状态、优先级、Repository
+
+src/main/resources/
+├── application.yml
+└── db/migration/V1__init.sql      Flyway 建表脚本
+
+scripts/
+├── db-start.ps1                   启动本地 PostgreSQL
+├── db-stop.ps1                    停止本地 PostgreSQL
+└── db-ui.ps1                      启动 taskhub 的 pgweb 查看器（8084）
+```

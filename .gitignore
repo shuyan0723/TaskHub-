@@ -1,0 +1,19 @@
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+### IDE ###
+.idea/
+*.iml
+.vscode/
+*.swp
+
+### OS ###
+.DS_Store
+Thumbs.db
+
+### 本地敏感配置（数据库密码、密钥）不要进仓库 ###
+application-local.yml
+.env
+
+### 本地数据库数据目录（便携版 PostgreSQL 的数据） ###
+.local/
