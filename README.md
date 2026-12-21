@@ -15,7 +15,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 4：分页、筛选、搜索、排序
 - [ ] 阶段 5：管理员与角色权限
 - [x] 阶段 6：自动化测试 + GitHub Actions CI
-- [ ] 阶段 7：Swagger + Actuator
+- [x] 阶段 7：Swagger + Actuator
 - [ ] 阶段 8：Dockerfile + docker-compose
 - [x] 移动端前端（React Native + Expo）：注册/登录、任务列表分页筛选搜索排序、任务 CRUD
 
@@ -70,6 +70,7 @@ mvn test
 
 - 单元测试（JUnit 5 + Mockito）：注册/登录逻辑、密码加密、重复注册、任务 CRUD/部分更新、分页参数校验、JWT 签发与解析
 - API 集成测试（Spring Boot Test + MockMvc + H2）：注册/登录、参数校验、401/409、任务归属隔离、分页/筛选/搜索/排序
+- 文档与健康检查测试：`/v3/api-docs`、Swagger UI、`/actuator/health`、`/actuator/info`
 
 GitHub Actions 会在每次 push / PR 时自动执行：
 
@@ -94,7 +95,7 @@ GitHub Actions 会在每次 push / PR 时自动执行：
 
 ## 认证接口
 
-除 `/api/ping` 和 `/api/auth/**` 外，其它接口都需要在请求头带 `Authorization: Bearer <token>`。
+除 `/api/ping`、`/api/auth/**`、`/swagger-ui/**`、`/v3/api-docs/**`、`/actuator/health`、`/actuator/info` 外，其它接口都需要在请求头带 `Authorization: Bearer <token>`。
 
 ```powershell
 # 注册（默认角色 USER）
@@ -191,6 +192,22 @@ React Native + Expo + TypeScript + Expo Router + React Native Paper。
 - 已实现：注册/登录/退出、JWT 存 SecureStore、任务列表（分页、下拉刷新、筛选、搜索、排序）、任务新建/编辑/删除
 - 先支持 Android 真机（Expo Go）；iOS 代码按跨平台方式编写，待后续用 iPhone 验证
 - 启动和手机测试步骤见 [frontend/README.md](frontend/README.md)
+
+## API 文档与健康检查
+
+- Swagger UI：<http://127.0.0.1:8082/swagger-ui.html>
+- OpenAPI JSON：<http://127.0.0.1:8082/v3/api-docs>
+- 健康检查：<http://127.0.0.1:8082/actuator/health>
+- 应用信息：<http://127.0.0.1:8082/actuator/info>
+
+Swagger 使用方式：
+
+1. 先调用 `/api/auth/login` 拿到 token（也可以在 Swagger 里先注册、登录）
+2. 打开 Swagger UI，点右上角 **Authorize**
+3. 只填 token（不用手动加 `Bearer ` 前缀，Swagger 会自动加）
+4. 再调用需要登录的任务接口
+
+Actuator 只暴露 `health` 和 `info` 两个端点，其它端点不对外暴露；`health` 不展示数据库等内部细节。
 
 ## 数据库查看器（pgweb）
 

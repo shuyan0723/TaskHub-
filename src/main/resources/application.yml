@@ -40,6 +40,25 @@ springdoc:
   swagger-ui:
     persistAuthorization: true
 
+# Actuator：只暴露健康检查和 info；健康检查不展示数据库等内部细节
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+info:
+  app:
+    name: taskhub-backend
+    description: Task management backend
+    version: 0.0.1-SNAPSHOT
+
 # 日志级别：DEBUG 能看到 Spring 的装配过程，第一次看很有用，稳定后调回 INFO
 logging:
   level:

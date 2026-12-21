@@ -73,6 +73,12 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- Actuator：健康检查与运行时信息 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
         <!-- JWT：签发和解析 token（api 编译时用，impl/jackson 运行时用） -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
