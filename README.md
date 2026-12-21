@@ -16,7 +16,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 5：管理员与角色权限
 - [x] 阶段 6：自动化测试 + GitHub Actions CI
 - [x] 阶段 7：Swagger + Actuator
-- [ ] 阶段 8：Dockerfile + docker-compose
+- [x] 阶段 8：Dockerfile + docker-compose（文件已完成；本机未安装 Docker，尚未实跑验证）
 - [x] 移动端前端（React Native + Expo）：注册/登录、任务列表分页筛选搜索排序、任务 CRUD、管理员页面
 
 ## 本地启动
@@ -57,6 +57,39 @@ curl.exe http://127.0.0.1:8082/api/system/db
 # 应用：在运行它的终端按 Ctrl + C
 powershell -ExecutionPolicy Bypass -File scripts\db-stop.ps1
 ```
+
+## Docker 启动（需 Docker Desktop）
+
+前提：电脑已安装并启动 **Docker Desktop**（Windows 还需要 WSL2）。本机当前未安装 Docker，所以下面的命令还没有实际运行验证。
+
+```powershell
+# 先停掉本机占用 8082 的后端，避免端口冲突
+docker compose up --build -d
+
+# 查看状态 / 日志
+docker compose ps
+docker compose logs -f app
+
+# 停止
+docker compose down
+
+# 停止并清空数据库数据卷（数据会丢失，谨慎）
+docker compose down -v
+```
+
+- 应用：<http://127.0.0.1:8082>
+- Swagger UI：<http://127.0.0.1:8082/swagger-ui.html>
+- 健康检查：<http://127.0.0.1:8082/actuator/health>
+- 数据库容器使用 PostgreSQL 16，映射到主机 **5434**（本机开发库用 5433，互不冲突），库名/用户名/密码都是 `taskhub`
+- 数据库数据保存在 `taskhub-db-data` 数据卷里；首次启动会执行 Flyway V1/V2，并创建默认管理员 `admin / admin123`
+- 如果本机 8082 被占用，可以改主机端口：
+
+  ```powershell
+  $env:APP_PORT = "8083"
+  docker compose up --build -d
+  ```
+
+- 生产环境部署前请替换 `JWT_SECRET`、数据库密码，并收紧 `CORS_ALLOWED_ORIGINS`
 
 ## 自动化测试
 

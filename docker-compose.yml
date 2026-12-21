@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: taskhub-db
+    environment:
+      POSTGRES_DB: taskhub
+      POSTGRES_USER: taskhub
+      POSTGRES_PASSWORD: taskhub
+    # 映射到主机 5434，避免和本机开发用的 5433 冲突
+    ports:
+      - "5434:5432"
+    volumes:
+      - taskhub-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taskhub -d taskhub"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: taskhub-app
+    environment:
+      DB_URL: "jdbc:postgresql://db:5432/taskhub"
+      DB_USERNAME: "taskhub"
+      DB_PASSWORD: "taskhub"
+      SERVER_PORT: "8082"
+      JWT_SECRET: "${JWT_SECRET:-change-me-in-production-please-use-a-long-random-secret-key-at-least-32-bytes}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-http://localhost:*,http://127.0.0.1:*,http://10.1.6.16:*}"
+    ports:
+      - "${APP_PORT:-8082}:8082"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8082/actuator/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    restart: unless-stopped
+
+volumes:
+  taskhub-db-data:
