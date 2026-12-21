@@ -20,7 +20,7 @@ Android / iOS 通用的任务管理客户端，对接本仓库的 Spring Boot �
 - 任务列表：分页加载（下拉刷新、滚动到底自动加载更多）、关键词搜索、状态/优先级筛选、排序
 - 任务新建 / 编辑 / 删除；编辑只提交改动过的字段
 - 加载中、空列表、请求失败、表单校验提示
-- 管理员功能暂未实现（等后端阶段 5 完成后再加）
+- 管理员功能：管理员登录后从任务页进入「管理后台」，可查看/搜索用户、修改用户角色、查看所有人的任务并删除
 
 ## 运行前准备
 
@@ -85,6 +85,11 @@ pnpm exec expo start --port 8088 --tunnel
 6. 点任务卡片的编辑按钮，修改后返回列表，列表应自动刷新。
 7. 点删除按钮，确认后任务消失。
 8. 退出登录，应该回到登录页。
+9. 管理员测试：用 `admin / admin123` 登录
+   - 任务页右上角会出现管理后台图标，点进去
+   - 「用户管理」：搜索用户、翻页、把普通用户设为管理员或反向操作
+   - 「任务管理」：查看所有用户的任务，按用户 ID / 状态 / 优先级 / 关键词筛选，删除任意任务
+   - 普通用户登录后看不到管理入口，直接访问管理接口会返回 403
 
 ## 目录结构
 
@@ -100,14 +105,16 @@ frontend/
 │   │   │   └── register.tsx
 │   │   └── (app)/
 │   │       ├── _layout.tsx      登录守卫
+│   │       ├── admin/
+│   │       │   └── index.tsx    管理后台（用户管理 / 任务管理）
 │   │       └── tasks/
 │   │           ├── index.tsx    任务列表
 │   │           ├── new.tsx      新建任务
 │   │           └── [id].tsx     编辑任务
-│   ├── api/                     http.ts / auth.ts / tasks.ts
+│   ├── api/                     http.ts / auth.ts / tasks.ts / admin.ts
 │   ├── auth/                    AuthContext.tsx / tokenStore.ts
-│   ├── components/              TaskCard / FilterSheet / TaskForm / AuthScreen ...
-│   ├── hooks/                   useTasks.ts
+│   ├── components/              TaskCard / FilterSheet / TaskForm / AuthScreen / admin/*
+│   ├── hooks/                   useTasks.ts / useAdminUsers.ts / useAdminTasks.ts
 │   ├── types/                   api.ts / task.ts / user.ts
 │   ├── utils/                   date.ts / error.ts / taskMeta.ts
 │   └── theme.ts
@@ -128,6 +135,10 @@ frontend/
 | 创建任务 | `POST /api/tasks` |
 | 更新任务 | `PATCH /api/tasks/{id}` |
 | 删除任务 | `DELETE /api/tasks/{id}` |
+| 管理员用户列表 | `GET /api/admin/users`（page/size/keyword） |
+| 修改用户角色 | `PATCH /api/admin/users/{id}/role` |
+| 管理员任务列表 | `GET /api/admin/tasks`（page/size/userId/status/priority/keyword/sortBy/sortDir） |
+| 管理员删除任务 | `DELETE /api/admin/tasks/{id}` |
 
 ## 常用脚本
 

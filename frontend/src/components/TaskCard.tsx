@@ -13,11 +13,17 @@ import {
 
 interface TaskCardProps {
   task: Task;
-  onEdit: (task: Task) => void;
-  onDelete: (task: Task) => void;
+  onEdit?: (task: Task) => void;
+  onDelete?: (task: Task) => void;
+  showOwner?: boolean;
 }
 
-export const TaskCard = memo(function TaskCard({ task, onEdit, onDelete }: TaskCardProps) {
+export const TaskCard = memo(function TaskCard({
+  task,
+  onEdit,
+  onDelete,
+  showOwner = false,
+}: TaskCardProps) {
   return (
     <Card style={styles.card} mode="outlined">
       <Card.Content>
@@ -25,21 +31,27 @@ export const TaskCard = memo(function TaskCard({ task, onEdit, onDelete }: TaskC
           <Text variant="titleMedium" style={styles.title} numberOfLines={2}>
             {task.title}
           </Text>
-          <View style={styles.actions}>
-            <IconButton
-              icon="pencil-outline"
-              size={20}
-              onPress={() => onEdit(task)}
-              accessibilityLabel="编辑任务"
-            />
-            <IconButton
-              icon="trash-can-outline"
-              size={20}
-              iconColor="#dc2626"
-              onPress={() => onDelete(task)}
-              accessibilityLabel="删除任务"
-            />
-          </View>
+          {onEdit || onDelete ? (
+            <View style={styles.actions}>
+              {onEdit ? (
+                <IconButton
+                  icon="pencil-outline"
+                  size={20}
+                  onPress={() => onEdit(task)}
+                  accessibilityLabel="编辑任务"
+                />
+              ) : null}
+              {onDelete ? (
+                <IconButton
+                  icon="trash-can-outline"
+                  size={20}
+                  iconColor="#dc2626"
+                  onPress={() => onDelete(task)}
+                  accessibilityLabel="删除任务"
+                />
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         {task.description ? (
@@ -64,6 +76,12 @@ export const TaskCard = memo(function TaskCard({ task, onEdit, onDelete }: TaskC
             {PRIORITY_LABELS[task.priority]}优先级
           </Chip>
         </View>
+
+        {showOwner ? (
+          <Text variant="bodySmall" style={styles.owner}>
+            用户 ID：{task.userId}
+          </Text>
+        ) : null}
 
         <Text variant="bodySmall" style={styles.dueDate}>
           截止：{formatDateTime(task.dueDate)}
@@ -108,6 +126,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#f1f5f9',
   },
   dueDate: {
+    marginTop: 8,
+    color: '#64748b',
+  },
+  owner: {
     marginTop: 8,
     color: '#64748b',
   },

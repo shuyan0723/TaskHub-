@@ -17,7 +17,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 6：自动化测试 + GitHub Actions CI
 - [x] 阶段 7：Swagger + Actuator
 - [ ] 阶段 8：Dockerfile + docker-compose
-- [x] 移动端前端（React Native + Expo）：注册/登录、任务列表分页筛选搜索排序、任务 CRUD
+- [x] 移动端前端（React Native + Expo）：注册/登录、任务列表分页筛选搜索排序、任务 CRUD、管理员页面
 
 ## 本地启动
 
@@ -226,7 +226,7 @@ Invoke-RestMethod -Uri http://127.0.0.1:8082/api/admin/users -Headers @{ Authori
 
 React Native + Expo + TypeScript + Expo Router + React Native Paper。
 
-- 已实现：注册/登录/退出、JWT 存 SecureStore、任务列表（分页、下拉刷新、筛选、搜索、排序）、任务新建/编辑/删除
+- 已实现：注册/登录/退出、JWT 存 SecureStore、任务列表（分页、下拉刷新、筛选、搜索、排序）、任务新建/编辑/删除、管理员用户/任务管理页面
 - 先支持 Android 真机（Expo Go）；iOS 代码按跨平台方式编写，待后续用 iPhone 验证
 - 启动和手机测试步骤见 [frontend/README.md](frontend/README.md)
 

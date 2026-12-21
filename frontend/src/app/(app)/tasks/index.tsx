@@ -102,7 +102,16 @@ export default function TaskListScreen() {
             {user?.nickname || user?.username}
           </Text>
         </View>
-        <IconButton icon="logout" onPress={handleLogout} accessibilityLabel="退出登录" />
+        <View style={styles.headerActions}>
+          {user?.role === 'ADMIN' ? (
+            <IconButton
+              icon="shield-account-outline"
+              onPress={() => router.push('/admin')}
+              accessibilityLabel="管理后台"
+            />
+          ) : null}
+          <IconButton icon="logout" onPress={handleLogout} accessibilityLabel="退出登录" />
+        </View>
       </View>
 
       <View style={styles.toolbar}>
@@ -235,6 +244,10 @@ const styles = StyleSheet.create({
   headerSubtitle: {
     marginTop: 2,
     color: COLORS.textMuted,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   toolbar: {
     paddingHorizontal: 16,
