@@ -1,5 +1,7 @@
 # TaskHub — 任务/待办管理系统后端
 
+![CI](https://github.com/shuyan0723/TaskHub-/actions/workflows/ci.yml/badge.svg)
+
 Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 
 > 说明：原本计划用 MySQL，但当前网络无法从 MySQL 官网下载安装包，暂时复用本机已有的 PostgreSQL 16（独立数据目录、独立端口 5433、独立数据库 `taskhub`）。JPA/Flyway 代码基本一致，后续要切 MySQL 只需换驱动、URL 和迁移脚本方言。
@@ -12,7 +14,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 3：任务 CRUD + 归属校验
 - [x] 阶段 4：分页、筛选、搜索、排序
 - [ ] 阶段 5：管理员与角色权限
-- [ ] 阶段 6：自动化测试
+- [x] 阶段 6：自动化测试 + GitHub Actions CI
 - [ ] 阶段 7：Swagger + Actuator
 - [ ] 阶段 8：Dockerfile + docker-compose
 - [x] 移动端前端（React Native + Expo）：注册/登录、任务列表分页筛选搜索排序、任务 CRUD
@@ -55,6 +57,26 @@ curl.exe http://127.0.0.1:8082/api/system/db
 # 应用：在运行它的终端按 Ctrl + C
 powershell -ExecutionPolicy Bypass -File scripts\db-stop.ps1
 ```
+
+## 自动化测试
+
+后端测试不依赖本机 PostgreSQL：`test` profile 使用 H2 内存数据库并关闭 Flyway，所以**不用启动数据库和后端也能跑测试**。
+
+```powershell
+mvn test
+```
+
+测试覆盖：
+
+- 单元测试（JUnit 5 + Mockito）：注册/登录逻辑、密码加密、重复注册、任务 CRUD/部分更新、分页参数校验、JWT 签发与解析
+- API 集成测试（Spring Boot Test + MockMvc + H2）：注册/登录、参数校验、401/409、任务归属隔离、分页/筛选/搜索/排序
+
+GitHub Actions 会在每次 push / PR 时自动执行：
+
+- 后端 `mvn test`
+- 前端 `pnpm install --frozen-lockfile` + `pnpm typecheck`
+
+工作流文件：`.github/workflows/ci.yml`
 
 ## 配置
 
