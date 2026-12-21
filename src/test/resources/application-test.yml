@@ -14,3 +14,7 @@ spring:
 jwt:
   secret: test-secret-key-for-automated-tests-that-is-long-enough-123456
   expiration-minutes: 60
+
+bookhub:
+  storage:
+    root: target/test-storage

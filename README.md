@@ -14,7 +14,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；手机端现在是 5 个底部 Tab 的占位页面。后续从阶段 1（1000 本书导入）开始。
+> **当前状态**：阶段 0–1 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1000 本公版书并开放书籍/章节接口；手机端现在是 5 个底部 Tab 的占位页面，后续从阶段 2（首页瀑布流、书籍详情、头像）开始。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -198,6 +198,17 @@ powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
 powershell -ExecutionPolicy Bypass -File scripts\db-create-bookhub.ps1
 ```
 
+### 导入公版书
+
+书籍原始数据放在 `.local/import/`（`catalog.json` + `texts/`，不提交 Git）。先打包，再执行：
+
+```powershell
+mvn -DskipTests package
+powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
+```
+
+导入器会把章节正文写到 `.local/storage/books/`，把书籍元数据写入 `bookhub`；重复执行会跳过已导入的书。
+
 数据库查看器：
 
 ```powershell
@@ -269,14 +280,15 @@ EXPO_PUBLIC_API_BASE_URL=http://10.1.6.16:8082
 
 ## 书籍数据
 
-- 目标：1000 本以上
-- 来源：Project Gutenberg / Gutendex 等公版书源，必要时补充中文公版古籍
-- 正文、封面、Lucene 索引和 AI 切块数据放在 `.local/`，不提交 Git
-- 完整正文不放在数据库大字段里，数据库存元数据、章节结构、切块和索引信息
-- 封面缺失时生成占位封面
-- 导入流程可重复执行、自动去重
+- 已导入 **1000 本 Project Gutenberg 公版英文书**
+- 书籍元数据在 `bookhub`：`books`、`authors`、`tags`、`chapters` 等表
+- 章节正文在 `.local/storage/books/`；原始下载数据在 `.local/import/`，都不提交 Git
+- 导入流程可重复执行、自动去重；`scripts\import-books.ps1` 用于本地导入
+- 完整正文不放在数据库大字段里，数据库存元数据、章节结构和文件路径
+- `chapter_chunks` 表已建好，搜索/AI 阶段再填充章节切块
+- 封面暂未批量下载，后续首页阶段会使用占位封面或补充封面数据
 
-阶段 1 会提供导入脚本，并在完成后验证：
+验证：
 
 ```sql
 select count(*) from books;
@@ -389,7 +401,7 @@ backend/
 | 阶段 | 内容 |
 |---|---|
 | 0 | ✅ 清理旧 TaskHub 任务功能，新建 `bookhub`，5 Tab 骨架 |
-| 1 | 导入 1000 本公版书，书籍/章节接口 |
+| 1 | ✅ 导入 1000 本公版书，书籍/章节接口 |
 | 2 | 首页双列瀑布流、书籍详情、我的/头像 |
 | 3 | 书架、阅读器、阅读进度同步 |
 | 4 | 搜索、AI 根据内容找书 |

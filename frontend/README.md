@@ -2,7 +2,7 @@
 
 AI 阅读 App 的 Android / iOS 客户端，对接本仓库的 Spring Boot 后端。
 
-> 当前状态：阶段 0 已完成。旧 TaskHub 任务页面已删除，底部 5 个 Tab 占位页面已接入；后续按阶段接入真实阅读功能。
+> 当前状态：阶段 0–1 已完成。旧 TaskHub 任务页面已删除；底部 5 个 Tab 仍为占位页面；后端已导入 1000 本书并提供书籍/章节接口；手机端已新增 `api/books.ts` 和 `types/book.ts`，下一阶段接入首页瀑布流、书籍详情和头像。
 >
 > 项目整体介绍、架构、接口与详细开发阶段见根目录 [README.md](../README.md) 和 [开发方案](../docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 

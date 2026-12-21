@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.common.ApiResponse;
 import com.example.backend.config.OpenApiConfig;
+import com.example.backend.book.BookRepository;
 import com.example.backend.user.UserRepository;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,9 +28,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 public class SystemController {
 
     private final UserRepository userRepository;
+    private final BookRepository bookRepository;
 
-    public SystemController(UserRepository userRepository) {
+    public SystemController(UserRepository userRepository, BookRepository bookRepository) {
         this.userRepository = userRepository;
+        this.bookRepository = bookRepository;
     }
 
     @Operation(summary = "数据库自检")
@@ -37,7 +40,8 @@ public class SystemController {
     public ApiResponse<Map<String, Object>> dbCheck() {
         return ApiResponse.ok(Map.of(
                 "status", "ok",
-                "users", userRepository.count()
+                "users", userRepository.count(),
+                "books", bookRepository.count()
         ));
     }
 }

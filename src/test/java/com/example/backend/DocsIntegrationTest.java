@@ -26,6 +26,7 @@ class DocsIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(content().string(containsString("/api/auth/login")))
                 .andExpect(content().string(containsString("/api/users/me")))
+                .andExpect(content().string(containsString("/api/books")))
                 .andExpect(content().string(containsString("\"bearerAuth\"")));
     }
 
