@@ -1,4 +1,4 @@
-# 停止本项目的本地 PostgreSQL（端口 5433）。
+﻿# 停止本项目的本地 PostgreSQL（端口 5433）。
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot

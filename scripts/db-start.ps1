@@ -1,4 +1,4 @@
-# 启动本项目的本地 PostgreSQL（端口 5433）。
+﻿# 启动本项目的本地 PostgreSQL（端口 5433）。
 # 默认复用 ManjuForge 自带的 PostgreSQL 16 二进制；如果你自己装了 PostgreSQL，可设置环境变量 PG_BIN 指向它的 bin 目录。
 $ErrorActionPreference = "Stop"
 
