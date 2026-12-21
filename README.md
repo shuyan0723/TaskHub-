@@ -68,6 +68,7 @@ powershell -ExecutionPolicy Bypass -File scripts\db-stop.ps1
 | 服务端口 | `8082` | `SERVER_PORT` |
 | JWT 密钥 | `application.yml` 默认值（生产环境务必覆盖） | `JWT_SECRET` |
 | JWT 有效期（分钟） | `120` | `JWT_EXPIRATION_MINUTES` |
+| CORS 允许来源（逗号分隔） | 本地 localhost / 127.0.0.1 / 10.1.6.16 任意端口 | `CORS_ALLOWED_ORIGINS` |
 
 ## 认证接口
 

@@ -29,6 +29,12 @@ jwt:
   secret: ${JWT_SECRET:change-me-in-production-please-use-a-long-random-secret-key-at-least-32-bytes}
   expiration-minutes: ${JWT_EXPIRATION_MINUTES:120}
 
+# 允许跨域访问的前端来源（Expo Web 预览 / 本地前端）。原生 App 不受 CORS 限制。
+# 生产环境请通过 CORS_ALLOWED_ORIGINS 收紧为实际域名。
+app:
+  cors:
+    allowed-origin-patterns: "${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,http://10.1.6.16:*}"
+
 # 日志级别：DEBUG 能看到 Spring 的装配过程，第一次看很有用，稳定后调回 INFO
 logging:
   level:
