@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   RefreshControl,
   StyleSheet,
@@ -18,6 +17,7 @@ import { TaskCard } from '@/components/TaskCard';
 import { useTasks } from '@/hooks/useTasks';
 import { COLORS } from '@/theme';
 import type { Task } from '@/types/task';
+import { confirmAction, showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function TaskListScreen() {
@@ -65,34 +65,20 @@ export default function TaskListScreen() {
   );
 
   function handleLogout() {
-    Alert.alert('退出登录', '确定退出当前账号吗？', [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '退出',
-        style: 'destructive',
-        onPress: () => {
-          void logout();
-        },
-      },
-    ]);
+    confirmAction('退出登录', '确定退出当前账号吗？', '退出', async () => {
+      await logout();
+    });
   }
 
   function handleDelete(task: Task) {
-    Alert.alert('删除任务', `确定删除「${task.title}」吗？`, [
-      { text: '取消', style: 'cancel' },
-      {
-        text: '删除',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await tasksApi.remove(task.id);
-            await refreshRef.current();
-          } catch (err) {
-            Alert.alert('删除失败', getErrorMessage(err, '删除失败，请重试'));
-          }
-        },
-      },
-    ]);
+    confirmAction('删除任务', `确定删除「${task.title}」吗？`, '删除', async () => {
+      try {
+        await tasksApi.remove(task.id);
+        await refreshRef.current();
+      } catch (err) {
+        showMessage('删除失败', getErrorMessage(err, '删除失败，请重试'));
+      }
+    });
   }
 
   function handleApplyFilter(value: FilterValue) {

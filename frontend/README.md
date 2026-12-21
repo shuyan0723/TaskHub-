@@ -65,6 +65,16 @@ pnpm exec expo start --port 8088 --tunnel
 
 （tunnel 需要额外安装 ngrok，速度可能较慢；API 仍然需要手机能访问后端地址。）
 
+### 浏览器预览（可选）
+
+启动后按终端里的 `w`，或直接访问 `http://localhost:8088/`，可以在浏览器里快速看界面。
+
+- 浏览器预览受 CORS 限制，后端已默认放行 `http://localhost:*`、`http://127.0.0.1:*`、`http://10.1.6.16:*`；
+  如果通过别的地址访问，需要在后端用环境变量 `CORS_ALLOWED_ORIGINS` 增加对应来源。
+- Web 端没有 SecureStore，token 会退化为存 `localStorage`（仅本地调试用）。
+- Web 端的确认框使用浏览器 `confirm/alert`，截止日期用 `YYYY-MM-DD` 文本框；Android/iOS 用系统安全存储、原生 Alert 和日期选择器。
+- 浏览器预览只是方便看界面，最终以 Android/iOS 真机为准。
+
 ## 测试流程
 
 1. 用已有账号登录，例如 `alice / password123`，或先注册一个新账号。

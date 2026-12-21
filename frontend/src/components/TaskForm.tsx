@@ -36,6 +36,9 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
   const [dueDate, setDueDate] = useState<Date | null>(
     task?.dueDate ? new Date(task.dueDate) : null,
   );
+  const [dueDateText, setDueDateText] = useState(
+    task?.dueDate ? dayjs(task.dueDate).format('YYYY-MM-DD') : '',
+  );
   const [showPicker, setShowPicker] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,6 +57,26 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
     if (description.length > 5000) {
       setError('描述长度不能超过 5000');
       return;
+    }
+
+    // 浏览器预览没有原生日期选择器，改用 YYYY-MM-DD 文本框
+    let effectiveDueDate: Date | null = dueDate;
+    if (Platform.OS === 'web') {
+      const text = dueDateText.trim();
+      if (text) {
+        const parsed = dayjs(text);
+        const valid =
+          /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+          parsed.isValid() &&
+          parsed.format('YYYY-MM-DD') === text;
+        if (!valid) {
+          setError('截止日期格式应为 YYYY-MM-DD');
+          return;
+        }
+        effectiveDueDate = parsed.toDate();
+      } else {
+        effectiveDueDate = null;
+      }
     }
 
     setSubmitting(true);
@@ -77,9 +100,9 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
         }
 
         const originalDue = task.dueDate ? new Date(task.dueDate).getTime() : null;
-        const currentDue = dueDate ? dueDate.getTime() : null;
-        if (originalDue !== currentDue && dueDate) {
-          payload.dueDate = dueDate.toISOString();
+        const currentDue = effectiveDueDate ? effectiveDueDate.getTime() : null;
+        if (originalDue !== currentDue && effectiveDueDate) {
+          payload.dueDate = effectiveDueDate.toISOString();
         }
 
         if (Object.keys(payload).length > 0) {
@@ -91,7 +114,7 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
           description: description.trim() ? description : undefined,
           status,
           priority,
-          dueDate: dueDate ? dueDate.toISOString() : undefined,
+          dueDate: effectiveDueDate ? effectiveDueDate.toISOString() : undefined,
         };
         await tasksApi.create(payload);
       }
@@ -161,17 +184,30 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
           ))}
         </View>
 
-        <Text variant="labelLarge" style={styles.label}>
-          截止时间（可选）
-        </Text>
-        <Button
-          mode="outlined"
-          icon="calendar"
-          onPress={() => setShowPicker(true)}
-          style={styles.dateButton}
-        >
-          {dueDate ? dayjs(dueDate).format('YYYY-MM-DD') : '选择截止日期'}
-        </Button>
+        {Platform.OS === 'web' ? (
+          <TextInput
+            label="截止日期（YYYY-MM-DD，可选）"
+            value={dueDateText}
+            onChangeText={setDueDateText}
+            mode="outlined"
+            placeholder="例如 2026-12-31"
+            style={styles.input}
+          />
+        ) : (
+          <>
+            <Text variant="labelLarge" style={styles.label}>
+              截止时间（可选）
+            </Text>
+            <Button
+              mode="outlined"
+              icon="calendar"
+              onPress={() => setShowPicker(true)}
+              style={styles.dateButton}
+            >
+              {dueDate ? dayjs(dueDate).format('YYYY-MM-DD') : '选择截止日期'}
+            </Button>
+          </>
+        )}
 
         {error ? <Text style={styles.error}>{error}</Text> : null}
 
@@ -186,16 +222,18 @@ export function TaskForm({ task, onSaved }: TaskFormProps) {
         </Button>
       </ScrollView>
 
-      <DateTimePickerModal
-        isVisible={showPicker}
-        mode="date"
-        date={dueDate ?? new Date()}
-        onConfirm={(date) => {
-          setDueDate(date);
-          setShowPicker(false);
-        }}
-        onCancel={() => setShowPicker(false)}
-      />
+      {Platform.OS !== 'web' ? (
+        <DateTimePickerModal
+          isVisible={showPicker}
+          mode="date"
+          date={dueDate ?? new Date()}
+          onConfirm={(date) => {
+            setDueDate(date);
+            setShowPicker(false);
+          }}
+          onCancel={() => setShowPicker(false)}
+        />
+      ) : null}
     </KeyboardAvoidingView>
   );
 }
