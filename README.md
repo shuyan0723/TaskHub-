@@ -9,7 +9,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 0：数据库连接 + Flyway 建表 + JPA 实体/Repository + 数据库自检接口
 - [x] 阶段 1：统一响应格式 + 全局异常处理
 - [x] 阶段 2：用户注册 / 登录 + BCrypt + JWT + Spring Security
-- [ ] 阶段 3：任务 CRUD + 归属校验
+- [x] 阶段 3：任务 CRUD + 归属校验
 - [ ] 阶段 4：分页、筛选、搜索、排序
 - [ ] 阶段 5：管理员与角色权限
 - [ ] 阶段 6：自动化测试
@@ -91,6 +91,37 @@ Invoke-RestMethod -Uri http://127.0.0.1:8082/api/system/db -Headers @{ Authoriza
 
 密码使用 BCrypt 存储；JWT 签名算法为 HS256；未登录或 token 无效返回 401 统一 JSON。
 
+## 任务接口
+
+全部需要登录；用户只能看到和操作自己的任务，访问别人的任务统一返回 404（不泄露是否存在）。
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| POST | `/api/tasks` | 创建任务 |
+| GET | `/api/tasks` | 我的任务列表 |
+| GET | `/api/tasks/{id}` | 任务详情 |
+| PATCH | `/api/tasks/{id}` | 修改任务（只改传入字段） |
+| DELETE | `/api/tasks/{id}` | 删除任务 |
+
+```powershell
+# 创建任务
+$taskBody = @{ title = "写周报"; description = "本周进度"; priority = "HIGH"; dueDate = "2026-12-31T10:00:00Z" } | ConvertTo-Json
+$taskResp = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8082/api/tasks -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body $taskBody
+$taskId = $taskResp.data.id
+
+# 我的任务列表
+Invoke-RestMethod -Uri http://127.0.0.1:8082/api/tasks -Headers @{ Authorization = "Bearer $token" }
+
+# 修改状态（只传需要改的字段）
+$patchBody = @{ status = "DONE" } | ConvertTo-Json
+Invoke-RestMethod -Method Patch -Uri "http://127.0.0.1:8082/api/tasks/$taskId" -Headers @{ Authorization = "Bearer $token" } -ContentType "application/json" -Body $patchBody
+
+# 删除任务
+Invoke-RestMethod -Method Delete -Uri "http://127.0.0.1:8082/api/tasks/$taskId" -Headers @{ Authorization = "Bearer $token" }
+```
+
+取值范围：`status` = `TODO` / `IN_PROGRESS` / `DONE`，`priority` = `LOW` / `MEDIUM` / `HIGH`；不传时默认 `TODO` / `MEDIUM`。
+
 ## 数据库查看器（pgweb）
 
 ```powershell
@@ -131,7 +162,12 @@ src/main/java/com/example/backend/
 │   └── RestAccessDeniedHandler.java       403 JSON
 ├── config/
 │   └── SecurityConfig.java        过滤器链、PasswordEncoder、AuthenticationManager
-└── task/                          任务实体、状态、优先级、Repository
+└── task/
+    ├── dto/                       TaskCreateRequest / TaskUpdateRequest / TaskResponse
+    ├── TaskService.java           任务业务逻辑 + 归属校验
+    ├── TaskController.java        /api/tasks CRUD
+    ├── Task.java / TaskStatus.java / TaskPriority.java
+    └── TaskRepository.java
 
 src/main/resources/
 ├── application.yml
