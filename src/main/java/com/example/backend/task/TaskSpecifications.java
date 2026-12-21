@@ -35,6 +35,18 @@ public final class TaskSpecifications {
                 .and(keywordContains(keyword));
     }
 
+    /** 管理员查询：userId 为空表示不限制用户，其它筛选条件与普通查询一致 */
+    public static Specification<Task> filterForAdmin(Long userId, TaskStatus status, TaskPriority priority,
+                                                     String keyword) {
+        Specification<Task> spec = (root, query, cb) -> cb.conjunction();
+        if (userId != null) {
+            spec = spec.and(belongsTo(userId));
+        }
+        return spec.and(hasStatus(status))
+                .and(hasPriority(priority))
+                .and(keywordContains(keyword));
+    }
+
     private static Specification<Task> belongsTo(Long userId) {
         return (root, query, cb) -> cb.equal(root.get("userId"), userId);
     }

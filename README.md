@@ -13,7 +13,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 2：用户注册 / 登录 + BCrypt + JWT + Spring Security
 - [x] 阶段 3：任务 CRUD + 归属校验
 - [x] 阶段 4：分页、筛选、搜索、排序
-- [ ] 阶段 5：管理员与角色权限
+- [x] 阶段 5：管理员与角色权限
 - [x] 阶段 6：自动化测试 + GitHub Actions CI
 - [x] 阶段 7：Swagger + Actuator
 - [ ] 阶段 8：Dockerfile + docker-compose
@@ -70,6 +70,7 @@ mvn test
 
 - 单元测试（JUnit 5 + Mockito）：注册/登录逻辑、密码加密、重复注册、任务 CRUD/部分更新、分页参数校验、JWT 签发与解析
 - API 集成测试（Spring Boot Test + MockMvc + H2）：注册/登录、参数校验、401/409、任务归属隔离、分页/筛选/搜索/排序
+- 管理员接口测试：401/403 鉴权、用户分页搜索、所有任务查询与按用户筛选、删除任意任务、修改角色与防止自降级
 - 文档与健康检查测试：`/v3/api-docs`、Swagger UI、`/actuator/health`、`/actuator/info`
 
 GitHub Actions 会在每次 push / PR 时自动执行：
@@ -95,7 +96,7 @@ GitHub Actions 会在每次 push / PR 时自动执行：
 
 ## 认证接口
 
-除 `/api/ping`、`/api/auth/**`、`/swagger-ui/**`、`/v3/api-docs/**`、`/actuator/health`、`/actuator/info` 外，其它接口都需要在请求头带 `Authorization: Bearer <token>`。
+除 `/api/ping`、`/api/auth/**`、`/swagger-ui/**`、`/v3/api-docs/**`、`/actuator/health`、`/actuator/info` 外，其它接口都需要在请求头带 `Authorization: Bearer <token>`。其中 `/api/admin/**` 还要求当前用户角色为 `ADMIN`，普通用户会收到 403。
 
 ```powershell
 # 注册（默认角色 USER）
@@ -183,6 +184,42 @@ Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?page=0&size=2" -Headers 
 Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?status=TODO&priority=HIGH" -Headers @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?keyword=周报" -Headers @{ Authorization = "Bearer $token" }
 Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?sortBy=dueDate&sortDir=asc" -Headers @{ Authorization = "Bearer $token" }
+```
+
+## 管理员接口
+
+管理员接口都在 `/api/admin/**` 下，要求登录且角色是 `ADMIN`：
+
+- 未登录 → 401
+- 已登录普通用户 → 403
+- 管理员 → 200
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/api/admin/users` | 分页查询用户（page / size / keyword） |
+| PATCH | `/api/admin/users/{id}/role` | 修改用户角色（USER / ADMIN） |
+| GET | `/api/admin/tasks` | 分页查询所有任务（page / size / userId / status / priority / keyword / sortBy / sortDir） |
+| DELETE | `/api/admin/tasks/{id}` | 删除任意任务 |
+
+管理员不能把自己降级为 `USER`（返回 400），避免误操作后没有人能管理后台。
+
+本地开发环境由 Flyway 的 `V2__seed_admin.sql` 创建默认管理员：
+
+```text
+用户名：admin
+密码：admin123
+```
+
+> 这个默认账号只用于本地开发/学习，上线前务必修改密码或不要执行该种子脚本。
+
+```powershell
+# 管理员登录
+$adminLogin = @{ username = "admin"; password = "admin123" } | ConvertTo-Json
+$adminResp = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8082/api/auth/login -ContentType "application/json" -Body $adminLogin
+$adminToken = $adminResp.data.token
+
+# 查询所有用户
+Invoke-RestMethod -Uri http://127.0.0.1:8082/api/admin/users -Headers @{ Authorization = "Bearer $adminToken" }
 ```
 
 ## 移动端前端（frontend/）
