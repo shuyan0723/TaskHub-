@@ -31,7 +31,7 @@ import com.example.backend.security.RestAuthenticationEntryPoint;
 /**
  * Spring Security 配置：
  * - 无状态（靠 JWT，不用 session）
- * - 放行 /api/auth/**、/api/ping、/error，其余都需要登录
+ * - 放行认证接口、Swagger 文档和健康检查，其余都需要登录
  * - 自定义 401/403 的 JSON 响应
  */
 @Configuration
@@ -58,7 +58,15 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/**", "/api/ping", "/error").permitAll()
+                        .requestMatchers(
+                                "/api/auth/**",
+                                "/api/ping",
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/error"
+                        ).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(restAuthenticationEntryPoint)

@@ -35,6 +35,11 @@ app:
   cors:
     allowed-origin-patterns: "${CORS_ALLOWED_ORIGINS:http://localhost:*,http://127.0.0.1:*,http://10.1.6.16:*}"
 
+# Swagger UI：登录后把 token 粘贴到 Authorize 中，刷新页面后仍保留
+springdoc:
+  swagger-ui:
+    persistAuthorization: true
+
 # 日志级别：DEBUG 能看到 Spring 的装配过程，第一次看很有用，稳定后调回 INFO
 logging:
   level:

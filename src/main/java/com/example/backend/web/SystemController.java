@@ -7,8 +7,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.common.ApiResponse;
+import com.example.backend.config.OpenApiConfig;
 import com.example.backend.task.TaskRepository;
 import com.example.backend.user.UserRepository;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 /**
  * 系统自检接口。
@@ -18,6 +23,8 @@ import com.example.backend.user.UserRepository;
  */
 @RestController
 @RequestMapping("/api/system")
+@Tag(name = "系统", description = "系统自检")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class SystemController {
 
     private final UserRepository userRepository;
@@ -28,6 +35,7 @@ public class SystemController {
         this.taskRepository = taskRepository;
     }
 
+    @Operation(summary = "数据库自检")
     @GetMapping("/db")
     public ApiResponse<Map<String, Object>> dbCheck() {
         return ApiResponse.ok(Map.of(

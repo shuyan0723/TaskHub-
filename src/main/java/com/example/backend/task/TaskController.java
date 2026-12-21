@@ -17,11 +17,16 @@ import com.example.backend.common.ApiResponse;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.common.PageResponse;
+import com.example.backend.config.OpenApiConfig;
 import com.example.backend.security.LoginUser;
 import com.example.backend.task.dto.TaskCreateRequest;
 import com.example.backend.task.dto.TaskResponse;
 import com.example.backend.task.dto.TaskUpdateRequest;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
@@ -34,6 +39,8 @@ import jakarta.validation.Valid;
  */
 @RestController
 @RequestMapping("/api/tasks")
+@Tag(name = "任务", description = "任务的增删改查、分页、筛选、搜索和排序")
+@SecurityRequirement(name = OpenApiConfig.BEARER_AUTH)
 public class TaskController {
 
     private final TaskService taskService;
@@ -42,15 +49,17 @@ public class TaskController {
         this.taskService = taskService;
     }
 
+    @Operation(summary = "创建任务")
     @PostMapping
-    public ResponseEntity<ApiResponse<TaskResponse>> create(@AuthenticationPrincipal LoginUser loginUser,
+    public ResponseEntity<ApiResponse<TaskResponse>> create(@Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
                                                             @Valid @RequestBody TaskCreateRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok(taskService.create(requireUserId(loginUser), request)));
     }
 
+    @Operation(summary = "查询我的任务列表")
     @GetMapping
-    public ApiResponse<PageResponse<TaskResponse>> list(@AuthenticationPrincipal LoginUser loginUser,
+    public ApiResponse<PageResponse<TaskResponse>> list(@Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
                                                         @RequestParam(defaultValue = "0") int page,
                                                         @RequestParam(defaultValue = "10") int size,
                                                         @RequestParam(required = false) TaskStatus status,
@@ -62,21 +71,24 @@ public class TaskController {
                 status, priority, keyword, sortBy, sortDir));
     }
 
+    @Operation(summary = "查询任务详情")
     @GetMapping("/{id}")
-    public ApiResponse<TaskResponse> get(@AuthenticationPrincipal LoginUser loginUser,
+    public ApiResponse<TaskResponse> get(@Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
                                          @PathVariable Long id) {
         return ApiResponse.ok(taskService.get(requireUserId(loginUser), id));
     }
 
+    @Operation(summary = "修改任务")
     @PatchMapping("/{id}")
-    public ApiResponse<TaskResponse> update(@AuthenticationPrincipal LoginUser loginUser,
+    public ApiResponse<TaskResponse> update(@Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
                                             @PathVariable Long id,
                                             @Valid @RequestBody TaskUpdateRequest request) {
         return ApiResponse.ok(taskService.update(requireUserId(loginUser), id, request));
     }
 
+    @Operation(summary = "删除任务")
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@AuthenticationPrincipal LoginUser loginUser,
+    public ApiResponse<Void> delete(@Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
                                     @PathVariable Long id) {
         taskService.delete(requireUserId(loginUser), id);
         return ApiResponse.ok();
