@@ -23,11 +23,9 @@
 | AI 训练 | 暂不做微调；先用 prompt + RAG + few-shot + 内容审核 + 用户反馈 |
 | 旧任务功能 | 删除任务/管理后台相关的后端与手机端功能，不再出现在底部导航 |
 | 旧数据 | 旧 `taskhub` 数据库保留，不做破坏性修改；旧库仍在 5433 端口 |
-| 新数据库 | **默认新建 `bookhub` 数据库**（同一 PostgreSQL 5433 实例，账号沿用本地 `taskhub`） |
+| 新数据库 | **新建 `bookhub` 数据库**（已确认；同一 PostgreSQL 5433 实例，账号沿用本地 `taskhub`） |
 | 书籍来源 | Project Gutenberg / Gutendex 等公版书源；不抓取盗版畅销书 |
 | AI Key 状态 | 已用当前 `.dsh/.env` 中覆盖后的 Key 验证 `/v1/models`，返回 HTTP 200，`deepseek-flash` 可用 |
-
-> 唯一还需要你最终确认的是数据库名：如果不想新建 `bookhub`、而是要复用或清空 `taskhub`，文档会同步调整。
 
 ---
 
@@ -817,4 +815,4 @@ curl.exe http://127.0.0.1:8082/actuator/health
 - [x] 书籍来源：自动导入 1000 本公版书
 - [x] AI 网关：`https://llm.ipinyou.com/v1` + `deepseek-flash`
 - [x] AI Key：从 `.dsh/.env` 的 `DEEPSEEKFLASH_API_KEY` 读取，已验证可用
-- [ ] 最终数据库名：默认新建 `bookhub`，等你确认/或直接按默认执行
+- [x] 最终数据库名：新建 `bookhub`（已确认）
