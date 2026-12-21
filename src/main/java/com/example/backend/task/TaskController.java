@@ -1,7 +1,5 @@
 package com.example.backend.task;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -12,11 +10,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.backend.common.ApiResponse;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
+import com.example.backend.common.PageResponse;
 import com.example.backend.security.LoginUser;
 import com.example.backend.task.dto.TaskCreateRequest;
 import com.example.backend.task.dto.TaskResponse;
@@ -50,8 +50,16 @@ public class TaskController {
     }
 
     @GetMapping
-    public ApiResponse<List<TaskResponse>> list(@AuthenticationPrincipal LoginUser loginUser) {
-        return ApiResponse.ok(taskService.listByUser(requireUserId(loginUser)));
+    public ApiResponse<PageResponse<TaskResponse>> list(@AuthenticationPrincipal LoginUser loginUser,
+                                                        @RequestParam(defaultValue = "0") int page,
+                                                        @RequestParam(defaultValue = "10") int size,
+                                                        @RequestParam(required = false) TaskStatus status,
+                                                        @RequestParam(required = false) TaskPriority priority,
+                                                        @RequestParam(required = false) String keyword,
+                                                        @RequestParam(defaultValue = "createdAt") String sortBy,
+                                                        @RequestParam(defaultValue = "desc") String sortDir) {
+        return ApiResponse.ok(taskService.search(requireUserId(loginUser), page, size,
+                status, priority, keyword, sortBy, sortDir));
     }
 
     @GetMapping("/{id}")

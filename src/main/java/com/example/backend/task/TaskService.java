@@ -1,12 +1,15 @@
 package com.example.backend.task;
 
-import java.util.List;
-
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
+import com.example.backend.common.PageResponse;
 import com.example.backend.task.dto.TaskCreateRequest;
 import com.example.backend.task.dto.TaskResponse;
 import com.example.backend.task.dto.TaskUpdateRequest;
@@ -46,10 +49,37 @@ public class TaskService {
     }
 
     @Transactional(readOnly = true)
-    public List<TaskResponse> listByUser(Long userId) {
-        return taskRepository.findByUserIdOrderByCreatedAtDesc(userId).stream()
-                .map(TaskResponse::from)
-                .toList();
+    public PageResponse<TaskResponse> search(Long userId, int page, int size,
+                                             TaskStatus status, TaskPriority priority,
+                                             String keyword, String sortBy, String sortDir) {
+        if (page < 0) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "page 不能小于 0");
+        }
+        if (size < 1 || size > 100) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "size 需在 1-100 之间");
+        }
+
+        String normalizedSortBy = (sortBy == null || sortBy.isBlank()) ? "createdAt" : sortBy;
+        if (!TaskSpecifications.isSortable(normalizedSortBy)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "sortBy 只支持 createdAt、updatedAt、dueDate、title、priority");
+        }
+
+        Sort.Direction direction;
+        if (sortDir == null || sortDir.isBlank() || "desc".equalsIgnoreCase(sortDir)) {
+            direction = Sort.Direction.DESC;
+        } else if ("asc".equalsIgnoreCase(sortDir)) {
+            direction = Sort.Direction.ASC;
+        } else {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "sortDir 只支持 asc 或 desc");
+        }
+
+        Specification<Task> spec = TaskSpecifications
+                .filter(userId, status, priority, keyword)
+                .and(TaskSpecifications.orderedBy(normalizedSortBy, direction));
+
+        Page<Task> result = taskRepository.findAll(spec, PageRequest.of(page, size));
+        return PageResponse.from(result.map(TaskResponse::from));
     }
 
     @Transactional(readOnly = true)

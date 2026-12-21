@@ -10,7 +10,7 @@ Spring Boot 3.5 + Java 17 + PostgreSQL 16 + Spring Data JPA + Flyway。
 - [x] 阶段 1：统一响应格式 + 全局异常处理
 - [x] 阶段 2：用户注册 / 登录 + BCrypt + JWT + Spring Security
 - [x] 阶段 3：任务 CRUD + 归属校验
-- [ ] 阶段 4：分页、筛选、搜索、排序
+- [x] 阶段 4：分页、筛选、搜索、排序
 - [ ] 阶段 5：管理员与角色权限
 - [ ] 阶段 6：自动化测试
 - [ ] 阶段 7：Swagger + Actuator
@@ -98,7 +98,7 @@ Invoke-RestMethod -Uri http://127.0.0.1:8082/api/system/db -Headers @{ Authoriza
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | POST | `/api/tasks` | 创建任务 |
-| GET | `/api/tasks` | 我的任务列表 |
+| GET | `/api/tasks` | 我的任务列表（分页 / 筛选 / 搜索 / 排序） |
 | GET | `/api/tasks/{id}` | 任务详情 |
 | PATCH | `/api/tasks/{id}` | 修改任务（只改传入字段） |
 | DELETE | `/api/tasks/{id}` | 删除任务 |
@@ -122,6 +122,44 @@ Invoke-RestMethod -Method Delete -Uri "http://127.0.0.1:8082/api/tasks/$taskId" 
 
 取值范围：`status` = `TODO` / `IN_PROGRESS` / `DONE`，`priority` = `LOW` / `MEDIUM` / `HIGH`；不传时默认 `TODO` / `MEDIUM`。
 
+### 任务列表查询参数
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| `page` | `0` | 页码，从 0 开始 |
+| `size` | `10` | 每页条数，1-100 |
+| `status` | 不筛选 | `TODO` / `IN_PROGRESS` / `DONE` |
+| `priority` | 不筛选 | `LOW` / `MEDIUM` / `HIGH` |
+| `keyword` | 不筛选 | 在标题、描述里模糊搜索，不区分大小写 |
+| `sortBy` | `createdAt` | `createdAt` / `updatedAt` / `dueDate` / `title` / `priority` |
+| `sortDir` | `desc` | `asc` / `desc`；`priority` 按 HIGH > MEDIUM > LOW 排序 |
+
+返回统一分页结构：
+
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "content": [ ... ],
+    "page": 0,
+    "size": 10,
+    "totalElements": 5,
+    "totalPages": 1
+  },
+  "timestamp": "..."
+}
+```
+
+示例：
+
+```powershell
+Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?page=0&size=2" -Headers @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?status=TODO&priority=HIGH" -Headers @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?keyword=周报" -Headers @{ Authorization = "Bearer $token" }
+Invoke-RestMethod -Uri "http://127.0.0.1:8082/api/tasks?sortBy=dueDate&sortDir=asc" -Headers @{ Authorization = "Bearer $token" }
+```
+
 ## 数据库查看器（pgweb）
 
 ```powershell
@@ -143,7 +181,8 @@ src/main/java/com/example/backend/
 │   ├── ApiResponse.java            统一响应结构
 │   ├── ErrorCode.java              业务错误码
 │   ├── BusinessException.java      业务异常
-│   └── GlobalExceptionHandler.java 全局异常处理
+│   ├── GlobalExceptionHandler.java 全局异常处理
+│   └── PageResponse.java           分页响应结构
 ├── web/
 │   ├── PingController.java        GET /api/ping
 │   └── SystemController.java      GET /api/system/db（数据库自检）
@@ -166,6 +205,7 @@ src/main/java/com/example/backend/
     ├── dto/                       TaskCreateRequest / TaskUpdateRequest / TaskResponse
     ├── TaskService.java           任务业务逻辑 + 归属校验
     ├── TaskController.java        /api/tasks CRUD
+    ├── TaskSpecifications.java    动态查询条件与排序
     ├── Task.java / TaskStatus.java / TaskPriority.java
     └── TaskRepository.java
 
