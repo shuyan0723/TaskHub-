@@ -30,4 +30,4 @@ $p = Start-Process -FilePath (Join-Path $pgBin "pg_ctl.exe") `
     -WindowStyle Hidden -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
 $p.WaitForExit(20000) | Out-Null
 Start-Sleep -Seconds 1
-Write-Host "PostgreSQL 已启动：127.0.0.1:5433（数据库 taskhub，用户 taskhub / taskhub）"
+Write-Host "PostgreSQL 已启动：127.0.0.1:5433（用户 taskhub / taskhub）"

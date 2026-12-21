@@ -59,7 +59,7 @@ export default function RegisterScreen() {
         password,
         nickname: trimmedNickname || undefined,
       });
-      router.replace('/tasks');
+      router.replace('/');
     } catch (err) {
       setError(getErrorMessage(err, '注册失败，请检查网络'));
     } finally {
@@ -68,7 +68,7 @@ export default function RegisterScreen() {
   }
 
   return (
-    <AuthScreen title="注册 TaskHub" subtitle="创建账号后即可管理任务">
+    <AuthScreen title="注册 BookHub" subtitle="创建账号后开始阅读">
       <TextInput
         label="用户名"
         value={username}

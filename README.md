@@ -14,7 +14,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：技术方案阶段。仓库目前仍包含旧 TaskHub 任务管理代码，阶段 0 会清理旧任务功能并把手机端改成阅读 App；本 README 描述改造后的目标状态。
+> **当前状态**：阶段 0 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；手机端现在是 5 个底部 Tab 的占位页面。后续从阶段 1（1000 本书导入）开始。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -189,12 +189,13 @@ User:      taskhub
 Password:  taskhub
 ```
 
-> 阶段 0 会新建 `bookhub` 数据库，旧 TaskHub 的 `taskhub` 数据库保持不变。
+> `bookhub` 数据库已创建，旧 TaskHub 的 `taskhub` 数据库保持不变。
 
 启动数据库：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
+powershell -ExecutionPolicy Bypass -File scripts\db-create-bookhub.ps1
 ```
 
 数据库查看器：
@@ -231,10 +232,8 @@ AI Key 获取方式：
 
 ### 启动后端
 
-阶段 0 完成后：
-
 ```powershell
-# 加载本地环境变量（示例，阶段 0 会提供启动脚本）
+# 启动后端（AI Key 会在后续 AI 阶段接入本地环境变量）
 mvn spring-boot:run
 ```
 
@@ -389,7 +388,7 @@ backend/
 
 | 阶段 | 内容 |
 |---|---|
-| 0 | 清理旧 TaskHub 任务功能，新建 `bookhub`，5 Tab 骨架 |
+| 0 | ✅ 清理旧 TaskHub 任务功能，新建 `bookhub`，5 Tab 骨架 |
 | 1 | 导入 1000 本公版书，书籍/章节接口 |
 | 2 | 首页双列瀑布流、书籍详情、我的/头像 |
 | 3 | 书架、阅读器、阅读进度同步 |
@@ -404,7 +403,7 @@ backend/
 
 ## 说明
 
-- 本项目从 TaskHub 任务管理系统转型为阅读 App，旧任务功能将在阶段 0 删除。
+- 本项目已从 TaskHub 任务管理系统转型为阅读 App，旧任务功能已在阶段 0 删除。
 - 开发过程中 AI Key 只从本地环境变量读取，禁止提交到仓库。
 - 所有书籍数据使用公版书或合法授权来源；不抓取盗版内容。
 - 当前网关不支持 embedding / rerank，因此搜索和推荐先用 Lucene 实现；后续有 embedding 服务时再增加向量召回。

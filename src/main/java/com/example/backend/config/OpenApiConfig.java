@@ -19,12 +19,12 @@ public class OpenApiConfig {
     public static final String BEARER_AUTH = "bearerAuth";
 
     @Bean
-    public OpenAPI taskHubOpenApi() {
+    public OpenAPI bookHubOpenApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("TaskHub API")
+                        .title("BookHub API")
                         .version("1.0.0")
-                        .description("TaskHub 任务管理后端接口。除注册、登录、Swagger 和健康检查外，接口都需要 Bearer JWT。"))
+                        .description("BookHub 阅读 App 后端接口。除注册、登录、Swagger 和健康检查外，接口都需要 Bearer JWT。"))
                 .components(new Components()
                         .addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)

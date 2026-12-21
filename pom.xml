@@ -16,7 +16,7 @@
     <artifactId>backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>backend</name>
-    <description>Spring Boot + JPA + Flyway + PostgreSQL + Spring Security 教学项目（任务管理系统）</description>
+    <description>Spring Boot + JPA + Flyway + PostgreSQL + Spring Security 阅读 App 后端</description>
 
     <properties>
         <java.version>17</java.version>

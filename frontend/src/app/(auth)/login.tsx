@@ -30,7 +30,7 @@ export default function LoginScreen() {
     setError(null);
     try {
       await login({ username: username.trim(), password });
-      router.replace('/tasks');
+      router.replace('/');
     } catch (err) {
       setError(getErrorMessage(err, '登录失败，请检查网络'));
     } finally {
@@ -39,7 +39,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <AuthScreen title="TaskHub" subtitle="登录后管理你的任务">
+    <AuthScreen title="BookHub" subtitle="登录后开始阅读">
       <TextInput
         label="用户名"
         value={username}

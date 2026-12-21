@@ -2,7 +2,7 @@
 
 AI 阅读 App 的 Android / iOS 客户端，对接本仓库的 Spring Boot 后端。
 
-> 当前状态：方案阶段。阶段 0 会清理旧 TaskHub 任务页面，改造成底部 5 个 Tab 的阅读 App；本 README 描述目标状态。
+> 当前状态：阶段 0 已完成。旧 TaskHub 任务页面已删除，底部 5 个 Tab 占位页面已接入；后续按阶段接入真实阅读功能。
 >
 > 项目整体介绍、架构、接口与详细开发阶段见根目录 [README.md](../README.md) 和 [开发方案](../docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -74,7 +74,6 @@ pnpm exec expo export --platform android --output-dir dist
 src/
 ├── app/
 │   ├── _layout.tsx
-│   ├── index.tsx
 │   ├── (auth)/                 登录、注册
 │   └── (app)/
 │       ├── _layout.tsx         登录守卫
@@ -97,7 +96,7 @@ src/
 
 ## 说明
 
-- 旧 TaskHub 的任务列表、任务表单、管理员页面会在阶段 0 删除。
+- 旧 TaskHub 的任务列表、任务表单、管理员页面已在阶段 0 删除。
 - 书籍正文、Lucene 索引、AI 数据放在后端的 `.local/` 目录，不提交 Git。
 - AI 网关目前不支持 embedding / rerank / 图片输入；AI 功能按纯文本设计。
 - 当前在 Windows 上开发，iOS 代码按跨平台方式编写，待后续 iPhone 真机验证。

@@ -11,7 +11,7 @@ export default function AuthLayout() {
     return <ScreenLoader />;
   }
   if (user) {
-    return <Redirect href="/tasks" />;
+    return <Redirect href="/" />;
   }
 
   return <Stack screenOptions={{ headerShown: false }} />;

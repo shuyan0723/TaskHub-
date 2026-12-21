@@ -27,6 +27,6 @@ class ActuatorIntegrationTest extends ApiIntegrationTestSupport {
     void infoEndpointIsPublic() throws Exception {
         mockMvc.perform(get("/actuator/info"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.app.name").value("taskhub-backend"));
+                .andExpect(jsonPath("$.app.name").value("bookhub-backend"));
     }
 }

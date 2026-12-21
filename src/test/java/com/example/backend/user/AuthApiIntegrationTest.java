@@ -105,11 +105,11 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @Test
     void protectedEndpointRequiresValidToken() throws Exception {
-        mockMvc.perform(get("/api/tasks"))
+        mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(40100));
 
-        mockMvc.perform(get("/api/tasks")
+        mockMvc.perform(get("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer invalid.token.value"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(40100));

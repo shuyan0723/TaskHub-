@@ -1,4 +1,4 @@
-﻿# 启动 pgweb（数据库网页查看器），连接本项目的 taskhub 数据库。
+﻿# 启动 pgweb（数据库网页查看器），连接本项目的 bookhub 数据库。
 # 启动后访问：http://127.0.0.1:8084/
 # 默认复用 ManjuForge 自带的 pgweb.exe；如果你想用别的 pgweb，可设置环境变量 PGWEB_EXE。
 $ErrorActionPreference = "Stop"
@@ -22,7 +22,7 @@ $out = Join-Path $root ".local\pgweb.out.log"
 $err = Join-Path $root ".local\pgweb.err.log"
 Start-Process -FilePath $pgweb `
     -ArgumentList @(
-        "--url=postgresql://taskhub:taskhub@127.0.0.1:5433/taskhub?sslmode=disable",
+        "--url=postgresql://taskhub:taskhub@127.0.0.1:5433/bookhub?sslmode=disable",
         "--bind=127.0.0.1",
         "--listen=8084",
         "--skip-open"

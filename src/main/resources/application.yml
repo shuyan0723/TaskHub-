@@ -1,11 +1,11 @@
 # 应用配置。Spring Boot 会按优先级合并：命令行参数 > 环境变量 > application-{profile}.yml > 本文件 > 默认值
 spring:
   application:
-    name: backend
+    name: bookhub-backend
 
   # 数据源。默认值面向本机开发（PostgreSQL 16，端口 5433）；生产环境用环境变量覆盖。
   datasource:
-    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/taskhub}
+    url: ${DB_URL:jdbc:postgresql://127.0.0.1:5433/bookhub}
     username: ${DB_USERNAME:taskhub}
     password: ${DB_PASSWORD:taskhub}
 
@@ -55,8 +55,8 @@ management:
 
 info:
   app:
-    name: taskhub-backend
-    description: Task management backend
+    name: bookhub-backend
+    description: Book reading app backend
     version: 0.0.1-SNAPSHOT
 
 # 日志级别：DEBUG 能看到 Spring 的装配过程，第一次看很有用，稳定后调回 INFO

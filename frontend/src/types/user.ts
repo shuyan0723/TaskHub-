@@ -5,6 +5,8 @@ export interface User {
   username: string;
   email: string;
   nickname: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
   role: UserRole;
   createdAt: string;
 }
