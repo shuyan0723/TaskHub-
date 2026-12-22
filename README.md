@@ -24,34 +24,344 @@
 
 ---
 
+## 快速启动
+
+以下命令按当前开发环境（Windows + PowerShell）编写，在项目根目录 `C:\Users\User\Desktop\backend` 执行。
+
+### 1. 环境要求
+
+- JDK 17
+- Maven 3.9+
+- Node.js 22+
+- pnpm 10+
+- PostgreSQL 16，默认连接 `127.0.0.1:5433`
+- Expo Go（Android 真机调试）
+- AI Key：`DEEPSEEKFLASH_API_KEY`
+
+### 2. 启动数据库
+
+项目数据库连接信息：
+
+```text
+Host:      127.0.0.1
+Port:      5433
+Database:  bookhub
+User:      taskhub
+Password:  taskhub
+```
+
+启动数据库并确认 `bookhub` 存在：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
+powershell -ExecutionPolicy Bypass -File scripts\db-create-bookhub.ps1
+```
+
+可选启动数据库网页查看器：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
+# 打开 http://127.0.0.1:8084/
+```
+
+> 数据库脚本默认复用本机的便携版 PostgreSQL；如果路径不同，设置 `PG_BIN` 指向 PostgreSQL 的 `bin` 目录。数据库脚本只是开发环境默认配置，生产环境请使用环境变量覆盖密码和连接地址。
+
+### 3. 启动后端
+
+先打包：
+
+```powershell
+mvn -DskipTests package
+```
+
+设置 AI Key 后启动：
+
+```powershell
+$env:DEEPSEEKFLASH_API_KEY = "你的 Key"
+
+# 可选：本机访问公司 AI 网关需要代理时设置
+$env:BOOKHUB_AI_PROXY = "http://127.0.0.1:7897"
+
+java -jar target\backend-0.0.1-SNAPSHOT.jar
+```
+
+当前机器也可以直接从本机环境文件读取 Key，避免每次手输：
+
+```powershell
+$envLine = Get-Content "$env:USERPROFILE\.dsh\.env" -Encoding UTF8 |
+  Where-Object { $_ -match '^\s*DEEPSEEKFLASH_API_KEY\s*=' } |
+  Select-Object -First 1
+if ($envLine) {
+  $env:DEEPSEEKFLASH_API_KEY = (($envLine -split '=', 2)[1]).Trim().Trim('"').Trim("'")
+}
+```
+
+也可以使用：
+
+```powershell
+mvn spring-boot:run
+```
+
+当前机器的 Key 已保存在本机 `C:\Users\User\.dsh\.env`，不要把 Key 写进 README、代码或提交到 Git。未设置 Key 时，除 AI 对话外的页面仍可正常使用；AI 对话会提示服务未配置。
+
+### 4. 启动手机端
+
+```powershell
+cd frontend
+pnpm install
+```
+
+确认 `frontend/.env` 中的后端地址：
+
+```env
+EXPO_PUBLIC_API_BASE_URL=http://10.1.6.16:8082
+```
+
+真机调试时，把 `10.1.6.16` 换成当前电脑的局域网 IP；手机和电脑需要在同一个网络。
+
+启动 Expo：
+
+```powershell
+pnpm start
+```
+
+### 5. 访问地址
+
+| 服务 | 地址 |
+|---|---|
+| Expo Web | `http://localhost:8088/` |
+| Expo Go（当前局域网） | `exp://10.1.6.16:8088` |
+| 后端 API | `http://127.0.0.1:8082` |
+| Swagger | `http://127.0.0.1:8082/swagger-ui.html` |
+| pgweb | `http://127.0.0.1:8084/` |
+| PostgreSQL | `127.0.0.1:5433` |
+
+### 6. 首次准备书籍数据（可选）
+
+本机 `.local/import/` 和 `.local/storage/` 已保存 1440 本公版书的数据；`.local/` 不提交 Git。只有在数据库为空或换新机器部署时，才需要导入：
+
+```powershell
+mvn -DskipTests package
+powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
+```
+
+导入前需要准备 `.local/import/catalog.json`、`.local/import/texts/` 等原始数据。导入完成后，数据库应有约 1440 本书、58,000+ 个章节。
+
+### 7. 验证启动结果
+
+```powershell
+mvn test
+
+cd frontend
+pnpm typecheck
+```
+
+后端测试使用 H2，不依赖本机 PostgreSQL，也不调用真实 AI 网关。
+
+---
+
 ## 技术栈
 
 | 层 | 选型 |
 |---|---|
 | 后端 | Java 17、Spring Boot 3.5.16、Spring Security、JWT、Spring Data JPA |
 | 数据库 | PostgreSQL 16、Flyway |
-| 全文检索 | Apache Lucene（BM25 / MoreLikeThis） |
-| 缓存 | Redis（可选，后续用于推荐/热点） |
+| 全文检索 | 当前使用数据库查询；Lucene（BM25 / MoreLikeThis）为后续规划 |
+| 缓存 | Redis（可选，后续用于推荐/热点，当前未接入） |
 | AI | 公司大模型网关，OpenAI 兼容接口，模型 `deepseek-flash` |
 | 手机端 | React Native + Expo + TypeScript + Expo Router |
-| UI | React Native Paper、FlashList 双列瀑布流 |
-| 本地存储 | Expo SecureStore（token）、AsyncStorage（阅读进度缓存） |
+| UI | React Native Paper、自定义双列瀑布流 |
+| 本地存储 | Expo SecureStore（token；Web 预览使用 localStorage） |
 | 测试 | JUnit 5、Mockito、MockMvc、H2；前端 TypeScript 类型检查 |
 | CI | GitHub Actions |
 
 ---
 
-## 五个底部 Tab
+## 页面功能
 
-1. **首页**：继续阅读、推荐书籍、双列瀑布流
-2. **发现**：搜索、分类/榜单、AI 根据内容找书
-3. **AI 助手**：当前支持阅读助手对话、书架上下文和推荐提问；剧情分析、防剧透、章节引用待补
-4. **书架**：想读 / 在读 / 已读、阅读进度
-5. **我的**：头像、昵称、偏好设置、退出登录
+底部 Tab 顺序为：**首页 / AI 助手 / 赚钱 / 书架 / 我的**。
+
+### 登录与注册
+
+路由：`/login`、`/register`
+
+- 用户名、密码登录
+- 注册新账号：用户名、邮箱、密码、可选昵称
+- 注册成功后自动登录
+- 登录后进入首页，未登录时自动跳回登录页
+- 登录状态通过 JWT 保存
+
+### 首页
+
+路由：`/`
+
+- 顶部问候语，显示当前用户昵称或用户名
+- 搜索书名和作者，支持输入防抖
+- 分类横向筛选，共 13 个分类：
+  - 全部、中文经典、经典、小说、科幻、悬疑、历史、传记、诗歌、哲学、儿童、爱情、短篇
+- 双列不等高瀑布流展示书籍
+- 使用真实封面图；封面缺失时使用颜色占位图
+- 显示书名、作者、语言等信息
+- 支持分页加载、下拉刷新
+- 有加载中、空结果、错误重试状态
+- 点击书籍卡片进入书籍详情
+
+### 书籍详情
+
+路由：`/book/[id]`
+
+- 展示封面、书名、作者
+- 展示语言、字数和章节数
+- 展示标签和简介
+- 设置书架状态：
+  - 想读
+  - 在读
+  - 已读
+- 显示当前阅读进度
+- 支持移出书架
+- 开始阅读或继续阅读
+
+### 阅读器
+
+路由：`/reader/[id]`
+
+- 加载书籍和章节列表
+- 显示书名、章节标题和当前章节序号
+- 支持上一章、下一章切换
+- 自动恢复上次阅读章节
+- 切换章节时自动保存阅读进度
+- 阅读时自动加入书架并标记为在读
+- 阅读计时并自动累计金币
+- 支持章节加载失败后的重新加载
+
+### AI 助手
+
+路由：`/ai`
+
+- 阅读助手欢迎页
+- 3 个推荐提问：
+  - 有书架时根据书架书名生成
+  - 没书架时使用通用阅读问题
+- 点击推荐提问可直接发送
+- 支持输入问题并发送
+- 聊天气泡展示用户和 AI 回答
+- 等待回复时显示“正在想…”
+- 支持「新对话」清空当前聊天
+- AI 会参考用户的：
+  - 书架书籍
+  - 标签、作者、简介
+  - 相似书候选
+  - 书库规模
+- 使用公司大模型网关的 `deepseek-flash` 模型
+- 当前为普通对话，流式输出、会话持久化、剧情分析、防剧透和章节引用仍待补
+
+### 赚钱
+
+路由：`/rewards`
+
+- 展示金币余额和折合金额
+- 蓝色金币卡片可点击进入赚钱中心
+- 展示今日阅读时长和金币进度
+- 每日签到
+- 今日阅读任务：
+  - 阅读 5 分钟
+  - 阅读 15 分钟
+  - 阅读 30 分钟
+- 展示金币规则
+- 展示金币明细
+
+### 赚钱中心
+
+路由：`/earn`
+
+- 金币余额汇总
+- 每日签到
+  - 最近 7 天签到日历
+  - 当天签到状态
+  - 立即签到按钮
+- 其他赚钱方法
+  - 阅读 1 分钟获得 10 金币
+  - 每日阅读金币上限
+  - 阅读任务领取
+- 金币规则说明
+
+### 书架
+
+路由：`/bookshelf`
+
+- 显示书架书籍总数
+- 筛选：全部 / 在读 / 想读 / 已读
+- 每本书显示：
+  - 封面
+  - 书名
+  - 作者
+  - 书架状态
+  - 阅读进度
+- 支持「继续阅读」
+- 支持「移出」
+- 下拉刷新
+- 底部「为你推荐」：
+  - 根据书架标签、作者和语言推荐相似书
+  - 排除书架中已有书籍
+  - 横向滑动卡片
+  - 推荐理由
+  - 「换一批」
+  - 书架为空时回退到热门书推荐
+
+### 我的
+
+路由：`/profile`
+
+- 顶部个人卡片：
+  - 头像
+  - 昵称
+  - 邮箱
+  - 简介
+  - 右上角 `>` 进入编辑资料
+- 数据统计：
+  - 书架数量
+  - 今日阅读时长
+  - 金币余额
+- 快捷入口：
+  - 我的书架
+  - 金币账户
+- 退出登录
+
+### 编辑资料
+
+路由：`/profile-edit`
+
+- 更换头像
+  - 从相册选择
+  - 1:1 裁剪
+  - 上传到服务端
+- 修改昵称
+- 修改简介
+- 只读展示邮箱
+- 保存资料后返回「我的」页面
+- 头像和资料保存后自动刷新
+
+### 页面路由总表
+
+| 路由 | 页面 | 主要功能 |
+|---|---|---|
+| `/login` | 登录 | 用户名密码登录 |
+| `/register` | 注册 | 注册账号并自动登录 |
+| `/` | 首页 | 搜索、分类、瀑布流、分页推荐 |
+| `/book/[id]` | 书籍详情 | 简介、标签、书架状态、阅读入口 |
+| `/reader/[id]` | 阅读器 | 章节阅读、进度保存、阅读金币 |
+| `/ai` | AI 助手 | 阅读对话、3 个推荐提问、书架上下文 |
+| `/rewards` | 赚钱 | 余额、签到、任务、规则、金币明细 |
+| `/earn` | 赚钱中心 | 7 天签到日历和赚钱方式 |
+| `/bookshelf` | 书架 | 书架列表、筛选、进度、相似推荐 |
+| `/profile` | 我的 | 个人资料、统计、快捷入口、退出登录 |
+| `/profile-edit` | 编辑资料 | 头像、昵称、简介设置 |
 
 ---
 
 ## 核心功能设计
+
+> 以下章节包含后续规划中的设计（如 Lucene、完整 RAG、防剧透和内容审核）；当前已实现的功能以上方「页面功能」和「当前状态」为准。
 
 ### 阅读进度
 
@@ -152,19 +462,18 @@ score =
 
 ```text
 React Native + Expo
-  │ REST + SSE
+  │ REST
   ▼
 Spring Boot（单体）
   ├── auth / user / profile / avatar
   ├── book / chapter / import
   ├── bookshelf / reading progress
-  ├── search（Lucene）
-  ├── recommend（事件采集 + 多路召回 + 排序）
-  └── ai（LLM 客户端 + RAG + 内容审核）
+  ├── search（当前为数据库查询，Lucene 规划中）
+  ├── recommend（当前为书架标签/作者/语言相似推荐）
+  └── ai（当前为 LLM 对话 + 书架上下文）
   │
   ├── PostgreSQL 16（database: bookhub）
   ├── .local/storage/（书籍正文、封面、头像）
-  ├── .local/lucene/（全文索引）
   └── OpenAI 兼容 LLM 网关
 ```
 
@@ -240,11 +549,9 @@ powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
 
 AI Key 获取方式：
 
-- 可以在 `.env.local` 中配置（已在 `.gitignore` 中）
-- 本地也可以使用 `C:\Users\User\.dsh\.env` 里的 `DEEPSEEKFLASH_API_KEY`
+- 本地启动前把 Key 设置到 `$env:DEEPSEEKFLASH_API_KEY`
+- 本机也可以从 `C:\Users\User\.dsh\.env` 读取 `DEEPSEEKFLASH_API_KEY` 后设置到环境变量
 - 不要把 Key 写进 `application.yml`、README、代码或日志
-
-`.env.example` 只放占位符。
 
 ### 启动后端
 
@@ -309,7 +616,7 @@ select count(*) from books;
 
 ---
 
-## 主要接口（规划）
+## 主要接口（部分为后续规划）
 
 | 模块 | 接口 |
 |---|---|
@@ -321,13 +628,13 @@ select count(*) from books;
 | 书籍 | `GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}` |
 | 阅读进度 | `GET /api/books/{bookId}/progress`、`PUT /api/books/{bookId}/progress`、`GET /api/reading/continue` |
-| 搜索 | `GET /api/search/books`、`POST /api/search/by-content` |
-| 推荐 | `GET /api/recommendations`、`POST /api/events`、`POST /api/recommendations/feedback` |
+| 搜索（规划） | `GET /api/search/books`、`POST /api/search/by-content` |
+| 推荐（规划） | `GET /api/recommendations`、`POST /api/events`、`POST /api/recommendations/feedback` |
 | 书架推荐 | `GET /api/recommendations/books`（按书架标签/作者/语言推荐相似书） |
 | AI | `POST /api/ai/chat`、`GET /api/ai/suggestions`（会话持久化、反馈、剧情分析待补） |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
 
-除认证、ping、健康检查和文档外，接口默认需要登录；用户只能访问自己的书架、进度和 AI 会话。
+除认证、ping、健康检查和文档外，接口默认需要登录；用户只能访问自己的书架、阅读进度和 AI 请求上下文。
 
 ---
 
