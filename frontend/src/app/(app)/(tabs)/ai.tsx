@@ -358,13 +358,20 @@ export default function AiScreen() {
       <View style={styles.composer}>
         <TextInput
           mode="outlined"
+          dense
           placeholder="问点关于书的事…"
           value={input}
           onChangeText={setInput}
-          multiline
           maxLength={1000}
+          returnKeyType="send"
+          onSubmitEditing={() => {
+            if (!sending && !openingConversation && input.trim()) {
+              void sendMessage(input, true);
+            }
+          }}
           disabled={sending || openingConversation}
           style={styles.input}
+          contentStyle={styles.inputContent}
           outlineColor={COLORS.border}
           activeOutlineColor={COLORS.primary}
         />
@@ -605,7 +612,7 @@ const styles = StyleSheet.create({
   },
   composer: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 10,
@@ -615,13 +622,17 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    height: 44,
     backgroundColor: COLORS.surface,
-    maxHeight: 116,
+  },
+  inputContent: {
+    fontSize: 14,
   },
   sendButton: {
     marginLeft: 8,
-    marginBottom: 3,
     borderRadius: 12,
+    height: 44,
+    justifyContent: 'center',
   },
   sendButtonContent: {
     paddingHorizontal: 8,
