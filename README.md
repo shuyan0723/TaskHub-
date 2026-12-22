@@ -98,6 +98,7 @@ pnpm start
 
 - 书籍：1440 本（英文 1000 本，中文 440 本），58,468 个章节
 - 封面：1425 本有本地封面，15 本无封面
+- 封面视觉：按知识、科幻、悬疑、诗歌、历史等分类生成主题艺术封面，真实封面作为模糊底图
 - 中文内容：标题、简介、作者、正文已统一为简体中文
 - 书架、阅读器、章节与页码级阅读进度、阅读奖励、个人资料已接入
 - AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出和历史对话
@@ -110,7 +111,7 @@ pnpm start
 |---|---|---|
 | 登录 | `/login` | 账号、密码登录，JWT 登录状态持久化 |
 | 注册 | `/register` | 填写用户名、账号、密码；用户名支持文字和数字，账号可自行设置；注册后自动登录 |
-| 首页 | `/` | 问候语；书名/作者搜索；13 个分类筛选；双列瀑布流；分页加载；下拉刷新；真实封面 |
+| 首页 | `/` | 问候语；书名/作者搜索；13 个分类筛选；双列瀑布流；分页加载；下拉刷新；分类主题艺术封面 |
 | 书籍详情 | `/book/[id]` | 展示封面、作者、字数、章节数、中文标签、简介；设置想读/在读/已读；移出书架；开始或继续阅读 |
 | 阅读器 | `/reader/[id]` | 章节正文自动分页；左右滑动翻页；上一页/下一页（章节边界自动切换章节）；恢复上次章节和页码；自动保存进度；自动加入书架；阅读时长累计金币 |
 | AI 助手 | `/ai` | 3 个推荐提问；SSE 流式对话；结合书架和书库候选回答；左侧滑出最近对话；新对话；AI 异常时给出正常本地建议 |
@@ -132,7 +133,7 @@ pnpm start
 | 数据库 | PostgreSQL 16、Flyway |
 | AI | OpenAI 兼容接口，默认模型 `deepseek-flash`；支持普通回答、SSE 流式回答和本地兜底 |
 | 手机端 | React Native、Expo、TypeScript、Expo Router |
-| UI / 文件 | React Native Paper、expo-image、expo-image-picker、expo-secure-store |
+| UI / 文件 | React Native Paper、expo-image、expo-image-picker、expo-secure-store、expo-linear-gradient |
 | 测试 | JUnit 5、Mockito、MockMvc、H2；前端 TypeScript 类型检查 |
 
 ## 运行环境
