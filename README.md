@@ -282,6 +282,7 @@ EXPO_PUBLIC_API_BASE_URL=http://10.1.6.16:8082
 
 - 已导入 **1441 本 Project Gutenberg 公版书**：1000 本英文 + 441 本中文（中文书优先在首页展示）
 - 中文书在导入时通过 OpenCC 统一转换为简体字，标题、简介、标签和章节正文都使用简体
+- 中文主标题后的英文副标题（如 `沪语开路 = Conversational Exercises...`）展示时只保留中文主标题
 - 书籍元数据在 `bookhub`：`books`、`authors`、`tags`、`chapters` 等表
 - 章节正文在 `.local/storage/books/`；原始下载数据在 `.local/import/`，都不提交 Git
 - 导入流程可重复执行、自动去重；`scripts\import-books.ps1` 用于本地导入

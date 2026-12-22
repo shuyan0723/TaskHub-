@@ -16,4 +16,31 @@ public final class ChineseTextNormalizer {
         }
         return ZhConverterUtil.toSimple(text);
     }
+
+    /**
+     * 中文主标题后如果跟着 “= English subtitle” 这类英文副标题，展示时只保留中文主标题。
+     * 例如：滬語開路 = Conversational Exercises in the Shanghai Dialect → 沪语开路。
+     */
+    public static String cleanDisplayTitle(String title) {
+        String simplified = toSimplified(title);
+        if (simplified == null || simplified.isBlank()) {
+            return simplified;
+        }
+        String normalized = simplified.replace('＝', '=');
+        int separator = normalized.indexOf('=');
+        if (separator <= 0) {
+            return normalized;
+        }
+        String mainTitle = normalized.substring(0, separator).trim();
+        String subtitle = normalized.substring(separator + 1).trim();
+        if (!mainTitle.isEmpty() && containsChinese(mainTitle) && subtitle.matches(".*[A-Za-z].*")) {
+            return mainTitle;
+        }
+        return normalized;
+    }
+
+    private static boolean containsChinese(String value) {
+        return value.codePoints().anyMatch(codePoint ->
+                Character.UnicodeScript.of(codePoint) == Character.UnicodeScript.HAN);
+    }
 }

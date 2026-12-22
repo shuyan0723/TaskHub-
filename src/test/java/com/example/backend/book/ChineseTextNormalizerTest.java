@@ -17,4 +17,13 @@ class ChineseTextNormalizerTest {
         assertThat(ChineseTextNormalizer.toSimplified("BookHub English only"))
                 .isEqualTo("BookHub English only");
     }
+
+    @Test
+    void removesEnglishSubtitleFromChineseDisplayTitle() {
+        assertThat(ChineseTextNormalizer.cleanDisplayTitle(
+                "滬語開路 = Conversational Exercises in the Shanghai Dialect"))
+                .isEqualTo("沪语开路");
+        assertThat(ChineseTextNormalizer.cleanDisplayTitle("BookHub = English Title"))
+                .isEqualTo("BookHub = English Title");
+    }
 }

@@ -136,7 +136,7 @@ public class BookImportService {
         }
 
         Book book = new Book();
-        book.setTitle(limit(ChineseTextNormalizer.toSimplified(
+        book.setTitle(limit(ChineseTextNormalizer.cleanDisplayTitle(
                 blankToDefault(source.getTitle(), "Untitled")), 255));
         book.setDescription(description);
         book.setCoverUrl(limit(source.getCoverUrl(), 500));
