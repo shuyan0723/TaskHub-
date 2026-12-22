@@ -1,6 +1,7 @@
 package com.example.backend.book;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -29,6 +30,14 @@ public class BookTextParser {
     private static final Pattern CHAPTER_HEADING = Pattern.compile(
             "(?m)^[ \\t]*(?:CHAPTER|Chapter|BOOK|Book|PART|Part|ACT|Act|SCENE|Scene|SECTION|Section|VOLUME|Volume|STAVE|Stave)"
                     + "[ \\t]+[A-Za-z0-9IVXLCDM]+(?:[.:\\-–—][^\\n]*)?[ \\t]*$"
+    );
+
+    /**
+     * 中文书常见两种标题：第一回/第一章/第一卷，或者故事集的（一）（二）。
+     */
+    private static final Pattern CHINESE_CHAPTER_HEADING = Pattern.compile(
+            "(?m)^[ \\t\\u3000]*(?:第[一二三四五六七八九十百千万零〇两0-9]+[回章节卷篇部]"
+                    + "|[（(][一二三四五六七八九十百千万零〇两0-9]+[）)])[^\\n]*$"
     );
 
     private static final Pattern WORD = Pattern.compile("[\\p{L}\\p{N}']+");
@@ -100,12 +109,15 @@ public class BookTextParser {
     }
 
     private List<ParsedChapter> splitByHeadings(String text) {
-        Matcher matcher = CHAPTER_HEADING.matcher(text);
         List<Heading> headings = new ArrayList<>();
-        while (matcher.find()) {
-            String title = WHITESPACE.matcher(matcher.group()).replaceAll(" ").trim();
-            headings.add(new Heading(matcher.start(), matcher.end(), title));
+        for (Pattern pattern : List.of(CHAPTER_HEADING, CHINESE_CHAPTER_HEADING)) {
+            Matcher matcher = pattern.matcher(text);
+            while (matcher.find()) {
+                String title = WHITESPACE.matcher(matcher.group()).replaceAll(" ").trim();
+                headings.add(new Heading(matcher.start(), matcher.end(), title));
+            }
         }
+        headings.sort(Comparator.comparingInt(Heading::start));
         if (headings.size() < 2) {
             return List.of();
         }

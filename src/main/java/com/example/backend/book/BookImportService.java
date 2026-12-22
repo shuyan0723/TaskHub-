@@ -226,7 +226,10 @@ public class BookImportService {
         if (source.getDescription() != null && !source.getDescription().isBlank()) {
             return limit(ChineseTextNormalizer.toSimplified(source.getDescription().trim()), 2000);
         }
-        return parser.excerpt(parsed.cleanText(), 320);
+        String body = parsed.chapters().isEmpty()
+                ? parsed.cleanText()
+                : parsed.chapters().get(0).content();
+        return parser.excerpt(body, 320);
     }
 
     private Path resolveTextFile(Path importDir, String textFile) {

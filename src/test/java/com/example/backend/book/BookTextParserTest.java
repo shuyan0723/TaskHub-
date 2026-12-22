@@ -55,4 +55,25 @@ class BookTextParserTest {
         assertThat(parsed.chapters()).allSatisfy(chapter ->
                 assertThat(chapter.content()).doesNotContain("\u0000"));
     }
+
+    @Test
+    void splitsChineseStoryHeadingsAndDropsDirectory() {
+        String raw = """
+                第一册目录
+                一　文彦博灌穴取球　一
+                二　司马光破缸救人　二
+
+                （一）　文彦博灌穴取球
+                这是第一个中文故事的正文内容。%s
+                （二）　司马光破缸救人
+                这是第二个中文故事的正文内容。%s
+                """.formatted("内容".repeat(80), "内容".repeat(80));
+
+        ParsedBook parsed = parser.parse(raw);
+
+        assertThat(parsed.chapters()).hasSize(2);
+        assertThat(parsed.chapters().get(0).title()).contains("文彦博");
+        assertThat(parsed.chapters().get(0).content()).doesNotContain("第一册目录");
+        assertThat(parsed.chapters().get(1).title()).contains("司马光");
+    }
 }

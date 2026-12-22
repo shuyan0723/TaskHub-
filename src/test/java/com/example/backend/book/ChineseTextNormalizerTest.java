@@ -26,4 +26,10 @@ class ChineseTextNormalizerTest {
         assertThat(ChineseTextNormalizer.cleanDisplayTitle("BookHub = English Title"))
                 .isEqualTo("BookHub = English Title");
     }
+
+    @Test
+    void removesGutenbergNameBraces() {
+        assertThat(ChineseTextNormalizer.toSimplified("故事里的{文彥博}很聪明"))
+                .isEqualTo("故事里的文彦博很聪明");
+    }
 }

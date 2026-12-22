@@ -14,7 +14,9 @@ public final class ChineseTextNormalizer {
         if (text == null || text.isEmpty()) {
             return text;
         }
-        return ZhConverterUtil.toSimple(text);
+        return ZhConverterUtil.toSimple(text)
+                .replace("{", "")
+                .replace("}", "");
     }
 
     /**
