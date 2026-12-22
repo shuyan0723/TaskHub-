@@ -59,7 +59,6 @@ export default function BookDetailScreen() {
     try {
       const item = await shelfApi.setStatus(bookId, status);
       setShelfItem(item);
-      showMessage('书架已更新', `已标记为${SHELF_STATUS_LABELS[status]}`);
     } catch (err) {
       showMessage('操作失败', getErrorMessage(err, '请稍后再试'));
     } finally {
