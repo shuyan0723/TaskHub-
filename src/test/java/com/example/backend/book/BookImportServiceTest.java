@@ -153,4 +153,45 @@ class BookImportServiceTest {
         assertThat(chapterRepository.findByBookIdOrderByChapterIndexAsc(book.getId()))
                 .allSatisfy(chapter -> assertThat(chapter.getWordCount()).isNotNull());
     }
+
+    @Test
+    void convertsChineseMetadataAndContentToSimplified() throws Exception {
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String sourceId = "zh-" + suffix;
+        Path texts = Files.createDirectories(tempDir.resolve("texts"));
+        String content = """
+                *** START OF THE PROJECT GUTENBERG EBOOK ZH TEST ***
+                Chapter 1. 開始
+                這是繁體中文的測試內容，內容需要轉成簡體字。 %s
+                *** END OF THE PROJECT GUTENBERG EBOOK ZH TEST ***
+                """.formatted("繁體內容 ".repeat(20));
+        Files.writeString(texts.resolve(sourceId + ".txt"), content, StandardCharsets.UTF_8);
+
+        ImportBookSource source = new ImportBookSource();
+        source.setSourceId(sourceId);
+        source.setTitle("繁體書名 " + suffix);
+        source.setAuthors(List.of("繁體作者"));
+        source.setSubjects(List.of("中國文學"));
+        source.setDescription("繁體簡介");
+        source.setLanguage("zh");
+        source.setTextFile("texts/" + sourceId + ".txt");
+        Path catalog = tempDir.resolve("catalog.json");
+        objectMapper.writeValue(catalog.toFile(), List.of(source));
+
+        Path storageRoot = Paths.get("target/test-storage").toAbsolutePath().normalize();
+        ImportSummary summary = importService.importCatalog(tempDir, storageRoot);
+
+        assertThat(summary.imported()).isEqualTo(1);
+        Book book = bookRepository.findBySourceAndSourceId("GUTENBERG", sourceId).orElseThrow();
+        assertThat(book.getTitle()).isEqualTo("繁体书名 " + suffix);
+        assertThat(book.getDescription()).isEqualTo("繁体简介");
+        assertThat(book.getAuthors()).extracting(Author::getName).containsExactly("繁体作者");
+        assertThat(book.getTags()).extracting(Tag::getName).contains("中国文学");
+
+        List<Chapter> chapters = chapterRepository.findByBookIdOrderByChapterIndexAsc(book.getId());
+        assertThat(chapters).isNotEmpty();
+        assertThat(Files.readString(storageRoot.resolve(chapters.get(0).getFilePath())))
+                .contains("这是繁体中文的测试内容")
+                .doesNotContain("繁體");
+    }
 }

@@ -1,0 +1,20 @@
+package com.example.backend.book;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+class ChineseTextNormalizerTest {
+
+    @Test
+    void convertsTraditionalChineseToSimplified() {
+        assertThat(ChineseTextNormalizer.toSimplified("官場現形記 第一回 滬語開路"))
+                .isEqualTo("官场现形记 第一回 沪语开路");
+    }
+
+    @Test
+    void keepsEnglishTextUnchanged() {
+        assertThat(ChineseTextNormalizer.toSimplified("BookHub English only"))
+                .isEqualTo("BookHub English only");
+    }
+}

@@ -73,6 +73,13 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- 繁体转简体：中文书籍标题、简介和正文统一使用简体字 -->
+        <dependency>
+            <groupId>com.github.houbb</groupId>
+            <artifactId>opencc4j</artifactId>
+            <version>1.14.0</version>
+        </dependency>
+
         <!-- Actuator：健康检查与运行时信息 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

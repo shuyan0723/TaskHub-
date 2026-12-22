@@ -102,7 +102,7 @@ public class BookImportService {
 
             try {
                 Path textFile = resolveTextFile(normalizedImportDir, source.getTextFile());
-                ParsedBook parsed = parser.parse(readText(textFile));
+                ParsedBook parsed = parser.parse(ChineseTextNormalizer.toSimplified(readText(textFile)));
                 String description = descriptionFor(source, parsed);
 
                 transactionTemplate.executeWithoutResult(status ->
@@ -136,7 +136,8 @@ public class BookImportService {
         }
 
         Book book = new Book();
-        book.setTitle(limit(blankToDefault(source.getTitle(), "Untitled"), 255));
+        book.setTitle(limit(ChineseTextNormalizer.toSimplified(
+                blankToDefault(source.getTitle(), "Untitled")), 255));
         book.setDescription(description);
         book.setCoverUrl(limit(source.getCoverUrl(), 500));
         book.setLanguage(limit(blankToDefault(source.getLanguage(), "en"), 20));
@@ -187,7 +188,7 @@ public class BookImportService {
         Set<String> unique = new LinkedHashSet<>();
         if (names != null) {
             for (String name : names) {
-                String value = limit(clean(name), 255);
+                String value = limit(clean(ChineseTextNormalizer.toSimplified(name)), 255);
                 if (value != null && !value.isBlank()) {
                     unique.add(value);
                 }
@@ -206,7 +207,7 @@ public class BookImportService {
         candidates.addAll(source.getBookshelves());
         candidates.addAll(source.getSubjects());
         for (String candidate : candidates) {
-            String value = limit(clean(candidate), 255);
+            String value = limit(clean(ChineseTextNormalizer.toSimplified(candidate)), 255);
             if (value != null && !value.isBlank()) {
                 unique.add(value);
             }
@@ -223,7 +224,7 @@ public class BookImportService {
 
     private String descriptionFor(ImportBookSource source, ParsedBook parsed) {
         if (source.getDescription() != null && !source.getDescription().isBlank()) {
-            return limit(source.getDescription().trim(), 2000);
+            return limit(ChineseTextNormalizer.toSimplified(source.getDescription().trim()), 2000);
         }
         return parser.excerpt(parsed.cleanText(), 320);
     }

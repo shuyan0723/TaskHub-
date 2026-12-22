@@ -86,7 +86,9 @@ export default function BookDetailScreen() {
 
           <View style={styles.metaRow}>
             <Chip compact style={styles.metaChip}>
-              {book.language?.toUpperCase() ?? '—'}
+              {book.language?.toLowerCase().startsWith('zh')
+                ? '中文'
+                : (book.language?.toUpperCase() ?? '—')}
             </Chip>
             <Chip compact style={styles.metaChip}>
               {book.wordCount ? `${book.wordCount.toLocaleString()} 字` : '字数未知'}
