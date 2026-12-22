@@ -91,6 +91,10 @@ export function patch<T>(url: string, data?: unknown): Promise<T> {
   return request<T>({ method: 'PATCH', url, data });
 }
 
+export function put<T>(url: string, data?: unknown): Promise<T> {
+  return request<T>({ method: 'PUT', url, data });
+}
+
 export function del<T>(url: string): Promise<T> {
   return request<T>({ method: 'DELETE', url });
 }

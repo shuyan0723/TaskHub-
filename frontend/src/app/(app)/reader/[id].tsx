@@ -11,6 +11,7 @@ import { Button, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { booksApi } from '@/api/books';
+import { shelfApi } from '@/api/shelf';
 import { useReadingReward } from '@/hooks/useReadingReward';
 import { COLORS } from '@/theme';
 import type { Book, ChapterContent, ChapterSummary } from '@/types/book';
@@ -43,13 +44,24 @@ export default function ReaderScreen() {
     setLoading(true);
     setError(null);
     try {
-      const [bookData, chapterList] = await Promise.all([
+      const [bookData, chapterList, progress] = await Promise.all([
         booksApi.getById(bookId),
         booksApi.chapters(bookId),
+        shelfApi.getProgress(bookId).catch(() => null),
       ]);
       setBook(bookData);
       setChapters(chapterList);
-      setChapterIndex(0);
+      if (chapterList.length > 0) {
+        const progressIdIndex = progress
+          ? chapterList.findIndex((chapter) => chapter.id === progress.chapterId)
+          : -1;
+        const progressIndex = progressIdIndex >= 0
+          ? progressIdIndex
+          : Math.min(progress?.chapterIndex ?? 0, chapterList.length - 1);
+        setChapterIndex(progressIndex);
+      } else {
+        setChapterIndex(0);
+      }
       if (chapterList.length === 0) {
         setError('这本书还没有可阅读的章节');
       }
@@ -80,6 +92,7 @@ export default function ReaderScreen() {
           return;
         }
         setContent(data);
+        void shelfApi.saveProgress(bookId, chapter.id).catch(() => undefined);
         scrollRef.current?.scrollTo({ y: 0, animated: false });
       })
       .catch((err) => {

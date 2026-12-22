@@ -1,13 +1,17 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Chip, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { booksApi } from '@/api/books';
+import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
 import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
+import type { ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
+import { SHELF_STATUS_LABELS } from '@/types/shelf';
+import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function BookDetailScreen() {
@@ -19,6 +23,9 @@ export default function BookDetailScreen() {
   const [book, setBook] = useState<Book | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [shelfItem, setShelfItem] = useState<ShelfItem | null>(null);
+  const [progress, setProgress] = useState<ReadingProgress | null>(null);
+  const [changingShelf, setChangingShelf] = useState(false);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(bookId) || bookId <= 0) {
@@ -29,7 +36,14 @@ export default function BookDetailScreen() {
     setLoading(true);
     setError(null);
     try {
-      setBook(await booksApi.getById(bookId));
+      const [bookData, shelfData, progressData] = await Promise.all([
+        booksApi.getById(bookId),
+        shelfApi.getItem(bookId).catch(() => null),
+        shelfApi.getProgress(bookId).catch(() => null),
+      ]);
+      setBook(bookData);
+      setShelfItem(shelfData);
+      setProgress(progressData);
     } catch (err) {
       setError(getErrorMessage(err, '加载书籍详情失败'));
     } finally {
@@ -37,9 +51,64 @@ export default function BookDetailScreen() {
     }
   }, [bookId]);
 
+  async function handleShelfStatus(status: ShelfStatus) {
+    if (changingShelf) {
+      return;
+    }
+    setChangingShelf(true);
+    try {
+      const item = await shelfApi.setStatus(bookId, status);
+      setShelfItem(item);
+      showMessage('书架已更新', `已标记为${SHELF_STATUS_LABELS[status]}`);
+    } catch (err) {
+      showMessage('操作失败', getErrorMessage(err, '请稍后再试'));
+    } finally {
+      setChangingShelf(false);
+    }
+  }
+
+  async function handleRemoveShelf() {
+    if (changingShelf) {
+      return;
+    }
+    setChangingShelf(true);
+    try {
+      await shelfApi.remove(bookId);
+      setShelfItem(null);
+      showMessage('已移出书架', '这本书不会再显示在书架里');
+    } catch (err) {
+      showMessage('移出失败', getErrorMessage(err, '请稍后再试'));
+    } finally {
+      setChangingShelf(false);
+    }
+  }
+
   useEffect(() => {
     void load();
   }, [load]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!book) {
+        return;
+      }
+      let cancelled = false;
+      void Promise.all([
+        shelfApi.getItem(bookId),
+        shelfApi.getProgress(bookId),
+      ])
+        .then(([shelfData, progressData]) => {
+          if (!cancelled) {
+            setShelfItem(shelfData);
+            setProgress(progressData);
+          }
+        })
+        .catch(() => undefined);
+      return () => {
+        cancelled = true;
+      };
+    }, [book, bookId]),
+  );
 
   return (
     <>
@@ -122,11 +191,59 @@ export default function BookDetailScreen() {
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
+              <View style={styles.shelfHeader}>
+                <Text variant="titleMedium" style={styles.sectionTitle}>
+                  书架状态
+                </Text>
+                <Text variant="labelSmall" style={styles.shelfStatusText}>
+                  {shelfItem ? SHELF_STATUS_LABELS[shelfItem.status] : '未加入书架'}
+                </Text>
+              </View>
+              <View style={styles.shelfStatusRow}>
+                {(['WANT_TO_READ', 'READING', 'FINISHED'] as ShelfStatus[]).map((status) => (
+                  <Chip
+                    key={status}
+                    compact
+                    selected={shelfItem?.status === status}
+                    disabled={changingShelf}
+                    onPress={() => {
+                      void handleShelfStatus(status);
+                    }}
+                    style={[styles.shelfChip, shelfItem?.status === status && styles.shelfChipActive]}
+                  >
+                    {SHELF_STATUS_LABELS[status]}
+                  </Chip>
+                ))}
+              </View>
+              {progress ? (
+                <Text variant="bodySmall" style={styles.shelfHint}>
+                  上次读到：第 {progress.chapterIndex + 1} 章
+                  {progress.chapterTitle ? ` · ${progress.chapterTitle}` : ''}
+                </Text>
+              ) : null}
+              {shelfItem ? (
+                <Button
+                  compact
+                  mode="text"
+                  onPress={() => {
+                    void handleRemoveShelf();
+                  }}
+                  disabled={changingShelf}
+                  style={styles.removeShelfButton}
+                >
+                  移出书架
+                </Button>
+              ) : null}
+            </Card.Content>
+          </Card>
+
+          <Card style={styles.card} mode="outlined">
+            <Card.Content>
               <Text variant="titleMedium" style={styles.sectionTitle}>
                 开始阅读
               </Text>
               <Text variant="bodySmall" style={styles.hint}>
-                阅读时自动累计金币。当前从第一章开始阅读，阅读进度将在后续阶段保存。
+                阅读时自动累计金币，并自动保存当前阅读章节。
               </Text>
               <Button
                 mode="contained"
@@ -134,7 +251,7 @@ export default function BookDetailScreen() {
                 onPress={() => router.push(`/reader/${book.id}`)}
                 style={styles.readButton}
               >
-                开始阅读
+                {progress ? '继续阅读' : '开始阅读'}
               </Button>
             </Card.Content>
           </Card>
@@ -212,6 +329,35 @@ const styles = StyleSheet.create({
   hint: {
     color: COLORS.textMuted,
     lineHeight: 21,
+  },
+  shelfHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  shelfStatusText: {
+    color: COLORS.textMuted,
+  },
+  shelfStatusRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  shelfChip: {
+    backgroundColor: '#f8fafc',
+  },
+  shelfChipActive: {
+    backgroundColor: '#dbeafe',
+  },
+  shelfHint: {
+    marginTop: 10,
+    color: COLORS.textMuted,
+    lineHeight: 20,
+  },
+  removeShelfButton: {
+    alignSelf: 'flex-start',
+    marginTop: 4,
   },
   readButton: {
     marginTop: 16,

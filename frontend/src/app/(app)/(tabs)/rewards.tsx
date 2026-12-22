@@ -49,6 +49,7 @@ export default function RewardsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [claimingTask, setClaimingTask] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loadedOnce = useRef(false);
 
@@ -93,6 +94,22 @@ export default function RewardsScreen() {
     }
   }
 
+  async function handleClaimTask(code: string) {
+    if (claimingTask) {
+      return;
+    }
+    setClaimingTask(code);
+    try {
+      const data = await rewardsApi.claimTask(code);
+      setSummary(data);
+      showMessage('任务奖励已领取', '金币已经存入你的账户');
+    } catch (err) {
+      showMessage('领取失败', getErrorMessage(err, '请稍后再试'));
+    } finally {
+      setClaimingTask(null);
+    }
+  }
+
   const todayCoins = summary?.todayCoins ?? 0;
   const dailyLimit = summary?.dailyCoinLimit ?? 300;
   const progress = dailyLimit > 0 ? Math.min(1, todayCoins / dailyLimit) : 0;
@@ -103,9 +120,6 @@ export default function RewardsScreen() {
         <View>
           <Text variant="headlineMedium" style={styles.title}>
             赚钱
-          </Text>
-          <Text variant="bodySmall" style={styles.subtitle}>
-            读得越久，金币越多
           </Text>
         </View>
         <View style={styles.headerIcon}>
@@ -164,7 +178,6 @@ export default function RewardsScreen() {
             </View>
             <Text style={styles.balanceValue}>{summary.coinBalance.toLocaleString()}</Text>
             <Text style={styles.balanceCash}>约 ¥{summary.estimatedCashYuan.toFixed(2)}</Text>
-            <Text style={styles.balanceNote}>演示金币，暂未接入真实提现</Text>
           </View>
 
           <Card style={styles.card} mode="outlined">
@@ -211,6 +224,36 @@ export default function RewardsScreen() {
                   {summary.checkedInToday ? '今日已签到' : `签到 +${summary.checkinReward}`}
                 </Button>
               </View>
+            </Card.Content>
+          </Card>
+
+          <Card style={styles.card} mode="outlined">
+            <Card.Content>
+              <Text variant="titleMedium" style={styles.sectionTitle}>
+                今日任务
+              </Text>
+              {summary.tasks.map((task) => (
+                <View key={task.code} style={styles.taskRow}>
+                  <View style={styles.taskText}>
+                    <Text style={styles.taskTitle}>{task.title}</Text>
+                    <Text style={styles.taskHint}>
+                      已完成 {formatDuration(Math.min(summary.todayReadingSeconds, task.requiredSeconds))}
+                      {task.completed && !task.claimed ? ' · 可领取' : ''}
+                    </Text>
+                  </View>
+                  <Button
+                    compact
+                    mode={task.claimed ? 'text' : 'contained-tonal'}
+                    disabled={!task.completed || task.claimed || claimingTask !== null}
+                    loading={claimingTask === task.code}
+                    onPress={() => {
+                      void handleClaimTask(task.code);
+                    }}
+                  >
+                    {task.claimed ? '已领取' : `+${task.rewardCoins}`}
+                  </Button>
+                </View>
+              ))}
             </Card.Content>
           </Card>
 
@@ -299,10 +342,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: COLORS.text,
   },
-  subtitle: {
-    marginTop: 4,
-    color: COLORS.textMuted,
-  },
   headerIcon: {
     width: 46,
     height: 46,
@@ -389,11 +428,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '600',
   },
-  balanceNote: {
-    marginTop: 8,
-    color: '#bfdbfe',
-    fontSize: 11,
-  },
   card: {
     marginBottom: 14,
     backgroundColor: COLORS.surface,
@@ -437,6 +471,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     marginTop: 10,
+  },
+  taskRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+    gap: 10,
+  },
+  taskText: {
+    flex: 1,
+  },
+  taskTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  taskHint: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11,
   },
   ruleText: {
     flex: 1,

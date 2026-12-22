@@ -6,6 +6,15 @@ export interface RewardTransaction {
   createdAt: string;
 }
 
+export interface RewardTask {
+  code: string;
+  title: string;
+  requiredSeconds: number;
+  rewardCoins: number;
+  completed: boolean;
+  claimed: boolean;
+}
+
 export interface RewardSummary {
   coinBalance: number;
   totalEarned: number;
@@ -19,4 +28,5 @@ export interface RewardSummary {
   estimatedCashYuan: number;
   checkedInToday: boolean;
   recentTransactions: RewardTransaction[];
+  tasks: RewardTask[];
 }

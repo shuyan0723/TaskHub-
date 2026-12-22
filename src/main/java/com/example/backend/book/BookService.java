@@ -115,7 +115,7 @@ public class BookService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "书籍不存在"));
     }
 
-    private BookResponse toResponse(Book book) {
+    public BookResponse toResponse(Book book) {
         List<String> authors = book.getAuthors().stream()
                 .map(Author::getName)
                 .sorted()

@@ -1,11 +1,15 @@
-import React, { useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Avatar, Button, Card, Text, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resolveAssetUrl } from '@/api/http';
+import { rewardsApi } from '@/api/rewards';
+import { shelfApi } from '@/api/shelf';
 import { usersApi } from '@/api/users';
 import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
@@ -13,6 +17,7 @@ import { confirmAction, showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function ProfileScreen() {
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, logout, refreshUser } = useAuth();
   const [uploading, setUploading] = useState(false);
@@ -21,6 +26,34 @@ export default function ProfileScreen() {
   const [bio, setBio] = useState(user?.bio ?? '');
   const [saving, setSaving] = useState(false);
   const [savingError, setSavingError] = useState<string | null>(null);
+  const [stats, setStats] = useState<{
+    shelfCount: number;
+    readingCount: number;
+    finishedCount: number;
+    todayReadingSeconds: number;
+    coinBalance: number;
+  } | null>(null);
+
+  const loadStats = useCallback(async () => {
+    try {
+      const [shelf, reward] = await Promise.all([shelfApi.list(), rewardsApi.summary()]);
+      setStats({
+        shelfCount: shelf.length,
+        readingCount: shelf.filter((item) => item.status === 'READING').length,
+        finishedCount: shelf.filter((item) => item.status === 'FINISHED').length,
+        todayReadingSeconds: reward.todayReadingSeconds,
+        coinBalance: reward.coinBalance,
+      });
+    } catch {
+      // 统计信息加载失败不阻塞个人资料页。
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      void loadStats();
+    }, [loadStats]),
+  );
 
   useEffect(() => {
     if (!editing) {
@@ -32,6 +65,15 @@ export default function ProfileScreen() {
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
   const avatarUri = resolveAssetUrl(user?.avatarUrl);
+
+  function formatReadingTime(totalSeconds: number): string {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    if (minutes > 0) {
+      return `${minutes} 分`;
+    }
+    return `${seconds} 秒`;
+  }
 
   async function handleChooseAvatar() {
     setUploading(true);
@@ -155,6 +197,53 @@ export default function ProfileScreen() {
           >
             更换头像
           </Button>
+        </Card.Content>
+      </Card>
+
+      <Card style={styles.card} mode="outlined">
+        <Card.Content>
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{stats?.shelfCount ?? 0}</Text>
+              <Text style={styles.statLabel}>书架</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{formatReadingTime(stats?.todayReadingSeconds ?? 0)}</Text>
+              <Text style={styles.statLabel}>今日阅读</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statValue}>{(stats?.coinBalance ?? 0).toLocaleString()}</Text>
+              <Text style={styles.statLabel}>金币</Text>
+            </View>
+          </View>
+        </Card.Content>
+      </Card>
+
+      <Card style={styles.card} mode="outlined">
+        <Card.Content>
+          <Pressable onPress={() => router.push('/bookshelf')} style={styles.menuRow}>
+            <View style={[styles.menuIcon, { backgroundColor: '#dbeafe' }]}>
+              <MaterialCommunityIcons name="bookshelf" size={20} color="#2563eb" />
+            </View>
+            <View style={styles.menuText}>
+              <Text style={styles.menuTitle}>我的书架</Text>
+              <Text style={styles.menuDescription}>
+                共 {stats?.shelfCount ?? 0} 本 · 在读 {stats?.readingCount ?? 0} · 已读 {stats?.finishedCount ?? 0}
+              </Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+          </Pressable>
+          <View style={styles.menuDivider} />
+          <Pressable onPress={() => router.push('/rewards')} style={styles.menuRow}>
+            <View style={[styles.menuIcon, { backgroundColor: '#fef3c7' }]}>
+              <MaterialCommunityIcons name="cash-multiple" size={20} color="#b45309" />
+            </View>
+            <View style={styles.menuText}>
+              <Text style={styles.menuTitle}>金币账户</Text>
+              <Text style={styles.menuDescription}>余额 {stats?.coinBalance ?? 0} 金币</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+          </Pressable>
         </Card.Content>
       </Card>
 
@@ -313,6 +402,55 @@ const styles = StyleSheet.create({
     marginTop: 10,
     color: COLORS.textMuted,
     lineHeight: 20,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '800',
+  },
+  statLabel: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  menuIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuText: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  menuTitle: {
+    color: COLORS.text,
+    fontWeight: '600',
+  },
+  menuDescription: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  menuDivider: {
+    height: 1,
+    backgroundColor: COLORS.border,
+    marginVertical: 10,
+    marginLeft: 50,
   },
   input: {
     marginTop: 12,

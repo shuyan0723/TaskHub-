@@ -27,20 +27,20 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="rewards"
-        options={{
-          title: '赚钱',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="ai"
         options={{
           title: 'AI 助手',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="robot-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="rewards"
+        options={{
+          title: '赚钱',
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
           ),
         }}
       />

@@ -78,4 +78,36 @@ class RewardApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40001));
     }
+
+    @Test
+    void readingTasksCanBeClaimedAfterEnoughReading() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+
+        mockMvc.perform(post("/api/rewards/reading")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"seconds\":300}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.todayCoins").value(50))
+                .andExpect(jsonPath("$.data.tasks[0].code").value("READ_5"))
+                .andExpect(jsonPath("$.data.tasks[0].completed").value(true))
+                .andExpect(jsonPath("$.data.tasks[0].claimed").value(false));
+
+        mockMvc.perform(post("/api/rewards/tasks/READ_5/claim")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.coinBalance").value(70))
+                .andExpect(jsonPath("$.data.tasks[0].claimed").value(true));
+
+        mockMvc.perform(post("/api/rewards/tasks/READ_5/claim")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value(40900));
+
+        mockMvc.perform(post("/api/rewards/tasks/READ_15/claim")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(40000));
+    }
 }

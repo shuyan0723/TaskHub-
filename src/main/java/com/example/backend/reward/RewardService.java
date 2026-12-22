@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.reward.dto.CoinTransactionResponse;
+import com.example.backend.reward.dto.RewardTaskResponse;
 import com.example.backend.reward.dto.RewardSummaryResponse;
 
 /**
@@ -31,6 +32,11 @@ public class RewardService {
     private static final int MAX_HEARTBEAT_SECONDS = 600;
     private static final String TYPE_READING = "READING";
     private static final String TYPE_CHECKIN = "CHECKIN";
+    private static final List<TaskDefinition> TASKS = List.of(
+            new TaskDefinition("READ_5", "累计阅读 5 分钟", 300, 20),
+            new TaskDefinition("READ_15", "累计阅读 15 分钟", 900, 50),
+            new TaskDefinition("READ_30", "累计阅读 30 分钟", 1800, 100)
+    );
 
     private final UserWalletRepository walletRepository;
     private final ReadingDailyRepository readingDailyRepository;
@@ -101,6 +107,37 @@ public class RewardService {
         return summary(userId);
     }
 
+    @Transactional
+    public RewardSummaryResponse claimTask(Long userId, String code) {
+        TaskDefinition task = TASKS.stream()
+                .filter(item -> item.code().equalsIgnoreCase(code))
+                .findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "阅读任务不存在"));
+        LocalDate today = LocalDate.now(ZONE);
+        ReadingDaily daily = readingDailyRepository
+                .findByUserIdAndReadingDate(userId, today)
+                .orElse(null);
+        long currentSeconds = daily == null ? 0 : daily.getReadingSeconds();
+        if (currentSeconds < task.requiredSeconds()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "阅读时长还未达到任务要求");
+        }
+
+        Instant start = today.atStartOfDay(ZONE).toInstant();
+        Instant end = today.plusDays(1).atStartOfDay(ZONE).toInstant();
+        String transactionType = task.transactionType();
+        if (transactionRepository.existsByUserIdAndTypeAndCreatedAtBetween(
+                userId, transactionType, start, end)) {
+            throw new BusinessException(ErrorCode.CONFLICT, "该任务今天已领取");
+        }
+
+        UserWallet wallet = getOrCreateWallet(userId);
+        wallet.setCoinBalance(wallet.getCoinBalance() + task.rewardCoins());
+        wallet.setTotalEarned(wallet.getTotalEarned() + task.rewardCoins());
+        walletRepository.save(wallet);
+        createTransaction(userId, task.rewardCoins(), transactionType, task.title());
+        return summary(userId);
+    }
+
     private RewardSummaryResponse buildSummary(Long userId, UserWallet wallet, ReadingDaily daily) {
         LocalDate today = LocalDate.now(ZONE);
         Instant start = today.atStartOfDay(ZONE).toInstant();
@@ -108,6 +145,18 @@ public class RewardService {
         List<CoinTransactionResponse> transactions = transactionRepository
                 .findTop10ByUserIdOrderByCreatedAtDesc(userId).stream()
                 .map(CoinTransactionResponse::from)
+                .toList();
+        long todaySeconds = daily == null ? 0 : daily.getReadingSeconds();
+        List<RewardTaskResponse> tasks = TASKS.stream()
+                .map(task -> new RewardTaskResponse(
+                        task.code(),
+                        task.title(),
+                        task.requiredSeconds(),
+                        task.rewardCoins(),
+                        todaySeconds >= task.requiredSeconds(),
+                        transactionRepository.existsByUserIdAndTypeAndCreatedAtBetween(
+                                userId, task.transactionType(), start, end)
+                ))
                 .toList();
         boolean checkedInToday = transactionRepository.existsByUserIdAndTypeAndCreatedAtBetween(
                 userId, TYPE_CHECKIN, start, end);
@@ -117,7 +166,7 @@ public class RewardService {
         return new RewardSummaryResponse(
                 wallet.getCoinBalance(),
                 wallet.getTotalEarned(),
-                daily == null ? 0 : daily.getReadingSeconds(),
+                todaySeconds,
                 daily == null ? 0 : daily.getCoinsEarned(),
                 DAILY_COIN_LIMIT,
                 COINS_PER_MINUTE,
@@ -126,7 +175,8 @@ public class RewardService {
                 COINS_PER_YUAN,
                 estimatedCashYuan,
                 checkedInToday,
-                transactions
+                transactions,
+                tasks
         );
     }
 
@@ -156,5 +206,16 @@ public class RewardService {
         transaction.setType(type);
         transaction.setDescription(description);
         transactionRepository.save(transaction);
+    }
+
+    private record TaskDefinition(
+            String code,
+            String title,
+            long requiredSeconds,
+            long rewardCoins
+    ) {
+        String transactionType() {
+            return "TASK_" + code;
+        }
     }
 }
