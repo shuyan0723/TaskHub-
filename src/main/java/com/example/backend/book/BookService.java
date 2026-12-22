@@ -62,6 +62,13 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
+    public PageResponse<BookResponse> homeFeed(int page, int size) {
+        validatePage(page, size);
+        Page<Book> result = bookRepository.findHomeFeed(PageRequest.of(page, size));
+        return PageResponse.from(result.map(this::toResponse));
+    }
+
+    @Transactional(readOnly = true)
     public List<ChapterSummaryResponse> getChapters(Long bookId) {
         findBook(bookId);
         return chapterRepository.findByBookIdOrderByChapterIndexAsc(bookId).stream()

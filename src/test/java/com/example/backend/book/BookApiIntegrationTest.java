@@ -124,4 +124,31 @@ class BookApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.continueReading").isArray())
                 .andExpect(jsonPath("$.data.recommendations.totalElements").isNumber());
     }
+
+    @Test
+    void homeFeedPrioritizesChineseBooks() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+
+        Book chineseBook = new Book();
+        chineseBook.setTitle("中文测试书 " + suffix);
+        chineseBook.setLanguage("zh");
+        chineseBook.setSource("TEST");
+        chineseBook.setSourceId("zh-" + suffix);
+        bookRepository.save(chineseBook);
+
+        Book englishBook = new Book();
+        englishBook.setTitle("English Test " + suffix);
+        englishBook.setLanguage("en");
+        englishBook.setSource("TEST");
+        englishBook.setSourceId("en-" + suffix);
+        bookRepository.save(englishBook);
+
+        mockMvc.perform(get("/api/home")
+                        .param("page", "0")
+                        .param("size", "20")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendations.content[0].language").value("zh"));
+    }
 }

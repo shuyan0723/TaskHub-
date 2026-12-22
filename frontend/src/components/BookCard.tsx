@@ -16,6 +16,10 @@ export function coverHeightFor(book: Book): number {
 }
 
 export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {
+  const isChinese = book.language?.toLowerCase().startsWith('zh') ?? false;
+  const tagLabel = isChinese
+    ? `中文 · ${book.tags[0] ?? '公版书'}`
+    : (book.tags[0] ?? '公版书');
   return (
     <Pressable
       onPress={() => onPress(book)}
@@ -32,7 +36,7 @@ export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps)
       </Text>
       <View style={styles.metaRow}>
         <Text variant="labelSmall" style={styles.tag} numberOfLines={1}>
-          {book.tags[0] ?? '公版书'}
+          {tagLabel}
         </Text>
         <Text variant="labelSmall" style={styles.meta}>
           {book.chapterCount} 章

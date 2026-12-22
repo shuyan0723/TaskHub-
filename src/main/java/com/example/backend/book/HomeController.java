@@ -35,7 +35,7 @@ public class HomeController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         PageResponse<BookResponse> recommendations =
-                bookService.search(page, size, null, null, null, null, null);
+                bookService.homeFeed(page, size);
         return ApiResponse.ok(new HomeResponse(List.of(), recommendations));
     }
 }
