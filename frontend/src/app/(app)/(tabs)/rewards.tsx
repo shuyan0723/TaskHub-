@@ -1,6 +1,7 @@
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -169,7 +170,12 @@ export default function RewardsScreen() {
             </View>
           ) : null}
 
-          <View style={styles.balanceCard}>
+          <Pressable
+            onPress={() => router.push('/earn')}
+            accessibilityRole="button"
+            accessibilityLabel="查看签到和其他赚钱方法"
+            style={({ pressed }) => [styles.balanceCard, pressed && styles.balancePressed]}
+          >
             <View style={styles.balanceOrbOne} />
             <View style={styles.balanceOrbTwo} />
             <View style={styles.balanceHeader}>
@@ -178,7 +184,11 @@ export default function RewardsScreen() {
             </View>
             <Text style={styles.balanceValue}>{summary.coinBalance.toLocaleString()}</Text>
             <Text style={styles.balanceCash}>约 ¥{summary.estimatedCashYuan.toFixed(2)}</Text>
-          </View>
+            <View style={styles.balanceFooter}>
+              <Text style={styles.balanceMore}>查看赚钱方法</Text>
+              <MaterialCommunityIcons name="chevron-right" size={18} color="#dbeafe" />
+            </View>
+          </Pressable>
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
@@ -388,6 +398,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 14,
   },
+  balancePressed: {
+    opacity: 0.9,
+  },
   balanceOrbOne: {
     position: 'absolute',
     width: 170,
@@ -427,6 +440,15 @@ const styles = StyleSheet.create({
     color: '#fde68a',
     fontSize: 15,
     fontWeight: '600',
+  },
+  balanceFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 10,
+  },
+  balanceMore: {
+    color: '#dbeafe',
+    fontSize: 12,
   },
   card: {
     marginBottom: 14,

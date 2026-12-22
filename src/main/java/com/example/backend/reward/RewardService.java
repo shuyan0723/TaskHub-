@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.reward.dto.CoinTransactionResponse;
+import com.example.backend.reward.dto.CheckinDayResponse;
 import com.example.backend.reward.dto.RewardTaskResponse;
 import com.example.backend.reward.dto.RewardSummaryResponse;
 
@@ -158,6 +160,7 @@ public class RewardService {
                                 userId, task.transactionType(), start, end)
                 ))
                 .toList();
+        List<CheckinDayResponse> checkinCalendar = buildCheckinCalendar(userId, today, end);
         boolean checkedInToday = transactionRepository.existsByUserIdAndTypeAndCreatedAtBetween(
                 userId, TYPE_CHECKIN, start, end);
         double estimatedCashYuan = BigDecimal.valueOf(wallet.getCoinBalance())
@@ -176,8 +179,34 @@ public class RewardService {
                 estimatedCashYuan,
                 checkedInToday,
                 transactions,
-                tasks
+                tasks,
+                checkinCalendar
         );
+    }
+
+    private List<CheckinDayResponse> buildCheckinCalendar(
+            Long userId, LocalDate today, Instant todayEnd) {
+        LocalDate firstDay = today.minusDays(6);
+        Instant calendarStart = firstDay.atStartOfDay(ZONE).toInstant();
+        Set<LocalDate> checkedDays = transactionRepository
+                .findByUserIdAndTypeAndCreatedAtBetweenOrderByCreatedAtAsc(
+                        userId, TYPE_CHECKIN, calendarStart, todayEnd)
+                .stream()
+                .map(transaction -> transaction.getCreatedAt().atZone(ZONE).toLocalDate())
+                .collect(java.util.stream.Collectors.toSet());
+        String[] labels = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        List<CheckinDayResponse> calendar = new java.util.ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate day = firstDay.plusDays(i);
+            calendar.add(new CheckinDayResponse(
+                    day.toString(),
+                    labels[day.getDayOfWeek().getValue() - 1],
+                    CHECKIN_REWARD,
+                    checkedDays.contains(day),
+                    day.equals(today)
+            ));
+        }
+        return calendar;
     }
 
     private UserWallet getOrCreateWallet(Long userId) {

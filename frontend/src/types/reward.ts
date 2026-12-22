@@ -15,6 +15,14 @@ export interface RewardTask {
   claimed: boolean;
 }
 
+export interface CheckinDay {
+  date: string;
+  label: string;
+  reward: number;
+  checked: boolean;
+  today: boolean;
+}
+
 export interface RewardSummary {
   coinBalance: number;
   totalEarned: number;
@@ -29,4 +37,5 @@ export interface RewardSummary {
   checkedInToday: boolean;
   recentTransactions: RewardTransaction[];
   tasks: RewardTask[];
+  checkinCalendar: CheckinDay[];
 }

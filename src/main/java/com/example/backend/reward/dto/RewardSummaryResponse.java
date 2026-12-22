@@ -15,6 +15,7 @@ public record RewardSummaryResponse(
         double estimatedCashYuan,
         boolean checkedInToday,
         List<CoinTransactionResponse> recentTransactions,
-        List<RewardTaskResponse> tasks
+        List<RewardTaskResponse> tasks,
+        List<CheckinDayResponse> checkinCalendar
 ) {
 }

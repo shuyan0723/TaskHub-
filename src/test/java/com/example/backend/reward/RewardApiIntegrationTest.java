@@ -31,7 +31,8 @@ class RewardApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.dailyCoinLimit").value(300))
                 .andExpect(jsonPath("$.data.coinsPerMinute").value(10))
                 .andExpect(jsonPath("$.data.checkinReward").value(50))
-                .andExpect(jsonPath("$.data.checkedInToday").value(false));
+                .andExpect(jsonPath("$.data.checkedInToday").value(false))
+                .andExpect(jsonPath("$.data.checkinCalendar.length()").value(7));
 
         mockMvc.perform(post("/api/rewards/reading")
                         .header(HttpHeaders.AUTHORIZATION, auth)
@@ -63,6 +64,7 @@ class RewardApiIntegrationTest extends ApiIntegrationTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.checkedInToday").value(true))
+                .andExpect(jsonPath("$.data.checkinCalendar[6].checked").value(true))
                 .andExpect(jsonPath("$.data.coinBalance").value(70))
                 .andExpect(jsonPath("$.data.recentTransactions.length()").value(3));
 

@@ -9,6 +9,9 @@ public interface CoinTransactionRepository extends JpaRepository<CoinTransaction
 
     List<CoinTransaction> findTop10ByUserIdOrderByCreatedAtDesc(Long userId);
 
+    List<CoinTransaction> findByUserIdAndTypeAndCreatedAtBetweenOrderByCreatedAtAsc(
+            Long userId, String type, Instant start, Instant end);
+
     boolean existsByUserIdAndTypeAndCreatedAtBetween(
             Long userId, String type, Instant start, Instant end);
 }
