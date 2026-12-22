@@ -12,7 +12,7 @@ interface BookCardProps {
 }
 
 export function coverHeightFor(book: Book): number {
-  return 138 + (Math.abs(book.id) % 3) * 24;
+  return 180 + (Math.abs(book.id) % 3) * 14;
 }
 
 export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {

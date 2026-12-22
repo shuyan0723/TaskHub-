@@ -14,7 +14,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthContext';
 import { BookMasonry } from '@/components/BookMasonry';
+import { BookSearchBar } from '@/components/BookSearchBar';
 import { BOOK_CATEGORIES } from '@/constants/bookCategories';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useHomeBooks } from '@/hooks/useHomeBooks';
 import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
@@ -24,7 +26,10 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const [categoryKey, setCategoryKey] = useState('all');
+  const [searchText, setSearchText] = useState('');
+  const debouncedSearch = useDebouncedValue(searchText.trim(), 350);
   const category = BOOK_CATEGORIES.find((item) => item.key === categoryKey) ?? BOOK_CATEGORIES[0];
+  const searching = debouncedSearch.length > 0;
 
   const {
     items,
@@ -36,7 +41,11 @@ export default function HomeScreen() {
     error,
     loadMore,
     refresh,
-  } = useHomeBooks({ tag: category.tag, language: category.language });
+  } = useHomeBooks({
+    tag: category.tag,
+    language: category.language,
+    keyword: debouncedSearch || undefined,
+  });
 
   const displayName = user?.nickname || user?.username || '读者';
 
@@ -58,6 +67,14 @@ export default function HomeScreen() {
         <View style={styles.brandMark}>
           <MaterialCommunityIcons name="book-open-page-variant-outline" size={24} color={COLORS.primary} />
         </View>
+      </View>
+
+      <View style={styles.searchWrap}>
+        <BookSearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder={categoryKey === 'all' ? '搜索书名或作者' : `搜索${category.label}里的书`}
+        />
       </View>
 
       <View style={styles.categoryBar}>
@@ -122,17 +139,21 @@ export default function HomeScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Text variant="titleMedium">这个分类下还没有书</Text>
+          <Text variant="titleMedium">{searching ? '没有找到相关书籍' : '这个分类下还没有书'}</Text>
           <Text variant="bodySmall" style={styles.errorText}>
-            换一个分类，或者下拉刷新试试。
+            {searching ? '换个关键词，或者清空搜索试试。' : '换一个分类，或者下拉刷新试试。'}
           </Text>
           <Button
             mode="outlined"
             onPress={() => {
-              setCategoryKey('all');
+              if (searching) {
+                setSearchText('');
+              } else {
+                setCategoryKey('all');
+              }
             }}
           >
-            回到全部
+            {searching ? '清空搜索' : '回到全部'}
           </Button>
         </View>
       ) : (
@@ -177,7 +198,7 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <View>
               <Text variant="titleMedium" style={styles.sectionTitle}>
-                {categoryKey === 'all' ? '为你推荐' : category.label}
+                {searching ? `搜索“${debouncedSearch}”` : (categoryKey === 'all' ? '为你推荐' : category.label)}
               </Text>
               <Text variant="bodySmall" style={styles.sectionSubtitle}>
                 {categoryKey === 'all' ? '公版书' : category.description} · 共 {totalElements} 本
@@ -237,6 +258,10 @@ const styles = StyleSheet.create({
   },
   categoryBar: {
     paddingBottom: 10,
+  },
+  searchWrap: {
+    paddingHorizontal: 12,
+    paddingBottom: 8,
   },
   categoryContent: {
     paddingHorizontal: 14,

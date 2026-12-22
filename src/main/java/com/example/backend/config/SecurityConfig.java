@@ -71,7 +71,7 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/files/avatars/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/files/avatars/**", "/api/files/covers/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(restAuthenticationEntryPoint)

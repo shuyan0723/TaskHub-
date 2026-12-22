@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
   RefreshControl,
@@ -12,7 +12,9 @@ import { Button, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookMasonry } from '@/components/BookMasonry';
+import { BookSearchBar } from '@/components/BookSearchBar';
 import { findCategory } from '@/constants/bookCategories';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useHomeBooks } from '@/hooks/useHomeBooks';
 import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
@@ -22,6 +24,9 @@ export default function CategoryScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const category = findCategory(String(params.key));
+  const [searchText, setSearchText] = useState('');
+  const debouncedSearch = useDebouncedValue(searchText.trim(), 350);
+  const searching = debouncedSearch.length > 0;
 
   const {
     items,
@@ -33,7 +38,11 @@ export default function CategoryScreen() {
     error,
     loadMore,
     refresh,
-  } = useHomeBooks({ tag: category?.tag, language: category?.language });
+  } = useHomeBooks({
+    tag: category?.tag,
+    language: category?.language,
+    keyword: debouncedSearch || undefined,
+  });
 
   function handleBookPress(book: Book) {
     router.push(`/book/${book.id}`);
@@ -49,6 +58,14 @@ export default function CategoryScreen() {
           headerTintColor: '#ffffff',
         }}
       />
+
+      <View style={styles.searchWrap}>
+        <BookSearchBar
+          value={searchText}
+          onChangeText={setSearchText}
+          placeholder={category ? `搜索${category.label}里的书` : '搜索书名或作者'}
+        />
+      </View>
 
       {!category ? (
         <View style={styles.center}>
@@ -117,8 +134,13 @@ export default function CategoryScreen() {
           {items.length === 0 ? (
             <View style={styles.empty}>
               <Text variant="bodySmall" style={styles.errorText}>
-                这个分类下暂时没有书。
+                {searching ? '没有找到相关书籍。' : '这个分类下暂时没有书。'}
               </Text>
+              {searching ? (
+                <Button mode="outlined" onPress={() => setSearchText('')}>
+                  清空搜索
+                </Button>
+              ) : null}
             </View>
           ) : (
             <BookMasonry books={items} onPress={handleBookPress} />
@@ -161,6 +183,12 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 10,
     paddingTop: 12,
+  },
+  searchWrap: {
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    paddingBottom: 2,
+    backgroundColor: COLORS.background,
   },
   intro: {
     flexDirection: 'row',

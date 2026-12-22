@@ -9,6 +9,7 @@ const PAGE_SIZE = 20;
 export function useHomeBooks(filters: HomeFilters = {}) {
   const tag = filters.tag;
   const language = filters.language;
+  const keyword = filters.keyword;
   const [items, setItems] = useState<Book[]>([]);
   const [continueReading, setContinueReading] = useState<Book[]>([]);
   const [page, setPage] = useState(0);
@@ -33,7 +34,7 @@ export function useHomeBooks(filters: HomeFilters = {}) {
     }
 
     try {
-      const result = await homeApi.get(0, PAGE_SIZE, { tag, language });
+      const result = await homeApi.get(0, PAGE_SIZE, { tag, language, keyword });
       if (currentRequest !== requestId.current) {
         return;
       }
@@ -52,7 +53,7 @@ export function useHomeBooks(filters: HomeFilters = {}) {
         setRefreshing(false);
       }
     }
-  }, [tag, language]);
+  }, [tag, language, keyword]);
 
   useEffect(() => {
     void loadFirstPage('initial');
@@ -69,7 +70,7 @@ export function useHomeBooks(filters: HomeFilters = {}) {
     const nextPage = page + 1;
 
     try {
-      const result = await homeApi.get(nextPage, PAGE_SIZE, { tag, language });
+      const result = await homeApi.get(nextPage, PAGE_SIZE, { tag, language, keyword });
       if (currentRequest !== requestId.current) {
         return;
       }
@@ -85,7 +86,7 @@ export function useHomeBooks(filters: HomeFilters = {}) {
       loadingMoreRef.current = false;
       setLoadingMore(false);
     }
-  }, [loading, refreshing, hasMore, page, tag, language]);
+  }, [loading, refreshing, hasMore, page, tag, language, keyword]);
 
   const refresh = useCallback(async () => {
     await loadFirstPage('refresh');

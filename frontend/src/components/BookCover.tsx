@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from 'react-native-paper';
@@ -26,11 +26,34 @@ interface BookCoverProps {
 export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
   const coverUrl = resolveAssetUrl(book.coverUrl);
   const [background, accent] = COVER_PALETTES[Math.abs(book.id) % COVER_PALETTES.length];
+  const [coverFailed, setCoverFailed] = useState(false);
+
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [coverUrl]);
+
+  const showCoverImage = Boolean(coverUrl) && !coverFailed;
 
   return (
     <View style={[styles.cover, { height, width, borderRadius: radius, backgroundColor: background }]}>
-      {coverUrl ? (
-        <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+      {showCoverImage ? (
+        <>
+          <Image
+            source={{ uri: coverUrl }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            blurRadius={18}
+            transition={200}
+          />
+          <View style={styles.coverShade} />
+          <Image
+            source={{ uri: coverUrl }}
+            style={[styles.coverImage, compact && styles.coverImageCompact]}
+            contentFit="contain"
+            transition={200}
+            onError={() => setCoverFailed(true)}
+          />
+        </>
       ) : (
         <>
           <View style={[styles.bubbleLarge, { backgroundColor: accent }]} />
@@ -76,6 +99,29 @@ const styles = StyleSheet.create({
     left: -24,
     bottom: -20,
     opacity: 0.14,
+  },
+  coverShade: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.26)',
+  },
+  coverImage: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    bottom: 8,
+    left: 8,
+    borderRadius: 8,
+  },
+  coverImageCompact: {
+    top: 5,
+    right: 5,
+    bottom: 5,
+    left: 5,
+    borderRadius: 6,
   },
   coverTitle: {
     color: '#0f172a',

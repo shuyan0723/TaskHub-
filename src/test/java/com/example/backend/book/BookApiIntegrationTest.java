@@ -162,5 +162,13 @@ class BookApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.recommendations.content[0].title")
                         .value("中文测试书 " + suffix))
                 .andExpect(jsonPath("$.data.recommendations.totalElements").value(1));
+
+        mockMvc.perform(get("/api/home")
+                        .param("keyword", "中文测试书 " + suffix)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendations.content[0].title")
+                        .value("中文测试书 " + suffix))
+                .andExpect(jsonPath("$.data.recommendations.totalElements").value(1));
     }
 }
