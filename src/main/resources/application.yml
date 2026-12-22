@@ -47,6 +47,13 @@ bookhub:
     enabled: ${BOOKHUB_IMPORT_ENABLED:false}
     source-dir: ${BOOKHUB_IMPORT_SOURCE_DIR:.local/import}
     exit-after: true
+  ai:
+    base-url: ${BOOKHUB_AI_BASE_URL:https://llm.ipinyou.com/v1}
+    api-key: ${DEEPSEEKFLASH_API_KEY:}
+    model: ${BOOKHUB_AI_MODEL:deepseek-flash}
+    # 本机需要代理访问网关时配置，例如 http://127.0.0.1:7897；生产环境可留空
+    proxy: ${BOOKHUB_AI_PROXY:}
+    timeout-seconds: ${BOOKHUB_AI_TIMEOUT_SECONDS:60}
 
 # Swagger UI：登录后把 token 粘贴到 Authorize 中，刷新页面后仍保留
 springdoc:

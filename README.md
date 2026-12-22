@@ -18,7 +18,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0–2 已完成，阶段 3 已接入书架、阅读器、章节级进度、阅读奖励和我的统计。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1440 本公版书（1000 英文 + 440 中文）；手机端首页双列瀑布流（分类筛选、搜索、真实封面）、AI 助手占位、赚钱 Tab（阅读任务/签到）、赚钱中心（签到日历与多种赚钱方式）、书架（含基于书架相似度的为你推荐）、书籍详情、阅读器、章节级进度恢复、我的/头像/统计已接入；字号与精确滚动位置恢复待补，下一步继续 AI 助手与推荐。
+> **当前状态**：阶段 0–2 已完成，阶段 3 已接入书架、阅读器、章节级进度、阅读奖励和我的统计。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1440 本公版书（1000 英文 + 440 中文）；手机端首页双列瀑布流（分类筛选、搜索、真实封面）、AI 助手（书架上下文对话 + 3 个推荐提问）、赚钱 Tab（阅读任务/签到）、赚钱中心（签到日历与多种赚钱方式）、书架（含基于书架相似度的为你推荐）、书籍详情、阅读器、章节级进度恢复、我的/头像/统计已接入；字号与精确滚动位置恢复待补，下一步继续 AI 剧情分析、防剧透、章节引用与推荐。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -45,7 +45,7 @@
 
 1. **首页**：继续阅读、推荐书籍、双列瀑布流
 2. **发现**：搜索、分类/榜单、AI 根据内容找书
-3. **AI 助手**：剧情分析、人物分析、防剧透对话
+3. **AI 助手**：当前支持阅读助手对话、书架上下文和推荐提问；剧情分析、防剧透、章节引用待补
 4. **书架**：想读 / 在读 / 已读、阅读进度
 5. **我的**：头像、昵称、偏好设置、退出登录
 
@@ -234,8 +234,9 @@ powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
 | `JWT_EXPIRATION_MINUTES` | `120` |
 | `CORS_ALLOWED_ORIGINS` | 本地/局域网来源，逗号分隔 |
 | `DEEPSEEKFLASH_API_KEY` | 公司网关 Key，必填，仅本地环境提供 |
-| `LLM_BASE_URL` | `https://llm.ipinyou.com/v1` |
-| `LLM_MODEL` | `deepseek-flash` |
+| `BOOKHUB_AI_BASE_URL` | `https://llm.ipinyou.com/v1` |
+| `BOOKHUB_AI_MODEL` | `deepseek-flash` |
+| `BOOKHUB_AI_PROXY` | 可选；本机访问网关需要代理时填 `http://127.0.0.1:7897` |
 
 AI Key 获取方式：
 
@@ -248,7 +249,10 @@ AI Key 获取方式：
 ### 启动后端
 
 ```powershell
-# 启动后端（AI Key 会在后续 AI 阶段接入本地环境变量）
+# 启动前从本地环境文件注入 Key，不把 Key 写进代码或提交到 Git
+$env:DEEPSEEKFLASH_API_KEY = "..."
+# 本机访问 AI 网关需要代理时再设置，可选
+$env:BOOKHUB_AI_PROXY = "http://127.0.0.1:7897"
 mvn spring-boot:run
 ```
 
@@ -320,7 +324,7 @@ select count(*) from books;
 | 搜索 | `GET /api/search/books`、`POST /api/search/by-content` |
 | 推荐 | `GET /api/recommendations`、`POST /api/events`、`POST /api/recommendations/feedback` |
 | 书架推荐 | `GET /api/recommendations/books`（按书架标签/作者/语言推荐相似书） |
-| AI | `POST /api/ai/chat`（SSE）、`GET /api/ai/conversations`、`POST /api/ai/feedback` |
+| AI | `POST /api/ai/chat`、`GET /api/ai/suggestions`（会话持久化、反馈、剧情分析待补） |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
 
 除认证、ping、健康检查和文档外，接口默认需要登录；用户只能访问自己的书架、进度和 AI 会话。
