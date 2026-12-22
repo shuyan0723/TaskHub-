@@ -27,6 +27,8 @@ export async function streamChat(
   message: string,
   conversationId: number | null,
   onDelta: (delta: string) => void,
+  onConversationId?: (id: number) => void,
+  signal?: AbortSignal,
 ): Promise<AiChatResponse> {
   const token = await getToken();
   const response = await expoFetch(`${API_BASE_URL}/api/ai/chat/stream`, {
@@ -37,6 +39,7 @@ export async function streamChat(
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     body: JSON.stringify({ message, conversationId }),
+    signal,
   });
 
   if (!response.ok) {
@@ -79,7 +82,12 @@ export async function streamChat(
       return;
     }
     const payload = dataLines.join('\n');
-    if (eventName === 'delta') {
+    if (eventName === 'start') {
+      const data = JSON.parse(payload) as { conversationId?: number };
+      if (typeof data.conversationId === 'number') {
+        onConversationId?.(data.conversationId);
+      }
+    } else if (eventName === 'delta') {
       const data = JSON.parse(payload) as { content?: string };
       if (data.content) {
         onDelta(data.content);

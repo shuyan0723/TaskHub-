@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -37,11 +37,22 @@ const SUGGESTION_ICONS = [
   'calendar-month-outline',
 ] as const;
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && (
+    error.name === 'AbortError' ||
+    /abort/i.test(error.message)
+  );
+}
+
 export default function AiScreen() {
   const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const idRef = useRef(0);
+  const requestIdRef = useRef(0);
+  const streamControllerRef = useRef<AbortController | null>(null);
+  const conversationIdRef = useRef<number | null>(null);
+  const stopRequestIdRef = useRef<number | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [suggestions, setSuggestions] = useState<string[]>(FALLBACK_SUGGESTIONS);
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
@@ -58,6 +69,16 @@ export default function AiScreen() {
   const nextId = useCallback(() => {
     idRef.current += 1;
     return `m-${Date.now()}-${idRef.current}`;
+  }, []);
+
+  useEffect(() => {
+    conversationIdRef.current = conversationId;
+  }, [conversationId]);
+
+  useEffect(() => {
+    return () => {
+      streamControllerRef.current?.abort();
+    };
   }, []);
 
   const loadSuggestions = useCallback(async () => {
@@ -93,16 +114,51 @@ export default function AiScreen() {
     }, [loadConversations, loadSuggestions]),
   );
 
-  async function sendMessage(text: string, fromInput = false) {
-    const message = text.trim();
-    if (!message || sending) {
+  function cancelCurrentStream() {
+    requestIdRef.current += 1;
+    streamControllerRef.current?.abort();
+    streamControllerRef.current = null;
+    stopRequestIdRef.current = null;
+    setSending(false);
+    setStreamingId(null);
+  }
+
+  function stopStreaming() {
+    if (!sending) {
       return;
     }
-    const previousMessages = messages;
+    stopRequestIdRef.current = requestIdRef.current;
+    streamControllerRef.current?.abort();
+    setSending(false);
+    setStreamingId(null);
+  }
+
+  async function sendMessage(text: string, fromInput = false) {
+    const message = text.trim();
+    if (!message) {
+      return;
+    }
+
+    const previousAssistantId = streamingId;
+    const baseMessages = messages
+      .filter((item) => !(sending && item.id === previousAssistantId && !item.content))
+      .map((item) =>
+        sending && item.id === previousAssistantId && item.content
+          ? { ...item, content: `${item.content}\n\n（已中断）` }
+          : item,
+      );
+
+    requestIdRef.current += 1;
+    const requestId = requestIdRef.current;
+    streamControllerRef.current?.abort();
+    const controller = new AbortController();
+    streamControllerRef.current = controller;
+    stopRequestIdRef.current = null;
+
     const userMessage: ChatMessage = { id: nextId(), role: 'user', content: message };
     const assistantId = nextId();
     setMessages([
-      ...previousMessages,
+      ...baseMessages,
       userMessage,
       { id: assistantId, role: 'assistant', content: '' },
     ]);
@@ -112,16 +168,35 @@ export default function AiScreen() {
     setError(null);
     setSending(true);
     setStreamingId(assistantId);
+
     try {
-      const response = await aiApi.streamChat(message, conversationId, (delta) => {
-        setMessages((current) =>
-          current.map((item) =>
-            item.id === assistantId
-              ? { ...item, content: item.content + delta }
-              : item,
-          ),
-        );
-      });
+      const response = await aiApi.streamChat(
+        message,
+        conversationIdRef.current,
+        (delta) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
+          setMessages((current) =>
+            current.map((item) =>
+              item.id === assistantId
+                ? { ...item, content: item.content + delta }
+                : item,
+            ),
+          );
+        },
+        (id) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
+          conversationIdRef.current = id;
+          setConversationId(id);
+        },
+        controller.signal,
+      );
+      if (requestIdRef.current !== requestId) {
+        return;
+      }
       setMessages((current) =>
         current.map((item) =>
           item.id === assistantId
@@ -130,48 +205,67 @@ export default function AiScreen() {
         ),
       );
       if (response.conversationId != null) {
+        conversationIdRef.current = response.conversationId;
         setConversationId(response.conversationId);
       }
       void loadConversations();
     } catch (err) {
-      setMessages(previousMessages);
+      if (requestIdRef.current !== requestId) {
+        return;
+      }
+      const wasStopped = stopRequestIdRef.current === requestId || isAbortError(err);
+      stopRequestIdRef.current = null;
+      if (wasStopped) {
+        setMessages((current) =>
+          current.flatMap((item) =>
+            item.id === assistantId
+              ? (item.content
+                ? [{ ...item, content: `${item.content}\n\n（已停止）` }]
+                : [])
+              : [item],
+          ),
+        );
+        return;
+      }
+      setMessages(baseMessages);
       setInput(message);
       setError(getErrorMessage(err, '请再试一次'));
       void loadConversations();
     } finally {
-      setSending(false);
-      setStreamingId(null);
+      if (requestIdRef.current === requestId) {
+        streamControllerRef.current = null;
+        setSending(false);
+        setStreamingId(null);
+      }
     }
   }
 
   function resetConversation() {
-    if (sending) {
-      return;
-    }
+    cancelCurrentStream();
     setMessages([]);
     setInput('');
     setConversationId(null);
+    conversationIdRef.current = null;
     setStreamingId(null);
     setError(null);
   }
 
   function openHistory() {
-    if (sending || openingConversation) {
-      return;
-    }
     setHistoryVisible(true);
     void loadConversations();
   }
 
   async function handleSelectConversation(conversation: AiConversationSummary) {
-    if (sending || openingConversation) {
+    if (openingConversation) {
       return;
     }
+    cancelCurrentStream();
     setHistoryVisible(false);
     setOpeningConversation(true);
     setError(null);
     try {
       const detail = await aiApi.conversation(conversation.id);
+      conversationIdRef.current = detail.id;
       setConversationId(detail.id);
       setMessages(
         detail.messages.map((message, index) => ({
@@ -222,6 +316,8 @@ export default function AiScreen() {
     );
   }
 
+  const stopMode = sending && !input.trim();
+
   return (
     <KeyboardAvoidingView
       style={styles.screen}
@@ -231,7 +327,6 @@ export default function AiScreen() {
         <View style={styles.headerLeft}>
           <Pressable
             onPress={openHistory}
-            disabled={sending || openingConversation}
             accessibilityRole="button"
             accessibilityLabel="打开最近对话"
             style={({ pressed }) => [styles.botIcon, pressed && styles.pressed]}
@@ -253,7 +348,6 @@ export default function AiScreen() {
               compact
               mode="text"
               icon="plus"
-              disabled={sending || openingConversation}
               onPress={resetConversation}
             >
               新对话
@@ -336,11 +430,10 @@ export default function AiScreen() {
             {suggestions.map((prompt) => (
               <Pressable
                 key={prompt}
-                onPress={() => {
-                  void sendMessage(prompt);
-                }}
-                disabled={sending}
-                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+                  onPress={() => {
+                    void sendMessage(prompt);
+                  }}
+                  style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
               >
                 <Text style={styles.chipText} numberOfLines={1}>
                   {prompt}
@@ -367,11 +460,11 @@ export default function AiScreen() {
           maxLength={1000}
           returnKeyType="send"
           onSubmitEditing={() => {
-            if (!sending && !openingConversation && input.trim()) {
+            if (!openingConversation && input.trim()) {
               void sendMessage(input, true);
             }
           }}
-          disabled={sending || openingConversation}
+          disabled={openingConversation}
           style={styles.input}
           contentStyle={styles.inputContent}
           outlineColor={COLORS.border}
@@ -379,16 +472,19 @@ export default function AiScreen() {
         />
         <Button
           mode="contained"
-          icon="send"
+          icon={stopMode ? 'stop-circle-outline' : 'send'}
           onPress={() => {
-            void sendMessage(input, true);
+            if (stopMode) {
+              stopStreaming();
+            } else {
+              void sendMessage(input, true);
+            }
           }}
-          disabled={sending || openingConversation || !input.trim()}
-          loading={sending}
+          disabled={openingConversation || (!sending && !input.trim())}
           style={styles.sendButton}
           contentStyle={styles.sendButtonContent}
         >
-          发送
+          {stopMode ? '停止' : '发送'}
         </Button>
       </View>
 
@@ -401,14 +497,10 @@ export default function AiScreen() {
         onSelect={(conversation) => {
           void handleSelectConversation(conversation);
         }}
-        onNewChat={
-          sending || openingConversation
-            ? undefined
-            : () => {
-                setHistoryVisible(false);
-                resetConversation();
-              }
-        }
+        onNewChat={() => {
+          setHistoryVisible(false);
+          resetConversation();
+        }}
       />
     </KeyboardAvoidingView>
   );

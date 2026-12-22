@@ -77,6 +77,12 @@ public class AiService {
     private void streamInternal(Long userId, Long conversationId, String message, SseEmitter emitter) {
         StringBuilder full = new StringBuilder();
         try {
+            try {
+                sendEvent(emitter, "start", Map.of("conversationId", conversationId));
+            } catch (StreamClosedException ex) {
+                return;
+            }
+
             List<AiChatMessage> modelMessages;
             try {
                 modelMessages = buildModelMessages(userId, conversationId);

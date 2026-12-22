@@ -229,6 +229,8 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
 
         MvcResult streamResult = mockMvc.perform(asyncDispatch(result))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("event:start")))
+                .andExpect(content().string(containsString("\"conversationId\"")))
                 .andExpect(content().string(containsString("event:delta")))
                 .andExpect(content().string(containsString("event:done")))
                 .andExpect(content().string(containsString("\"fallback\":false")))
