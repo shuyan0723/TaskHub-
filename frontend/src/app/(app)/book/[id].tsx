@@ -88,7 +88,6 @@ export default function BookDetailScreen() {
     try {
       await shelfApi.remove(bookId);
       setShelfItem(null);
-      showMessage('已移出书架', '这本书不会再显示在书架里');
     } catch (err) {
       showMessage('移出失败', getErrorMessage(err, '请稍后再试'));
     } finally {

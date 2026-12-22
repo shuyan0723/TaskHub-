@@ -72,7 +72,6 @@ export default function ProfileEditScreen() {
 
       await usersApi.uploadAvatar(form);
       await refreshUser();
-      showMessage('头像已更新', '新的头像已经保存。');
     } catch (err) {
       showMessage('头像上传失败', getErrorMessage(err, '请稍后重试'));
     } finally {
@@ -89,7 +88,6 @@ export default function ProfileEditScreen() {
         bio: bio.trim() || null,
       });
       await refreshUser();
-      showMessage('资料已保存', '你的昵称和简介已更新。');
       router.back();
     } catch (err) {
       setSavingError(getErrorMessage(err, '保存失败，请稍后重试'));

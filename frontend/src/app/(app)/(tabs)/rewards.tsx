@@ -87,7 +87,6 @@ export default function RewardsScreen() {
     try {
       const data = await rewardsApi.checkin();
       setSummary(data);
-      showMessage('签到成功', `已领取 ${data.checkinReward} 金币`);
     } catch (err) {
       showMessage('签到失败', getErrorMessage(err, '请稍后再试'));
     } finally {
@@ -103,7 +102,6 @@ export default function RewardsScreen() {
     try {
       const data = await rewardsApi.claimTask(code);
       setSummary(data);
-      showMessage('任务奖励已领取', '金币已经存入你的账户');
     } catch (err) {
       showMessage('领取失败', getErrorMessage(err, '请稍后再试'));
     } finally {

@@ -61,7 +61,6 @@ export default function EarnCenterScreen() {
     try {
       const result = await rewardsApi.checkin();
       setSummary(result);
-      showMessage('签到成功', `已领取 ${result.checkinReward} 金币`);
     } catch (err) {
       showMessage('签到失败', getErrorMessage(err, '请稍后再试'));
     } finally {
@@ -77,7 +76,6 @@ export default function EarnCenterScreen() {
     try {
       const result = await rewardsApi.claimTask(code);
       setSummary(result);
-      showMessage('任务奖励已领取', '金币已经存入你的账户');
     } catch (err) {
       showMessage('领取失败', getErrorMessage(err, '请稍后再试'));
     } finally {

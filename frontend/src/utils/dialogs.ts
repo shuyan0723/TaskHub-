@@ -1,5 +1,7 @@
 import { Alert, Platform } from 'react-native';
 
+import { showToast } from './toast';
+
 interface WebWindow {
   confirm?: (message: string) => boolean;
   alert?: (message: string) => void;
@@ -43,10 +45,6 @@ export function confirmAction(
 }
 
 export function showMessage(title: string, message?: string): void {
-  const webWindow = getWebWindow();
-  if (webWindow) {
-    webWindow.alert?.(message ? `${title}\n\n${message}` : title);
-    return;
-  }
-  Alert.alert(title, message);
+  const tone = /失败|错误|权限|无法/.test(title) ? 'error' : 'info';
+  showToast(title, message, tone);
 }
