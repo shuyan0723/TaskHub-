@@ -1,199 +1,181 @@
-﻿BookHub — AI 阅读应用项目说明
+﻿BookHub — AI 阅读应用项目说明与部署启动指南
 ====================================================================
 
+一、项目信息
+--------------------------------------------------------------------
 项目名称：基于 Spring Boot + Spring Security + JWT + PostgreSQL +
           React Native + TypeScript 的智能阅读推荐平台设计与实现
 
-一、项目简介
---------------------------------------------------------------------
-BookHub 是一个面向公版书阅读的移动端应用，提供书籍浏览、搜索、
-书架、阅读器、阅读金币、AI 阅读助手、相似书推荐和个人资料管理。
+代码仓库：
+https://github.com/shuyan0723/TaskHub-.git
 
-当前本地开发环境已经接入 1440 本公版书，并完成主要阅读流程和 AI
-阅读助手功能。
+分支：main
 
-二、当前状态
---------------------------------------------------------------------
-书籍数量：1440 本
-英文书籍：1000 本
-中文书籍：440 本
-章节数量：58,468 个
-封面情况：1425 本有本地封面，15 本无封面
-中文内容：标题、简介、作者、正文统一为简体中文
-后端测试：50 个自动化测试通过
+说明：仓库名称仍是 TaskHub，但当前项目名称是 BookHub。
 
-已实现：
+当前开发环境已经实现：
 - 用户注册、登录、JWT 鉴权
-- 书籍首页、搜索、分类筛选、双列瀑布流
-- 书籍详情、简介、标签、书架状态
+- 首页、搜索、分类筛选、双列瀑布流
+- 书籍详情、标签、简介、书架状态
 - 阅读器、章节切换、章节级进度保存
-- 阅读计时领取金币、每日签到、阅读任务
+- 阅读计时金币、每日签到、阅读任务
 - 赚钱中心和 7 天签到日历
 - 书架筛选、继续阅读、相似书推荐
-- AI 助手对话、3 个推荐提问、SSE 流式输出
-- AI 历史对话保存，点左上角图标从左侧查看最近对话
-- AI 服务不可用时的正常本地建议
-- 头像、昵称、个人简介编辑
-- 中文书籍作者名中文化
+- AI 助手、推荐提问、SSE 流式回答、历史对话
+- AI 异常时的正常本地建议
+- 头像、昵称、简介编辑
+- 中文书籍作者中文化
 
-三、页面功能
+当前本地数据量：
+书籍：1440 本（英文 1000 本，中文 440 本）
+章节：58,468 个
+封面：1425 本有封面，15 本无封面
+后端测试：50 个自动化测试通过
+
+二、运行前需要安装的环境
 --------------------------------------------------------------------
-1. 登录页 /login
-   - 用户名和密码登录
-   - JWT 登录状态持久化
-   - 未登录访问应用时自动跳转登录页
+以下环境以 Windows 10/11 + PowerShell 为例。其他系统可以按相同工具
+版本准备。
 
-2. 注册页 /register
-   - 填写用户名、邮箱、密码、可选昵称
-   - 注册成功后自动登录
+建议版本：
+1. Git
+2. JDK 17
+3. Maven 3.9+
+4. Node.js 22+
+5. pnpm 10+
+6. PostgreSQL 16
+7. Python 3.10+（仅下载书籍数据时需要）
+8. curl（Windows 10/11 自带，仅下载书籍数据时需要）
+9. Expo Go（Android 真机调试时需要，也可以只用浏览器）
+10. AI Key（不配置也能运行，但 AI 只会返回本地建议）
 
-3. 首页 /
-   - 顶部问候语
-   - 按书名或作者搜索
-   - 13 个分类筛选：全部、中文经典、经典、小说、科幻、悬疑、
-     历史、传记、诗歌、哲学、儿童、爱情、短篇
-   - 双列瀑布流展示书籍
-   - 真实封面图，缺失封面时使用占位图
-   - 分页加载、下拉刷新、错误重试
+下载地址参考：
+Git：https://git-scm.com/
+JDK 17：https://adoptium.net/
+Maven：https://maven.apache.org/download.cgi
+Node.js：https://nodejs.org/
+PostgreSQL 16：https://www.postgresql.org/download/windows/
 
-4. 书籍详情页 /book/[id]
-   - 展示封面、书名、作者、语言、字数、章节数
-   - 展示标签和简介
-   - 设置书架状态：想读、在读、已读
-   - 显示阅读进度
-   - 移出书架
-   - 开始阅读或继续阅读
+版本检查：
+   git --version
+   java -version
+   mvn -version
+   node -v
+   pnpm -v
+   psql --version
+   python --version
 
-5. 阅读器 /reader/[id]
-   - 加载章节正文
-   - 显示章节标题和章节序号
-   - 上一章 / 下一章
-   - 自动恢复上次阅读章节
-   - 切换章节自动保存阅读进度
-   - 阅读时自动加入书架并标记为在读
-   - 阅读时长自动累计金币
-   - 章节加载失败后重新加载
+环境说明：
+- JDK 17 需要设置 JAVA_HOME，否则 Maven 可能找不到 Java：
 
-6. AI 助手 /ai
-   - 3 个推荐提问
-   - 根据用户书架动态生成提问
-   - 支持输入问题并发送
-   - SSE 流式输出回答
-   - 回答会参考书架、相似书候选和书库信息
-   - 点击左上角图标，从左侧滑出最近对话
-   - 历史对话包含标题、预览和更新时间
-   - 点击历史对话可以恢复完整聊天记录
-   - 支持“新对话”
-   - AI 服务异常时给出正常的本地建议
-   - 不向用户展示“AI 无效”之类的故障提示
+  $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.x"
+  $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 
-7. 赚钱页 /rewards
-   - 金币余额和折合金额
-   - 今日阅读时长和金币进度
-   - 每日签到
-   - 今日阅读任务：5 分钟、15 分钟、30 分钟
-   - 金币规则
-   - 金币明细
-   - 蓝色金币卡片可点击进入赚钱中心
+- Maven 必须使用 JDK 17 运行，可以在 PowerShell 中先设置：
+  $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.x"
+- pnpm 可以通过 Node.js 自带 corepack 启用：
+  corepack enable
+  或者：
+  npm install -g pnpm@10
+- Python 只需要标准库，不需要额外 pip 安装。
+- 如果 python 命令不在 PATH，准备数据前设置：
+  $env:PYTHON = "C:\Python311\python.exe"
+- 如果电脑上没有 curl.exe，请安装 Git for Windows 或 Windows 最新版。
 
-8. 赚钱中心 /earn
-   - 金币余额汇总
-   - 最近 7 天签到日历
-   - 立即签到按钮
-   - 阅读赚金币说明
-   - 阅读任务领取
-   - 金币规则
-
-9. 书架 /bookshelf
-   - 显示书架书籍总数
-   - 全部 / 在读 / 想读 / 已读筛选
-   - 展示封面、书名、作者、状态、阅读进度
-   - 继续阅读
-   - 移出书架
-   - 下拉刷新
-   - 底部“为你推荐”：
-     * 根据书架标签、作者、语言推荐相似书
-     * 排除书架已有书籍
-     * 显示推荐理由
-     * 支持“换一批”
-     * 书架为空时回退到热门推荐
-
-10. 我的 /profile
-    - 顶部头像、昵称、邮箱、简介
-    - 右上角“>”进入编辑资料
-    - 书架数量、今日阅读、金币余额统计
-    - 我的书架、金币账户快捷入口
-    - 退出登录
-
-11. 编辑资料 /profile-edit
-    - 从相册选择头像
-    - 1:1 裁剪并上传
-    - 修改昵称
-    - 修改简介
-    - 邮箱只读
-    - 保存后返回“我的”并自动刷新
-
-底部 Tab 顺序：首页 / AI 助手 / 赚钱 / 书架 / 我的。
-
-四、技术栈
+三、首次从仓库跑起来（完整步骤）
 --------------------------------------------------------------------
-后端：Java 17、Spring Boot 3.5.16、Spring Security、JWT、
-      Spring Data JPA、PostgreSQL 16、Flyway
-AI：OpenAI 兼容接口，默认模型 deepseek-flash
-手机端：React Native、Expo、TypeScript、Expo Router
-UI：React Native Paper、expo-image、expo-image-picker
-测试：JUnit 5、Mockito、MockMvc、H2、TypeScript 类型检查
+注意：新人最容易漏掉的是“书籍数据不在 Git 仓库里”。仓库只提交代码，
+.local/ 目录里的书籍正文、封面、数据库迁移后的数据不会进 Git。
+如果不准备书籍数据，应用能启动，但首页没有书可看。
 
-五、快速启动
---------------------------------------------------------------------
-以下命令在项目根目录执行。
+第 1 步：克隆代码
+   git clone https://github.com/shuyan0723/TaskHub-.git
+   cd TaskHub-
 
-1. 环境要求
-   - JDK 17
-   - Maven 3.9+
-   - Node.js 22+
-   - pnpm 10+
-   - PostgreSQL 16
-   - Expo Go（Android 真机调试）
-   - AI Key：DEEPSEEKFLASH_API_KEY
+如果已有仓库：
+   git pull origin main
 
-2. 启动数据库
-   默认数据库连接：
-   Host:     127.0.0.1
-   Port:     5433
-   Database: bookhub
-   User:     taskhub
-   Password: taskhub
+如果使用当前开发电脑，项目路径可能是：
+   C:\Users\User\Desktop\backend
+请以实际目录为准，下面命令都在项目根目录执行。
 
-   启动命令：
-   powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
-   powershell -ExecutionPolicy Bypass -File scripts\db-create-bookhub.ps1
+第 2 步：准备 PostgreSQL 数据库
+   安装 PostgreSQL 16 后，确认服务已启动。
+   如果使用默认端口 5432，执行：
 
-   可选启动数据库查看器：
-   powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
-   访问地址：http://127.0.0.1:8084/
+   psql -U postgres -h 127.0.0.1 -p 5432 -c "CREATE USER taskhub WITH PASSWORD 'taskhub';"
+   psql -U postgres -h 127.0.0.1 -p 5432 -c "CREATE DATABASE bookhub OWNER taskhub;"
 
-   说明：脚本默认使用本机便携版 PostgreSQL；如果你的 PostgreSQL
-   路径不同，设置 PG_BIN 指向 PostgreSQL 的 bin 目录。
+   如果用户或数据库已经存在，跳过或忽略 already exists 提示。
+   如果 PostgreSQL 使用 5433 端口，把 -p 5432 改成 -p 5433。
 
-3. 导入公版书（新环境可选）
-   当前机器数据已经导入；只有数据库为空或换新机器时才需要：
+   新环境建议直接设置数据库环境变量（和导入、后端必须在同一个
+   PowerShell 窗口里执行）：
+
+   $env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/bookhub"
+   $env:DB_USERNAME = "taskhub"
+   $env:DB_PASSWORD = "taskhub"
+
+   如果数据库密码不是 taskhub，请同步修改 DB_PASSWORD。
+   如果使用的是 5433 端口，请修改 DB_URL 或使用项目默认配置。
+
+   说明：项目里的 scripts\db-start.ps1、db-create-bookhub.ps1 是当前
+   开发机便携版 PostgreSQL 的辅助脚本；新电脑没有 .local/pgdata，
+   更推荐自己安装 PostgreSQL 16 后按上面 SQL 建库。
+
+第 3 步：准备书籍数据（非常重要）
+   有两种方式。
+
+   方式 A：向项目负责人获取 .local 数据包（推荐，最快）
+   把数据包解压到项目根目录，确认下面路径存在：
+
+   .local/import/catalog.json
+   .local/import/texts/
+   .local/storage/covers/
+
+   已经有这些数据后，不需要执行下载脚本，直接进入第 4 步。
+
+   方式 B：从 Project Gutenberg 下载
+   需要 Python 3.10+、curl.exe 和网络。执行：
+
+   powershell -ExecutionPolicy Bypass -File scripts\prepare-books.ps1
+
+   脚本会下载：
+   - Gutenberg 目录 pg_catalog.csv
+   - 1000 本英文书
+   - 中文书
+   - 封面
+   - 清理损坏重复书 54567
+   - 把中文作者名映射为简体中文
+
+   数据量约 1GB 以上，下载可能需要较长时间。
+   下载完成后，.local/import/catalog.json 应有 1440 本左右的书目。
+
+   如果下载很慢或网络失败，使用方式 A 更稳。
+
+第 4 步：打包并导入书籍
+   先确认第 2 步的数据库环境变量仍在当前 PowerShell 窗口里。
 
    mvn -DskipTests package
    powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
 
-   导入前需要准备：
-   .local/import/catalog.json
-   .local/import/texts/
+   导入脚本会把：
+   - 书籍、作者、标签写入 PostgreSQL 的 bookhub 数据库
+   - 章节正文写入 .local/storage/books/
 
-   导入后：
-   书籍元数据写入数据库 bookhub
-   章节正文写入 .local/storage/books/
+   导入成功后，数据库应约有：
+   - 1440 本书
+   - 440 本中文书
+   - 58,000+ 个章节
 
-   .local 目录不提交 Git。
+   如果首页没有书，优先检查：
+   - 是否执行过 import-books.ps1
+   - DB_URL、DB_USERNAME、DB_PASSWORD 是否正确
+   - PostgreSQL 是否启动
+   - scripts\import-books.ps1 是否报错
 
-4. 启动后端
-   mvn -DskipTests package
+第 5 步：启动后端
+   先确认数据库环境变量和本步骤在同一个 PowerShell 窗口。
 
    $env:DEEPSEEKFLASH_API_KEY = "你的 AI Key"
 
@@ -205,35 +187,54 @@ UI：React Native Paper、expo-image、expo-image-picker
    也可以使用：
    mvn spring-boot:run
 
-   说明：
-   - 未设置 Key 或 Key 失效时，除 AI 外的页面仍可正常使用。
-   - AI 对话会自动返回正常的本地建议，不显示故障文案。
-   - Key 不要写进代码、README 或提交到 Git。
+   后端默认监听 8082。
+   第一次启动时 Flyway 会自动创建/更新数据库表。
+   未配置 AI Key 时，AI 会返回正常的本地建议，其他功能不受影响。
 
-5. 启动手机端
+   判断后端是否启动成功：
+   浏览器打开 http://127.0.0.1:8082/api/ping
+   或 PowerShell 执行：
+   Invoke-WebRequest http://127.0.0.1:8082/api/ping
+
+第 6 步：启动手机端
+   新开一个 PowerShell 窗口：
+
    cd frontend
    pnpm install
 
    编辑 frontend/.env：
+
    EXPO_PUBLIC_API_BASE_URL=http://192.168.1.100:8082
 
-   真机调试时把 192.168.1.100 改成当前电脑的局域网 IP，
-   手机和电脑需要连接同一网络。
+   其中 192.168.1.100 换成当前电脑的局域网 IP。
+   当前开发机曾使用过 10.1.6.16，请以实际 ipconfig 结果为准。
 
    启动 Expo：
+
    pnpm start
 
-6. 访问地址
-   Expo Web：http://localhost:8088/
-   Expo Go（局域网示例）：exp://192.168.1.100:8088
-   后端 API：http://127.0.0.1:8082
-   Swagger：http://127.0.0.1:8082/swagger-ui.html
-   pgweb：http://127.0.0.1:8084/
-   PostgreSQL：127.0.0.1:5433
+   真机调试：
+   - 手机安装 Expo Go
+   - 手机和电脑连接同一个 Wi-Fi
+   - 扫描终端二维码，或输入 exp://电脑局域网IP:8088
 
-六、AI 配置
+   Web 调试：
+   - 浏览器访问 http://localhost:8088/
+   - 如果没有自动打开 Web，在 Expo 终端按 w
+
+第 7 步：验证功能
+   1. 打开首页，应能看到书籍列表（数据正确时约 1440 本）
+   2. 注册一个新账号并登录
+   3. 搜索、分类筛选、打开书籍详情
+   4. 加入书架、开始阅读、切换章节
+   5. 进入赚钱页，签到，查看签到日历
+   6. 进入 AI 助手，点击推荐提问
+   7. 点击左上角机器人图标，查看最近对话
+   8. 进入我的，编辑头像、昵称和简介
+
+四、AI Key 配置
 --------------------------------------------------------------------
-当前 AI 客户端兼容 OpenAI 请求格式：
+当前 AI 客户端兼容 OpenAI 格式：
 
 POST {BOOKHUB_AI_BASE_URL}/chat/completions
 Authorization: Bearer {DEEPSEEKFLASH_API_KEY}
@@ -243,35 +244,103 @@ DEEPSEEKFLASH_API_KEY         AI Key；变量名是历史命名，也可以填�
                               其他兼容厂商的 Key
 BOOKHUB_AI_BASE_URL           默认 https://llm.ipinyou.com/v1
 BOOKHUB_AI_MODEL              默认 deepseek-flash
-BOOKHUB_AI_PROXY              可选代理地址
+BOOKHUB_AI_PROXY              可选，例如 http://127.0.0.1:7897
 BOOKHUB_AI_TIMEOUT_SECONDS    默认 60
 
-1. 换成自己的 DeepSeek Key
+换成自己的 DeepSeek Key：
    $env:DEEPSEEKFLASH_API_KEY = "你的 DeepSeek Key"
    $env:BOOKHUB_AI_BASE_URL = "https://api.deepseek.com"
    $env:BOOKHUB_AI_MODEL = "deepseek-flash"
    Remove-Item Env:BOOKHUB_AI_PROXY -ErrorAction SilentlyContinue
 
-   模型名以 DeepSeek 控制台当前提供的为准。
-
-2. 换成自己的豆包 / 火山方舟 Key
+换成自己的豆包 / 火山方舟 Key：
    $env:DEEPSEEKFLASH_API_KEY = "你的火山方舟 Key"
    $env:BOOKHUB_AI_BASE_URL = "https://ark.cn-beijing.volces.com/api/v3"
    $env:BOOKHUB_AI_MODEL = "你的模型名或接入点 ID"
    Remove-Item Env:BOOKHUB_AI_PROXY -ErrorAction SilentlyContinue
 
-   豆包的模型名或接入点 ID 以火山方舟控制台为准。
+修改环境变量后必须重启后端。
+模型名和接入点 ID 以各厂商控制台为准。
+Key 不要写进代码、README 或提交到 Git。
 
-   以上只是配置切换，不需要改业务代码；修改后重启后端即可。
+AI 相关接口：
+POST /api/ai/chat                 普通 JSON 对话
+POST /api/ai/chat/stream          SSE 流式对话（delta / done）
+GET  /api/ai/suggestions          3 个推荐提问
+GET  /api/ai/conversations        最近历史对话
+GET  /api/ai/conversations/{id}   某个历史对话的完整消息
 
-3. AI 接口
-   POST /api/ai/chat            普通 JSON 对话
-   POST /api/ai/chat/stream     SSE 流式对话，事件为 delta / done
-   GET  /api/ai/suggestions     返回 3 个推荐提问
-   GET  /api/ai/conversations   最近对话列表
-   GET  /api/ai/conversations/{id} 某个对话的完整消息
+五、页面功能
+--------------------------------------------------------------------
+1. 登录 /login
+   - 用户名密码登录
+   - JWT 登录状态
+   - 未登录自动跳转登录页
 
-七、主要接口
+2. 注册 /register
+   - 用户名、邮箱、密码、可选昵称
+   - 注册成功后自动登录
+
+3. 首页 /
+   - 书名/作者搜索
+   - 13 个分类：全部、中文经典、经典、小说、科幻、悬疑、历史、
+     传记、诗歌、哲学、儿童、爱情、短篇
+   - 双列瀑布流、真实封面、分页加载、下拉刷新
+
+4. 书籍详情 /book/[id]
+   - 封面、书名、作者、字数、章节数、标签、简介
+   - 设置想读/在读/已读
+   - 移出书架、开始阅读或继续阅读
+
+5. 阅读器 /reader/[id]
+   - 章节正文、上一章/下一章
+   - 恢复上次阅读章节
+   - 自动保存章节级进度
+   - 自动加入书架并标记在读
+   - 阅读时长累计金币
+
+6. AI 助手 /ai
+   - 3 个推荐提问
+   - SSE 流式对话
+   - 结合书架和书库候选回答
+   - 点击左上角机器人图标，从左侧滑出最近对话
+   - 历史对话包含标题、预览、时间
+   - 点击历史对话恢复完整聊天记录
+   - 支持开启新对话
+   - AI 异常时给出正常本地建议
+
+7. 赚钱 /rewards
+   - 金币余额、今日阅读进度
+   - 每日签到、今日阅读任务
+   - 金币规则、金币明细
+   - 蓝色余额卡片进入赚钱中心
+
+8. 赚钱中心 /earn
+   - 最近 7 天签到日历
+   - 立即签到
+   - 阅读任务领取
+   - 金币规则
+
+9. 书架 /bookshelf
+   - 全部/在读/想读/已读筛选
+   - 继续阅读、移出
+   - 底部“为你推荐”、推荐理由、换一批
+
+10. 我的 /profile
+    - 头像、昵称、邮箱、简介
+    - 书架数、今日阅读、金币余额统计
+    - 我的书架、金币账户快捷入口
+    - 退出登录
+
+11. 编辑资料 /profile-edit
+    - 从相册选择头像
+    - 1:1 裁剪并上传
+    - 修改昵称、简介
+    - 保存后返回我的页面
+
+底部 Tab 顺序：首页 / AI 助手 / 赚钱 / 书架 / 我的。
+
+六、主要接口
 --------------------------------------------------------------------
 认证：POST /api/auth/register、POST /api/auth/login、GET /api/users/me
 个人资料：PUT /api/users/me、POST /api/users/me/avatar
@@ -294,11 +363,11 @@ AI 助手：POST /api/ai/chat、POST /api/ai/chat/stream、
 
 除认证、ping、健康检查和文档外，接口默认需要登录。
 
-八、目录结构
+七、目录结构
 --------------------------------------------------------------------
 backend/
   src/main/java/com/example/backend/
-    ai/             AI 客户端、SSE 流式对话、上下文和兜底
+    ai/             AI 客户端、流式对话、上下文、历史会话
     book/           书籍、章节、导入和中文处理
     recommendation/ 书架相似推荐
     reward/         金币、签到和阅读任务
@@ -313,11 +382,11 @@ backend/
   frontend/src/components/           公共组件
   frontend/src/api/                  接口请求
   frontend/src/hooks/                状态逻辑
-  scripts/                           数据库和导入脚本
+  scripts/                           数据库、导入、数据下载脚本
   docs/                              开发过程文档
   .local/                            本地书籍、封面等数据（不提交 Git）
 
-九、测试
+八、测试
 --------------------------------------------------------------------
 后端测试：
 mvn test
@@ -329,11 +398,66 @@ pnpm typecheck
 当前后端 50 个自动化测试通过。测试使用 H2，不依赖本机
 PostgreSQL，AI 调用使用 mock 客户端。
 
+九、注意事项和常见问题
+--------------------------------------------------------------------
+1. 仓库不包含书籍正文和封面
+   .local 目录被 Git 忽略。新克隆后如果没有准备数据，首页会是空的。
+   处理方式：
+   - 向项目负责人要 .local 数据包；或
+   - 运行 scripts\prepare-books.ps1 下载
+
+2. 数据库端口不一致
+   后端默认连接 5433 端口。如果 PostgreSQL 装在 5432 端口，
+   必须设置：
+   $env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/bookhub"
+   并且导入脚本和后端必须使用同一个 DB_URL。
+
+3. 数据库账号或数据库不存在
+   需要先执行前面的 CREATE USER 和 CREATE DATABASE SQL。
+   如果密码不同，修改 DB_PASSWORD。
+
+4. scripts\db-start.ps1 提示找不到数据目录
+   该脚本针对当前开发机便携版 PostgreSQL 的 .local/pgdata。
+   新环境直接使用自己安装的 PostgreSQL 即可，不需要运行该脚本。
+   如使用项目的便携版脚本，设置 PG_BIN 指向 PostgreSQL 的 bin 目录。
+
+5. 首页没有书
+   检查 .local/import/catalog.json 是否存在、import-books.ps1 是否成功，
+   以及数据库连接环境变量是否正确。
+
+6. AI 没有真实回答
+   检查 DEEPSEEKFLASH_API_KEY 是否正确、是否设置了必要的
+   BOOKHUB_AI_PROXY、AI 网关是否可访问。
+   如果没有 Key 或网关暂时不可用，AI 会返回正常的本地建议，
+   不会影响其他功能。
+
+7. 手机端请求失败
+   检查 frontend/.env 里的 EXPO_PUBLIC_API_BASE_URL 是否是电脑
+   局域网 IP，而不是 localhost；手机和电脑必须连接同一个网络。
+
+8. 端口占用
+   默认端口：
+   PostgreSQL：5433（或自行安装的 5432）
+   后端：8082
+   Expo：8088
+   pgweb：8084
+   如果端口冲突，可以修改 SERVER_PORT 或 Expo 启动端口。
+
+9. 执行 PowerShell 脚本被拦截
+   使用：
+   powershell -ExecutionPolicy Bypass -File scripts\脚本名.ps1
+
+10. 不要把以下内容提交 Git
+   - .local 目录
+   - AI Key
+   - 数据库密码
+   - .env、.env.local
+
 十、已知限制与后续方向
 --------------------------------------------------------------------
 - AI 对话尚未做反馈、内容审核和限流。
-- AI 当前使用书架和书库候选作为上下文，尚未接入正式的章节级
-  RAG、防剧透和章节引用。
+- AI 当前使用书架和书库候选作为上下文，尚未接入正式章节级 RAG、
+  防剧透和章节引用。
 - 全文检索目前使用数据库查询，Lucene/BM25 尚未接入。
 - Redis 尚未接入。
 - 阅读进度保存到章节级，未保存章节内精确滚动位置。

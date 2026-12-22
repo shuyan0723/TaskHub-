@@ -19,3 +19,7 @@ application-local.yml
 
 ### 本地数据库数据目录（便携版 PostgreSQL 的数据） ###
 .local/
+
+### Python ###
+__pycache__/
+*.pyc

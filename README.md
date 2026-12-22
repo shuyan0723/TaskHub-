@@ -6,6 +6,8 @@
 
 [![CI](https://github.com/shuyan0723/TaskHub-/actions/workflows/ci.yml/badge.svg)](https://github.com/shuyan0723/TaskHub-/actions/workflows/ci.yml)
 
+代码仓库：`https://github.com/shuyan0723/TaskHub-.git`（分支 `main`）
+
 BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、搜索、书架、阅读器、阅读金币、AI 阅读助手、相似书推荐和个人资料管理。
 
 ## 当前状态
@@ -51,6 +53,8 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 
 以下命令在项目根目录执行。
 
+> 新电脑从零部署的完整步骤见 [BookHub-项目说明.txt](BookHub-项目说明.txt)。
+
 ### 1. 环境要求
 
 - JDK 17
@@ -58,6 +62,7 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 - Node.js 22+
 - pnpm 10+
 - PostgreSQL 16
+- Python 3.10+（仅下载书籍数据时需要）
 - Expo Go（Android 真机调试）
 - AI Key：`DEEPSEEKFLASH_API_KEY`
 
@@ -87,13 +92,19 @@ powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
 # http://127.0.0.1:8084/
 ```
 
-> 脚本默认使用本机便携版 PostgreSQL；如果你的 PostgreSQL 路径不同，设置 `PG_BIN` 指向其 `bin` 目录。生产环境请用 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖默认连接。
+> 脚本默认使用本机便携版 PostgreSQL；如果你的 PostgreSQL 路径不同，设置 `PG_BIN` 指向其 `bin` 目录。新克隆仓库没有 `.local/pgdata`，新机器建议自行安装 PostgreSQL 16，并按 [BookHub-项目说明.txt](BookHub-项目说明.txt) 创建用户和数据库；后端通过 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖默认连接。
 >
 > 当前机器已导入书籍数据；新环境只有在数据库为空时才需要下面的书籍导入步骤。
 
-### 3. 导入公版书（新环境可选）
+### 3. 准备并导入公版书（新环境可选）
 
-`.local/` 不提交 Git，书籍正文、封面和导入原始数据都在本地。只有数据库为空或换新机器时才需要：
+`.local/` 不提交 Git，书籍正文、封面和导入原始数据都在本地。只有数据库为空或换新机器时才需要。新环境可以直接运行数据准备脚本（需要 Python 3.10+、curl 和网络，约下载 1GB）：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\prepare-books.ps1
+```
+
+也可以从项目负责人处获取 `.local` 数据包，放到项目根目录后跳过下载。然后打包并导入：
 
 ```powershell
 mvn -DskipTests package
