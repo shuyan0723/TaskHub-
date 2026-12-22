@@ -18,7 +18,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0–2 已完成，阶段 3 已接入书架、阅读器、章节级进度、阅读奖励和我的统计。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1440 本公版书（1000 英文 + 440 中文）；手机端首页双列瀑布流（分类筛选、搜索、真实封面）、AI 助手占位、赚钱 Tab（阅读任务/签到）、书架、书籍详情、阅读器、章节级进度恢复、我的/头像/统计已接入；字号与精确滚动位置恢复待补，下一步继续 AI 助手与推荐。
+> **当前状态**：阶段 0–2 已完成，阶段 3 已接入书架、阅读器、章节级进度、阅读奖励和我的统计。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1440 本公版书（1000 英文 + 440 中文）；手机端首页双列瀑布流（分类筛选、搜索、真实封面）、AI 助手占位、赚钱 Tab（阅读任务/签到）、书架（含基于书架相似度的为你推荐）、书籍详情、阅读器、章节级进度恢复、我的/头像/统计已接入；字号与精确滚动位置恢复待补，下一步继续 AI 助手与推荐。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -319,6 +319,7 @@ select count(*) from books;
 | 阅读进度 | `GET /api/books/{bookId}/progress`、`PUT /api/books/{bookId}/progress`、`GET /api/reading/continue` |
 | 搜索 | `GET /api/search/books`、`POST /api/search/by-content` |
 | 推荐 | `GET /api/recommendations`、`POST /api/events`、`POST /api/recommendations/feedback` |
+| 书架推荐 | `GET /api/recommendations/books`（按书架标签/作者/语言推荐相似书） |
 | AI | `POST /api/ai/chat`（SSE）、`GET /api/ai/conversations`、`POST /api/ai/feedback` |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
 
@@ -414,7 +415,7 @@ backend/
 | 2 | ✅ 首页双列瀑布流、书籍详情、我的/头像、赚钱 Tab |
 | 3 | 🔄 书架、阅读器、章节级阅读进度、阅读赚钱任务已接入；字号/主题和精确滚动位置恢复待补 |
 | 4 | 搜索、AI 根据内容找书 |
-| 5 | 推荐系统：事件、召回、排序、推荐理由 |
+| 5 | 🔄 已接入书架相似推荐（标签/作者/语言）；事件、排序与反馈待补 |
 | 6 | AI 剧情分析、防剧透、内容审核 |
 | 7 | 测试、CI、Docker、部署与收尾 |
 

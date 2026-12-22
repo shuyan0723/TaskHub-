@@ -13,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
+import { BookRecommendations } from '@/components/BookRecommendations';
 import { COLORS } from '@/theme';
 import type { ShelfItem, ShelfStatus } from '@/types/shelf';
 import { SHELF_STATUS_LABELS } from '@/types/shelf';
@@ -139,27 +140,6 @@ export default function BookshelfScreen() {
             重试
           </Button>
         </View>
-      ) : empty ? (
-        <View style={styles.center}>
-          <Text variant="titleMedium">书架还是空的</Text>
-          <Text variant="bodySmall" style={styles.errorText}>
-            去首页找一本想读的书，点“加入书架”就会出现在这里。
-          </Text>
-          <Button
-            mode="contained"
-            icon="book-open-page-variant-outline"
-            onPress={() => router.push('/')}
-          >
-            去首页找书
-          </Button>
-        </View>
-      ) : filtered.length === 0 ? (
-        <View style={styles.center}>
-          <Text variant="titleMedium">这个状态下还没有书</Text>
-          <Text variant="bodySmall" style={styles.errorText}>
-            换一个筛选，或者去首页继续找书。
-          </Text>
-        </View>
       ) : (
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
@@ -179,7 +159,29 @@ export default function BookshelfScreen() {
               <Text style={styles.errorBannerText}>{error}</Text>
             </View>
           ) : null}
-          {filtered.map((item) => {
+          {empty ? (
+            <View style={styles.emptyBox}>
+              <Text variant="titleMedium">书架还是空的</Text>
+              <Text variant="bodySmall" style={styles.errorText}>
+                去首页找一本想读的书，点“加入书架”就会出现在这里。
+              </Text>
+              <Button
+                mode="contained"
+                icon="book-open-page-variant-outline"
+                onPress={() => router.push('/')}
+              >
+                去首页找书
+              </Button>
+            </View>
+          ) : filtered.length === 0 ? (
+            <View style={styles.emptyBox}>
+              <Text variant="titleMedium">这个状态下还没有书</Text>
+              <Text variant="bodySmall" style={styles.errorText}>
+                换一个筛选，或者去首页继续找书。
+              </Text>
+            </View>
+          ) : (
+            filtered.map((item) => {
             const progressLabel =
               item.chapterIndex == null
                 ? '还没有阅读进度'
@@ -229,7 +231,9 @@ export default function BookshelfScreen() {
                 </Card.Content>
               </Card>
             );
-          })}
+            })
+          )}
+          <BookRecommendations />
         </ScrollView>
       )}
     </View>
@@ -292,6 +296,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 32,
+  },
+  emptyBox: {
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 28,
   },
   errorText: {
     marginTop: 8,

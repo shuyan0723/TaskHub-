@@ -1,5 +1,7 @@
 package com.example.backend.book;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -32,4 +34,15 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
                             @Param("language") String language,
                             @Param("keyword") String keyword,
                             Pageable pageable);
+
+    @Query("SELECT b FROM Book b "
+            + "WHERE b.id NOT IN :excludedIds "
+            + "AND (EXISTS (SELECT 1 FROM b.tags t WHERE t.name IN :tags) "
+            + "OR EXISTS (SELECT 1 FROM b.authors a WHERE a.name IN :authors)) "
+            + "ORDER BY CASE WHEN LOWER(b.language) LIKE 'zh%' THEN 0 ELSE 1 END, b.id DESC")
+    List<Book> findRecommendationCandidates(
+            @Param("excludedIds") Collection<Long> excludedIds,
+            @Param("tags") Collection<String> tags,
+            @Param("authors") Collection<String> authors,
+            Pageable pageable);
 }
