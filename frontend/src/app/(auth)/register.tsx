@@ -7,23 +7,18 @@ import { useAuth } from '@/auth/AuthContext';
 import { AuthScreen } from '@/components/AuthScreen';
 import { getErrorMessage } from '@/utils/error';
 
-function validate(
-  username: string,
-  email: string,
-  password: string,
-  nickname: string,
-): string | null {
-  if (!/^[a-zA-Z0-9_]{3,50}$/.test(username)) {
-    return '用户名需为 3-50 位字母、数字或下划线';
+function validate(displayName: string, account: string, password: string): string | null {
+  if (!displayName) {
+    return '请输入用户名';
   }
-  if (!/^\S+@\S+\.\S+$/.test(email)) {
-    return '请输入正确的邮箱';
+  if (displayName.length > 50) {
+    return '用户名不能超过 50 个字符';
+  }
+  if (!/^[A-Za-z0-9_\u4e00-\u9fa5]{2,50}$/.test(account)) {
+    return '账号需为 2-50 位文字、数字或下划线';
   }
   if (password.length < 8 || password.length > 72) {
     return '密码长度需在 8-72 位之间';
-  }
-  if (nickname.length > 50) {
-    return '昵称不能超过 50 个字符';
   }
   return null;
 }
@@ -32,19 +27,17 @@ export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
 
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [account, setAccount] = useState('');
   const [password, setPassword] = useState('');
-  const [nickname, setNickname] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleRegister() {
-    const trimmedUsername = username.trim();
-    const trimmedEmail = email.trim();
-    const trimmedNickname = nickname.trim();
+    const trimmedDisplayName = displayName.trim();
+    const trimmedAccount = account.trim();
 
-    const validationError = validate(trimmedUsername, trimmedEmail, password, trimmedNickname);
+    const validationError = validate(trimmedDisplayName, trimmedAccount, password);
     if (validationError) {
       setError(validationError);
       return;
@@ -54,10 +47,9 @@ export default function RegisterScreen() {
     setError(null);
     try {
       await register({
-        username: trimmedUsername,
-        email: trimmedEmail,
+        username: trimmedAccount,
+        nickname: trimmedDisplayName,
         password,
-        nickname: trimmedNickname || undefined,
       });
       router.replace('/');
     } catch (err) {
@@ -71,21 +63,20 @@ export default function RegisterScreen() {
     <AuthScreen title="注册 BookHub" subtitle="创建账号后开始阅读">
       <TextInput
         label="用户名"
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
+        value={displayName}
+        onChangeText={setDisplayName}
+        placeholder="可使用文字、字母和数字"
         mode="outlined"
         style={styles.input}
         disabled={submitting}
       />
       <TextInput
-        label="邮箱"
-        value={email}
-        onChangeText={setEmail}
+        label="账号"
+        value={account}
+        onChangeText={setAccount}
+        placeholder="用于登录，可自行设置"
         autoCapitalize="none"
         autoCorrect={false}
-        keyboardType="email-address"
         mode="outlined"
         style={styles.input}
         disabled={submitting}
@@ -95,14 +86,6 @@ export default function RegisterScreen() {
         value={password}
         onChangeText={setPassword}
         secureTextEntry
-        mode="outlined"
-        style={styles.input}
-        disabled={submitting}
-      />
-      <TextInput
-        label="昵称（可选）"
-        value={nickname}
-        onChangeText={setNickname}
         mode="outlined"
         style={styles.input}
         disabled={submitting}

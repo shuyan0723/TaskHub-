@@ -79,7 +79,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.register(registerRequest()))
                 .isInstanceOfSatisfying(BusinessException.class, ex -> {
                     assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
-                    assertThat(ex.getMessage()).isEqualTo("用户名已存在");
+                    assertThat(ex.getMessage()).isEqualTo("账号已存在");
                 });
 
         verify(userRepository, never()).saveAndFlush(any(User.class));
@@ -110,7 +110,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.register(registerRequest()))
                 .isInstanceOfSatisfying(BusinessException.class, ex -> {
                     assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
-                    assertThat(ex.getMessage()).isEqualTo("用户名或邮箱已存在");
+                    assertThat(ex.getMessage()).isEqualTo("账号或邮箱已存在");
                 });
     }
 
@@ -140,7 +140,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(loginRequest()))
                 .isInstanceOfSatisfying(BusinessException.class, ex -> {
                     assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED);
-                    assertThat(ex.getMessage()).isEqualTo("用户名或密码错误");
+                    assertThat(ex.getMessage()).isEqualTo("账号或密码错误");
                 });
 
         verify(userRepository, never()).findByUsername(any());
@@ -153,7 +153,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.login(loginRequest()))
                 .isInstanceOfSatisfying(BusinessException.class, ex -> {
                     assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.UNAUTHORIZED);
-                    assertThat(ex.getMessage()).isEqualTo("用户名或密码错误");
+                    assertThat(ex.getMessage()).isEqualTo("账号或密码错误");
                 });
     }
 

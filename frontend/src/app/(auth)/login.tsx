@@ -18,7 +18,7 @@ export default function LoginScreen() {
 
   async function handleLogin() {
     if (!username.trim()) {
-      setError('请输入用户名');
+      setError('请输入账号');
       return;
     }
     if (!password) {
@@ -41,7 +41,7 @@ export default function LoginScreen() {
   return (
     <AuthScreen title="BookHub" subtitle="登录后开始阅读">
       <TextInput
-        label="用户名"
+        label="账号"
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"

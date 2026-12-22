@@ -54,7 +54,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     @Test
     void registerWithInvalidFieldsReturnsValidationError() throws Exception {
         String body = objectMapper.writeValueAsString(Map.of(
-                "username", "ab",
+                "username", "a",
                 "email", "not-an-email",
                 "password", "123"));
 
@@ -63,7 +63,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                         .content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40001))
-                .andExpect(jsonPath("$.message", containsString("用户名")))
+                .andExpect(jsonPath("$.message", containsString("账号")))
                 .andExpect(jsonPath("$.message", containsString("邮箱")))
                 .andExpect(jsonPath("$.message", containsString("密码")));
     }
@@ -83,7 +83,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                         .content(body))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(40900))
-                .andExpect(jsonPath("$.message").value("用户名已存在"));
+                .andExpect(jsonPath("$.message").value("账号已存在"));
     }
 
     @Test
@@ -100,7 +100,27 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                         .content(body))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value(40100))
-                .andExpect(jsonPath("$.message").value("用户名或密码错误"));
+                .andExpect(jsonPath("$.message").value("账号或密码错误"));
+    }
+
+    @Test
+    void registerWithChineseDisplayNameAndAccountWithoutEmail() throws Exception {
+        String account = "账号" + uniqueUsername();
+        String displayName = "书友" + account.substring(account.length() - 4);
+        String body = objectMapper.writeValueAsString(Map.of(
+                "username", account,
+                "nickname", displayName,
+                "password", DEFAULT_PASSWORD));
+
+        mockMvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.username").value(account))
+                .andExpect(jsonPath("$.data.nickname").value(displayName));
+
+        String token = loginAndGetToken(account, DEFAULT_PASSWORD);
+        assertThat(token).isNotBlank();
     }
 
     @Test

@@ -173,7 +173,7 @@ export default function ProfileEditScreen() {
                 邮箱
               </Text>
               <Text variant="bodySmall" style={styles.emailValue}>
-                {user?.email}
+                {user?.email || '未绑定邮箱'}
               </Text>
             </View>
             {savingError ? <Text style={styles.error}>{savingError}</Text> : null}

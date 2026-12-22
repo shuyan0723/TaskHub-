@@ -173,7 +173,7 @@ export default function ProfileScreen() {
               {displayName}
             </Text>
             <Text variant="bodySmall" style={styles.email}>
-              {user?.email}
+              {user?.email ? user.email : `账号：${user?.username ?? ''}`}
             </Text>
             {user?.bio ? (
               <Text variant="bodySmall" style={styles.bio}>

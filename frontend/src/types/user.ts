@@ -3,7 +3,7 @@ export type UserRole = 'USER' | 'ADMIN';
 export interface User {
   id: number;
   username: string;
-  email: string;
+  email: string | null;
   nickname: string | null;
   avatarUrl: string | null;
   bio: string | null;
@@ -25,7 +25,6 @@ export interface LoginInput {
 
 export interface RegisterInput {
   username: string;
-  email: string;
   password: string;
   nickname?: string;
 }
