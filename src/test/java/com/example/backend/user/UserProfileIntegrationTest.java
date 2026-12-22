@@ -2,6 +2,7 @@ package com.example.backend.user;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -39,6 +40,13 @@ class UserProfileIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nickname").value("新昵称"))
                 .andExpect(jsonPath("$.data.bio").value("读一点书"));
+
+        mockMvc.perform(patch("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bio\":\"兼容 PATCH 的简介\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.bio").value("兼容 PATCH 的简介"));
 
         MockMultipartFile avatar = new MockMultipartFile(
                 "file", "avatar.png", "image/png", tinyPng());
