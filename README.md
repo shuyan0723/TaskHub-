@@ -1,11 +1,15 @@
-# BookHub（暂定名）— AI 阅读 App
+# 基于 Spring Boot + Spring Security + JWT + PostgreSQL + React Native + TypeScript 的智能阅读推荐平台设计与实现
+
+**BookHub** — AI 阅读 App
+
+> English title: Design and Implementation of an Intelligent Reading and Recommendation Platform Based on Spring Boot, Spring Security/JWT, PostgreSQL, React Native, and TypeScript
 
 [![CI](https://github.com/shuyan0723/TaskHub-/actions/workflows/ci.yml/badge.svg)](https://github.com/shuyan0723/TaskHub-/actions/workflows/ci.yml)
 
 一个 **Java Spring Boot + React Native (Expo)** 的阅读应用，目标功能：
 
 - 1000+ 本公版书
-- 首页 / 发现 / AI 助手 / 书架 / 我的 五个底部 Tab
+- 首页 / 赚钱 / AI 助手 / 书架 / 我的 五个底部 Tab
 - 首页双列不等高瀑布流推荐
 - 阅读进度自动保存，重新打开书直接回到上次位置
 - 根据读过的书做个性化推荐
