@@ -29,6 +29,8 @@ export default function ReaderScreen() {
   const { width, height } = useWindowDimensions();
   const bookId = Number(params.id);
   const contentRequestRef = useRef(0);
+  const pageListRef = useRef<FlatList<string>>(null);
+  const pendingPageRef = useRef<number | 'last' | null>(null);
 
   const [book, setBook] = useState<Book | null>(null);
   const [chapters, setChapters] = useState<ChapterSummary[]>([]);
@@ -130,22 +132,61 @@ export default function ReaderScreen() {
     }
   }, [pageIndex, pages.length]);
 
+  useEffect(() => {
+    if (pendingPageRef.current === null || pages.length === 0) {
+      return;
+    }
+    const target = pendingPageRef.current === 'last'
+      ? pages.length - 1
+      : Math.min(pendingPageRef.current, pages.length - 1);
+    pendingPageRef.current = null;
+    setPageIndex(target);
+    requestAnimationFrame(() => {
+      pageListRef.current?.scrollToIndex({ index: target, animated: false });
+    });
+  }, [content?.chapterId, pages.length]);
+
   useReadingReward(Boolean(content) && !contentLoading && !loading && !error);
 
   const hasPrevChapter = chapterIndex > 0;
   const hasNextChapter = chapterIndex < chapters.length - 1;
 
-  function handlePageSettled(event: NativeSyntheticEvent<NativeScrollEvent>) {
+  function handlePageScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
     const nextPage = Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width));
-    setPageIndex(Math.max(0, Math.min(nextPage, Math.max(0, pages.length - 1))));
+    const clamped = Math.max(0, Math.min(nextPage, Math.max(0, pages.length - 1)));
+    if (clamped !== pageIndex) {
+      setPageIndex(clamped);
+    }
   }
 
-  function changeChapter(delta: number) {
+  function scrollToPage(index: number) {
+    setPageIndex(index);
+    pageListRef.current?.scrollToIndex({ index, animated: true });
+  }
+
+  function changeChapter(delta: number, targetPage: number | 'last') {
     if (contentLoading) {
       return;
     }
     setPageIndex(0);
+    pendingPageRef.current = targetPage;
     setChapterIndex((index) => Math.max(0, Math.min(chapters.length - 1, index + delta)));
+  }
+
+  function handlePrevPage() {
+    if (pageIndex > 0) {
+      scrollToPage(pageIndex - 1);
+    } else if (chapterIndex > 0) {
+      changeChapter(-1, 'last');
+    }
+  }
+
+  function handleNextPage() {
+    if (pageIndex < pages.length - 1) {
+      scrollToPage(pageIndex + 1);
+    } else if (chapterIndex < chapters.length - 1) {
+      changeChapter(1, 0);
+    }
   }
 
   return (
@@ -207,6 +248,7 @@ export default function ReaderScreen() {
               </View>
             ) : pages.length > 0 ? (
               <FlatList
+                ref={pageListRef}
                 key={content?.chapterId ?? 'reader-pages'}
                 data={pages}
                 keyExtractor={(_, index) => String(index)}
@@ -219,7 +261,8 @@ export default function ReaderScreen() {
                 pagingEnabled
                 bounces={false}
                 showsHorizontalScrollIndicator={false}
-                onMomentumScrollEnd={handlePageSettled}
+                onScroll={handlePageScroll}
+                scrollEventThrottle={16}
                 getItemLayout={(_, index) => ({
                   length: width,
                   offset: width * index,
@@ -240,11 +283,11 @@ export default function ReaderScreen() {
             <View style={styles.navRow}>
               <Button
                 mode="outlined"
-                disabled={!hasPrevChapter || contentLoading}
-                onPress={() => changeChapter(-1)}
+                disabled={contentLoading || (pageIndex === 0 && !hasPrevChapter)}
+                onPress={handlePrevPage}
                 style={styles.navButton}
               >
-                上一章
+                上一页
               </Button>
               <Text style={styles.navIndex}>
                 {contentLoading
@@ -255,11 +298,15 @@ export default function ReaderScreen() {
               </Text>
               <Button
                 mode="outlined"
-                disabled={!hasNextChapter || contentLoading}
-                onPress={() => changeChapter(1)}
+                disabled={
+                  contentLoading ||
+                  (pages.length === 0 && !hasNextChapter) ||
+                  (pageIndex >= pages.length - 1 && !hasNextChapter)
+                }
+                onPress={handleNextPage}
                 style={styles.navButton}
               >
-                下一章
+                下一页
               </Button>
             </View>
             <Text style={styles.rewardHint}>左右滑动翻页 · 阅读中金币会自动累计</Text>
