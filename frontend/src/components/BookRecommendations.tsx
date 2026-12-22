@@ -1,15 +1,10 @@
-import React from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import React, { useMemo } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Text } from 'react-native-paper';
 
 import { BookCover } from '@/components/BookCover';
+import { coverHeightFor } from '@/components/BookCard';
 import { useRecommendations } from '@/hooks/useRecommendations';
 import { COLORS } from '@/theme';
 import type { RecommendationItem } from '@/types/recommendation';
@@ -18,6 +13,24 @@ export function BookRecommendations() {
   const router = useRouter();
   const { items, page, hasMore, loading, error, refresh, nextBatch } = useRecommendations();
   const canShuffle = hasMore || page > 0;
+
+  const columns = useMemo(() => {
+    const left: RecommendationItem[] = [];
+    const right: RecommendationItem[] = [];
+    let leftHeight = 0;
+    let rightHeight = 0;
+    for (const item of items) {
+      const estimatedHeight = coverHeightFor(item.book) + 128;
+      if (leftHeight <= rightHeight) {
+        left.push(item);
+        leftHeight += estimatedHeight;
+      } else {
+        right.push(item);
+        rightHeight += estimatedHeight;
+      }
+    }
+    return { left, right };
+  }, [items]);
 
   if (loading && items.length === 0) {
     return (
@@ -96,20 +109,42 @@ export function BookRecommendations() {
         </Text>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.cards}
-      >
-        {items.map((item) => (
-          <RecommendationCard key={item.book.id} item={item} onPress={() => router.push(`/book/${item.book.id}`)} />
-        ))}
-      </ScrollView>
+      <View style={styles.columns}>
+        <View style={styles.column}>
+          {columns.left.map((item) => (
+            <RecommendationCard
+              key={item.book.id}
+              item={item}
+              onPress={() => router.push(`/book/${item.book.id}`)}
+            />
+          ))}
+        </View>
+        <View style={styles.column}>
+          {columns.right.map((item) => (
+            <RecommendationCard
+              key={item.book.id}
+              item={item}
+              onPress={() => router.push(`/book/${item.book.id}`)}
+            />
+          ))}
+        </View>
+      </View>
     </View>
   );
 }
 
-function RecommendationCard({ item, onPress }: { item: RecommendationItem; onPress: () => void }) {
+function RecommendationCard({
+  item,
+  onPress,
+}: {
+  item: RecommendationItem;
+  onPress: () => void;
+}) {
+  const isChinese = item.book.language?.toLowerCase().startsWith('zh') ?? false;
+  const tagLabel = isChinese
+    ? `中文 · ${item.book.tags[0] ?? '公版书'}`
+    : (item.book.tags[0] ?? '公版书');
+
   return (
     <Pressable
       onPress={onPress}
@@ -117,13 +152,21 @@ function RecommendationCard({ item, onPress }: { item: RecommendationItem; onPre
       accessibilityLabel={`查看推荐书籍《${item.book.title}》`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <BookCover book={item.book} width={124} height={166} radius={12} compact />
+      <BookCover book={item.book} height={coverHeightFor(item.book)} radius={12} />
       <Text variant="titleSmall" style={styles.bookTitle} numberOfLines={2}>
         {item.book.title}
       </Text>
       <Text variant="bodySmall" style={styles.author} numberOfLines={1}>
         {item.book.authors.join(' · ') || '未知作者'}
       </Text>
+      <View style={styles.metaRow}>
+        <Text variant="labelSmall" style={styles.tag} numberOfLines={1}>
+          {tagLabel}
+        </Text>
+        <Text variant="labelSmall" style={styles.meta}>
+          {item.book.chapterCount} 章
+        </Text>
+      </View>
       <View style={styles.reasonPill}>
         <Text variant="labelSmall" style={styles.reasonText} numberOfLines={1}>
           {item.reason}
@@ -137,6 +180,7 @@ const styles = StyleSheet.create({
   section: {
     marginTop: 18,
     paddingTop: 4,
+    paddingBottom: 4,
   },
   headerRow: {
     flexDirection: 'row',
@@ -166,15 +210,19 @@ const styles = StyleSheet.create({
     marginTop: 8,
     color: COLORS.textMuted,
   },
-  cards: {
-    gap: 10,
-    paddingBottom: 4,
+  columns: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+  },
+  column: {
+    flex: 1,
   },
   card: {
-    width: 134,
-    padding: 5,
-    borderRadius: 16,
     backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: 6,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -185,10 +233,24 @@ const styles = StyleSheet.create({
     marginTop: 8,
     fontWeight: '700',
     color: COLORS.text,
-    lineHeight: 19,
+    lineHeight: 20,
   },
   author: {
     marginTop: 3,
+    color: COLORS.textMuted,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    gap: 6,
+  },
+  tag: {
+    flex: 1,
+    color: COLORS.primary,
+  },
+  meta: {
     color: COLORS.textMuted,
   },
   reasonPill: {
@@ -198,9 +260,9 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 8,
     backgroundColor: '#fef3c7',
+    maxWidth: '100%',
   },
   reasonText: {
     color: '#b45309',
-    maxWidth: 116,
   },
 });
