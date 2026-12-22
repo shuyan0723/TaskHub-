@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -57,6 +58,45 @@ export function AiConversationHistory({
   const drawerWidth = Math.min(width * 0.82, 340);
   const slide = useRef(new Animated.Value(-drawerWidth)).current;
 
+  const panResponder = useMemo(
+    () => PanResponder.create({
+      onMoveShouldSetPanResponder: (_event, gesture) =>
+        gesture.dx < -8 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
+      onPanResponderMove: (_event, gesture) => {
+        slide.setValue(Math.min(0, Math.max(-drawerWidth, gesture.dx)));
+      },
+      onPanResponderRelease: (_event, gesture) => {
+        if (gesture.dx < -drawerWidth * 0.22 || gesture.vx < -0.45) {
+          Animated.timing(slide, {
+            toValue: -drawerWidth,
+            duration: 160,
+            useNativeDriver: false,
+          }).start(({ finished }) => {
+            if (finished) {
+              onClose();
+            }
+          });
+        } else {
+          Animated.spring(slide, {
+            toValue: 0,
+            bounciness: 0,
+            speed: 18,
+            useNativeDriver: false,
+          }).start();
+        }
+      },
+      onPanResponderTerminate: () => {
+        Animated.spring(slide, {
+          toValue: 0,
+          bounciness: 0,
+          speed: 18,
+          useNativeDriver: false,
+        }).start();
+      },
+    }),
+    [drawerWidth, onClose, slide],
+  );
+
   useEffect(() => {
     if (visible) {
       slide.setValue(-drawerWidth);
@@ -82,6 +122,7 @@ export function AiConversationHistory({
           accessibilityLabel="关闭最近对话"
         />
         <Animated.View
+          {...panResponder.panHandlers}
           style={[
             styles.drawer,
             {
