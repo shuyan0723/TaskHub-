@@ -135,11 +135,22 @@ public class BookImportService {
             return;
         }
 
+        String safeId = safeSegment(source.getSourceId());
+        String coverUrl = source.getCoverUrl();
+        if (coverUrl == null || coverUrl.isBlank()) {
+            Path coverFile = storageRoot.resolve("covers")
+                    .resolve(safeId + ".jpg")
+                    .normalize();
+            if (coverFile.startsWith(storageRoot) && Files.isRegularFile(coverFile)) {
+                coverUrl = "/api/files/covers/" + coverFile.getFileName();
+            }
+        }
+
         Book book = new Book();
         book.setTitle(limit(ChineseTextNormalizer.cleanDisplayTitle(
                 blankToDefault(source.getTitle(), "Untitled")), 255));
         book.setDescription(description);
-        book.setCoverUrl(limit(source.getCoverUrl(), 500));
+        book.setCoverUrl(limit(coverUrl, 500));
         book.setLanguage(limit(blankToDefault(source.getLanguage(), "en"), 20));
         book.setWordCount(parsed.wordCount());
         book.setSource(SOURCE);
@@ -151,7 +162,6 @@ public class BookImportService {
         addTags(book, source);
         bookRepository.saveAndFlush(book);
 
-        String safeId = safeSegment(source.getSourceId());
         Path bookDir = storageRoot.resolve("books").resolve(SOURCE_PREFIX + safeId).normalize();
         if (!bookDir.startsWith(storageRoot)) {
             throw new IllegalArgumentException("非法书籍存储路径");

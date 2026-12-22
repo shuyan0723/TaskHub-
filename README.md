@@ -10,6 +10,90 @@
 
 BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、搜索、书架、阅读器、阅读金币、AI 阅读助手、相似书推荐和个人资料管理。
 
+## 最重要的前提：书籍数据不在 Git 仓库里
+
+Git 仓库只包含代码、数据库迁移脚本、测试和数据下载/导入脚本。
+
+以下内容被 `.gitignore` 忽略，**不会随着 `git clone` 下载**：
+
+```text
+.local/import/          书籍目录 catalog.json、原始文本
+.local/storage/books/   解析后的章节正文
+.local/storage/covers/  书籍封面
+.local/pgdata/          当前开发机的便携版 PostgreSQL 数据
+```
+
+数据库 `bookhub` 中的书籍记录、用户账号、书架、阅读进度、金币和 AI 对话也都不在 Git 仓库里。
+
+因此：
+
+- 如果只拉代码，不准备书籍数据，项目可以启动，但首页基本没有书可看。
+- 别人要获得和当前电脑一样的书籍库，必须使用下面两种方式之一：
+  1. **项目负责人把 `.local` 书籍数据包发给对方（推荐，数据一致）**
+  2. **对方执行 `scripts\prepare-books.ps1` 从 Project Gutenberg 重新下载**
+
+只发送 `README.md` 和 Git 仓库地址，不发送书籍数据包时，对方的 AI 可以按本文档运行 `scripts\prepare-books.ps1` 下载数据，但下载结果可能因为 Gutenberg 目录更新而与当前 1440 本略有差异。要完全一致，请使用数据包。
+
+## 给 AI 助手的部署执行清单
+
+如果这份文档是交给 AI 助手用于在新电脑上部署项目，请按以下顺序执行，不要跳过“书籍数据”步骤：
+
+1. 检查环境：Git、JDK 17、Maven 3.9+、Node.js 22+、pnpm 10+、PostgreSQL 16、Python 3.10+。
+2. 克隆仓库并进入项目根目录。
+3. 启动 PostgreSQL，创建用户 `taskhub` 和数据库 `bookhub`。
+4. 检查项目根目录是否存在 `.local/import/catalog.json`。
+   - 如果负责人给了书籍数据包：解压到项目根目录，确认存在 `.local/import/catalog.json`、`.local/import/texts/`、`.local/storage/covers/`。
+   - 如果不存在，执行 `scripts\prepare-books.ps1` 下载数据；如果网络不可用，向项目负责人索取数据包。
+5. 在**同一个 PowerShell 窗口**设置数据库环境变量，然后打包并导入书籍。
+6. 设置 AI Key（没有 Key 也可以启动，只是 AI 会使用本地建议），启动后端。
+7. 安装前端依赖，设置 `frontend/.env` 的 `EXPO_PUBLIC_API_BASE_URL`，启动 Expo。
+8. 验证 `/api/ping`、书籍数量、注册登录、首页、阅读器和 AI 助手。
+9. 不要把 `.local`、`.env`、AI Key、数据库密码提交到 Git。
+
+最小命令顺序（Windows PowerShell，数据库创建部分需根据本机 PostgreSQL 调整）：
+
+```powershell
+git clone https://github.com/shuyan0723/TaskHub-.git
+cd TaskHub-
+
+# 如果 PostgreSQL 不在默认 5433 端口，设置 DB_URL；以下以 5432 为例
+$env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/bookhub"
+$env:DB_USERNAME = "taskhub"
+$env:DB_PASSWORD = "taskhub"
+
+# 数据准备二选一：
+# 1. 解压负责人给的数据包到项目根目录；或
+# 2. 联网下载：
+powershell -ExecutionPolicy Bypass -File scripts\prepare-books.ps1
+
+mvn -DskipTests package
+powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
+
+# AI Key 可选；没有 Key 时跳过这一行
+$env:DEEPSEEKFLASH_API_KEY = "你的 AI Key"
+
+java -jar target\backend-0.0.1-SNAPSHOT.jar
+```
+
+后端启动后，另开一个终端：
+
+```powershell
+cd frontend
+pnpm install
+```
+
+编辑 `frontend/.env`：
+
+```env
+EXPO_PUBLIC_API_BASE_URL=http://192.168.1.100:8082
+```
+
+把 IP 换成当前电脑的局域网 IP，然后运行：
+
+```powershell
+pnpm start
+```
+
 ## 当前状态
 
 - 书籍：1440 本（英文 1000 本，中文 440 本），58,468 个章节
@@ -18,7 +102,7 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 - 书架、阅读器、章节与页码级阅读进度、阅读奖励、个人资料已接入
 - AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出和历史对话
 - AI 服务不可用或 Key 失效时，自动给出正常的本地建议，不向用户展示故障文案
-- 后端自动化测试：51 个通过
+- 后端自动化测试：52 个通过
 
 ## 页面功能
 
@@ -51,26 +135,105 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 | UI / 文件 | React Native Paper、expo-image、expo-image-picker、expo-secure-store |
 | 测试 | JUnit 5、Mockito、MockMvc、H2；前端 TypeScript 类型检查 |
 
-## 快速启动
+## 运行环境
 
-以下命令在项目根目录执行。
+以下以 Windows 10/11 + PowerShell 为例，其他系统按相同工具版本准备。
 
-> 新电脑从零部署的完整步骤见 [BookHub-项目说明.txt](BookHub-项目说明.txt)。
+建议安装：
 
-### 1. 环境要求
+1. Git：`https://git-scm.com/`
+2. JDK 17：`https://adoptium.net/`
+3. Maven 3.9+：`https://maven.apache.org/download.cgi`
+4. Node.js 22+：`https://nodejs.org/`
+5. pnpm 10+：`corepack enable` 或 `npm install -g pnpm@10`
+6. PostgreSQL 16：`https://www.postgresql.org/download/windows/`
+7. Python 3.10+（仅下载书籍数据时需要，使用标准库，不需要额外 pip 包）
+8. curl（Windows 10/11 自带；仅下载书籍数据时需要）
+9. Expo Go（Android 真机调试时需要；也可以只用浏览器）
+10. AI Key（不配置也能运行，但 AI 只会返回本地建议）
 
-- JDK 17
-- Maven 3.9+
-- Node.js 22+
-- pnpm 10+
-- PostgreSQL 16
-- Python 3.10+（仅下载书籍数据时需要）
-- Expo Go（Android 真机调试）
-- AI Key：`DEEPSEEKFLASH_API_KEY`
+版本检查：
 
-### 2. 启动数据库
+```powershell
+git --version
+java -version
+mvn -version
+node -v
+pnpm -v
+psql --version
+python --version
+```
 
-默认开发数据库：
+JDK 17 需要设置 `JAVA_HOME`：
+
+```powershell
+$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-17.x"
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+```
+
+如果电脑上没有 `python` 命令，准备数据前设置：
+
+```powershell
+$env:PYTHON = "C:\Python311\python.exe"
+```
+
+如果电脑上没有 `curl.exe`，安装 Git for Windows 或更新 Windows 10/11。
+
+## 首次从仓库跑起来
+
+### 第 1 步：克隆代码
+
+```powershell
+git clone https://github.com/shuyan0723/TaskHub-.git
+cd TaskHub-
+```
+
+如果已有仓库：
+
+```powershell
+git pull origin main
+```
+
+当前开发电脑项目路径可能是：
+
+```text
+C:\Users\User\Desktop\backend
+```
+
+请以实际目录为准，下面命令都在项目根目录执行。
+
+### 第 2 步：准备 PostgreSQL 数据库
+
+安装 PostgreSQL 16 后，确认服务已启动。标准 PostgreSQL 默认端口是 5432；项目里的 `scripts\db-start.ps1`、`scripts\db-create-bookhub.ps1` 面向当前开发机的便携版 PostgreSQL 和 5433 端口。**新电脑更推荐自己安装 PostgreSQL 16 后按下面 SQL 建库。**
+
+以默认端口 5432 为例：
+
+```powershell
+psql -U postgres -h 127.0.0.1 -p 5432 -c "CREATE USER taskhub WITH PASSWORD 'taskhub';"
+psql -U postgres -h 127.0.0.1 -p 5432 -c "CREATE DATABASE bookhub OWNER taskhub;"
+```
+
+如果用户或数据库已经存在，跳过或忽略 already exists 提示。执行 `psql` 时可能需要输入 `postgres` 用户的密码。
+
+新建环境建议直接设置数据库环境变量。**导入脚本、后端启动必须在同一个 PowerShell 窗口里执行**：
+
+```powershell
+$env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/bookhub"
+$env:DB_USERNAME = "taskhub"
+$env:DB_PASSWORD = "taskhub"
+```
+
+如果数据库密码不是 `taskhub`，请同步修改 `DB_PASSWORD`。
+
+如果使用 5433 端口，项目默认连接正好是：
+
+```text
+jdbc:postgresql://127.0.0.1:5433/bookhub
+```
+
+但为了明确，仍建议显示设置 `DB_URL`，避免导入和后端连到不同数据库。
+
+项目默认值：
 
 ```text
 Host:      127.0.0.1
@@ -80,42 +243,112 @@ User:      taskhub
 Password:  taskhub
 ```
 
-使用项目脚本启动：
+### 第 3 步：准备书籍数据（非常重要）
+
+有两种方式。
+
+#### 方式 A：向项目负责人获取 `.local` 数据包（推荐，数据一致）
+
+当前开发电脑可以生成一个供其他电脑使用的数据包：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\db-start.ps1
-powershell -ExecutionPolicy Bypass -File scripts\db-create-bookhub.ps1
+powershell -ExecutionPolicy Bypass -File scripts\export-data.ps1
 ```
 
-可选启动数据库查看器：
+脚本会在下面生成压缩包：
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\db-ui.ps1
-# http://127.0.0.1:8084/
+```text
+.local/export/BookHub-data-年月日-时间.zip
 ```
 
-> 脚本默认使用本机便携版 PostgreSQL；如果你的 PostgreSQL 路径不同，设置 `PG_BIN` 指向其 `bin` 目录。新克隆仓库没有 `.local/pgdata`，新机器建议自行安装 PostgreSQL 16，并按 [BookHub-项目说明.txt](BookHub-项目说明.txt) 创建用户和数据库；后端通过 `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 覆盖默认连接。
->
-> 当前机器已导入书籍数据；新环境只有在数据库为空时才需要下面的书籍导入步骤。
+数据包包含：
 
-### 3. 准备并导入公版书（新环境可选）
+```text
+.local/import/catalog.json
+.local/import/texts/
+.local/storage/covers/
+```
 
-`.local/` 不提交 Git，书籍正文、封面和导入原始数据都在本地。只有数据库为空或换新机器时才需要。新环境可以直接运行数据准备脚本（需要 Python 3.10+、curl 和网络，约下载 1GB）：
+不包含：
+
+```text
+.local/storage/books/   （新电脑执行导入时会重新生成）
+bookhub 数据库和用户数据
+```
+
+对方把压缩包解压到项目根目录后，应确认以下路径存在：
+
+```text
+.local/import/catalog.json
+.local/import/texts/
+.local/storage/covers/
+```
+
+然后跳过下载，直接进入第 4 步导入。
+
+说明：
+
+- 数据包只包含书籍数据，不包含数据库。对方仍需要创建 `bookhub` 数据库并执行导入。
+- 数据包不包含账号、书架、阅读进度、金币和 AI 对话。
+- 如果要连同账号和阅读数据一起迁移，需要另外用 `pg_dump` 备份 PostgreSQL 数据库。
+- 当前数据包压缩后约 290MB；解压后的原始数据约 700MB；导入后 `.local/storage/books/` 还会额外生成约 560MB 的章节正文，请预留 2GB 以上磁盘空间。
+
+如果项目负责人没有提供数据包，而对方想自行恢复完全相同的书籍数量，可以让负责人运行上面的 `export-data.ps1`。
+
+#### 方式 B：从 Project Gutenberg 下载
+
+需要 Python 3.10+、`curl.exe` 和网络。执行：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\prepare-books.ps1
 ```
 
-也可以从项目负责人处获取 `.local` 数据包，放到项目根目录后跳过下载。然后打包并导入：
+脚本会下载：
+
+- Gutenberg 目录 `pg_catalog.csv`
+- 1000 本英文书
+- 中文书
+- 封面
+- 清理损坏重复书 54567
+- 把中文作者名映射为简体中文
+
+数据量约 1GB 以上，下载可能需要较长时间。下载完成后，`.local/import/catalog.json` 应有 1440 本左右的书籍；因为 Gutenberg 目录会更新，下载数量可能与当前电脑略有差异。
+
+#### 导入脚本会做什么
+
+先确认第 2 步的数据库环境变量仍在当前 PowerShell 窗口里，然后执行：
 
 ```powershell
 mvn -DskipTests package
 powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
 ```
 
-导入前需准备 `.local/import/catalog.json` 和 `.local/import/texts/`。导入后书籍元数据进入 `bookhub`，章节正文写入 `.local/storage/books/`。
+导入脚本会：
 
-### 4. 启动后端
+- 读取 `.local/import/catalog.json` 和 `.local/import/texts/`
+- 把书籍、作者、标签、章节记录写入 PostgreSQL 的 `bookhub` 数据库
+- 把章节正文写入 `.local/storage/books/`
+- 如果 `.local/storage/covers/` 有对应封面文件，会把封面地址写入数据库
+
+导入成功后，数据库应约有：
+
+```text
+1440 本书
+440 本中文书
+58,000+ 个章节
+```
+
+如果首页没有书，优先检查：
+
+- 是否执行过 `scripts\import-books.ps1`
+- `.local/import/catalog.json` 是否存在
+- `DB_URL`、`DB_USERNAME`、`DB_PASSWORD` 是否正确
+- PostgreSQL 是否启动
+- `scripts\import-books.ps1` 是否报错
+
+### 第 4 步：启动后端
+
+确认数据库环境变量和本步骤在同一个 PowerShell 窗口：
 
 ```powershell
 mvn -DskipTests package
@@ -128,15 +361,35 @@ $env:BOOKHUB_AI_PROXY = "http://127.0.0.1:7897"
 java -jar target\backend-0.0.1-SNAPSHOT.jar
 ```
 
-也可以使用 `mvn spring-boot:run` 启动。
+也可以使用：
 
-说明：
+```powershell
+mvn spring-boot:run
+```
 
-- 未设置 Key 或 Key 失效时，除 AI 外的页面仍可正常使用；AI 对话会自动返回正常的本地建议。
-- Key 只能放在环境变量或本机配置中，不要写进代码、README 或提交到 Git。
-- 后端测试不依赖本机 PostgreSQL，也不调用真实 AI 网关。
+后端默认监听 8082。第一次启动时 Flyway 会自动创建/更新数据库表。未配置 AI Key 时，AI 会返回正常的本地建议，其他功能不受影响。
 
-### 5. 启动手机端
+判断后端是否启动成功：
+
+```powershell
+Invoke-WebRequest http://127.0.0.1:8082/api/ping
+```
+
+或浏览器打开：
+
+```text
+http://127.0.0.1:8082/api/ping
+```
+
+Swagger 文档：
+
+```text
+http://127.0.0.1:8082/swagger-ui.html
+```
+
+### 第 5 步：启动手机端
+
+新开一个 PowerShell 窗口：
 
 ```powershell
 cd frontend
@@ -149,7 +402,13 @@ pnpm install
 EXPO_PUBLIC_API_BASE_URL=http://192.168.1.100:8082
 ```
 
-真机调试时把 `192.168.1.100` 改成当前电脑的局域网 IP；手机和电脑需要连接同一网络。
+把 `192.168.1.100` 换成当前电脑的局域网 IP；手机和电脑需要连接同一个网络。当前开发机曾使用过 `10.1.6.16`，请以实际 `ipconfig` 结果为准。
+
+如果只在浏览器访问，也可以使用：
+
+```env
+EXPO_PUBLIC_API_BASE_URL=http://localhost:8082
+```
 
 启动 Expo：
 
@@ -157,7 +416,38 @@ EXPO_PUBLIC_API_BASE_URL=http://192.168.1.100:8082
 pnpm start
 ```
 
-### 6. 访问地址
+真机调试：
+
+- 手机安装 Expo Go
+- 手机和电脑连接同一个 Wi-Fi
+- 扫描终端二维码，或输入 `exp://电脑局域网IP:8088`
+
+Web 调试：
+
+- 浏览器访问 `http://localhost:8088/`
+- 如果没有自动打开 Web，在 Expo 终端按 `w`
+
+如果 Expo Web 是通过局域网 IP 访问，并且页面请求后端时遇到浏览器 CORS 问题，可以在启动后端的 PowerShell 窗口设置：
+
+```powershell
+$env:CORS_ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,http://192.168.1.100:*"
+```
+
+把 IP 换成本机局域网 IP，然后重启后端。原生 App 不受 CORS 限制。
+
+### 第 6 步：验证功能
+
+1. 打开首页，应能看到书籍列表（数据正确时约 1440 本）
+2. 注册一个新账号并登录
+3. 搜索、分类筛选、打开书籍详情
+4. 加入书架、开始阅读、切换章节、左右滑动翻页
+5. 翻到某页后退出，再重新进入，应能恢复上次章节和页码
+6. 进入赚钱页，签到，查看签到日历
+7. 进入 AI 助手，点击推荐提问
+8. 点击左上角机器人图标，查看最近对话
+9. 进入我的，编辑头像、昵称和简介
+
+## 访问地址
 
 | 服务 | 地址 |
 |---|---|
@@ -166,7 +456,7 @@ pnpm start
 | 后端 API | `http://127.0.0.1:8082` |
 | Swagger | `http://127.0.0.1:8082/swagger-ui.html` |
 | pgweb | `http://127.0.0.1:8084/` |
-| PostgreSQL | `127.0.0.1:5433` |
+| PostgreSQL | `127.0.0.1:5433`（或自行安装的 5432） |
 
 ## AI 配置
 
@@ -207,7 +497,7 @@ $env:BOOKHUB_AI_MODEL = "你的模型名或接入点 ID"
 Remove-Item Env:BOOKHUB_AI_PROXY -ErrorAction SilentlyContinue
 ```
 
-豆包的模型名或接入点 ID 以火山方舟控制台为准。以上属于配置切换，不需要改业务代码；配置后重启后端即可生效。
+豆包的模型名或接入点 ID 以火山方舟控制台为准。以上属于配置切换，不需要改业务代码；配置后重启后端即可生效。Key 不要写进代码、README，也不要提交到 Git。
 
 AI 接口：
 
@@ -252,7 +542,7 @@ backend/
 ├── frontend/src/components/          公共组件
 ├── frontend/src/api/                 接口请求
 ├── frontend/src/hooks/               状态逻辑
-├── scripts/                          数据库、导入等脚本
+├── scripts/                          数据库、导入、数据下载、数据打包脚本
 ├── docs/                             开发过程文档
 └── .local/                           书籍、封面等本地数据（不提交 Git）
 ```
@@ -268,7 +558,82 @@ cd frontend
 pnpm typecheck
 ```
 
-当前后端 51 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
+当前后端 52 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
+
+## 注意事项和常见问题
+
+1. **仓库不包含书籍正文和封面**
+   `.local` 目录被 Git 忽略。新克隆后如果没有准备数据，首页会是空的。处理方式：
+   - 向项目负责人要 `.local` 数据包；或
+   - 运行 `scripts\prepare-books.ps1` 下载；或
+   - 运行 `scripts\export-data.ps1` 生成数据包。
+
+2. **数据库端口不一致**
+   后端默认连接 5433 端口。如果 PostgreSQL 装在 5432 端口，必须设置：
+
+   ```powershell
+   $env:DB_URL = "jdbc:postgresql://127.0.0.1:5432/bookhub"
+   ```
+
+   并且导入脚本和后端必须使用同一个 `DB_URL`。环境变量只在当前 PowerShell 窗口有效，换窗口要重新设置。
+
+3. **数据库账号或数据库不存在**
+   需要先执行前面的 `CREATE USER` 和 `CREATE DATABASE` SQL。如果密码不同，修改 `DB_PASSWORD`。
+
+4. **`scripts\db-start.ps1` 提示找不到数据目录**
+   该脚本针对当前开发机便携版 PostgreSQL 的 `.local/pgdata`。新环境直接使用自己安装的 PostgreSQL 即可，不需要运行该脚本。如使用项目的便携版脚本，设置 `PG_BIN` 指向 PostgreSQL 的 `bin` 目录。
+
+5. **首页没有书**
+   检查 `.local/import/catalog.json` 是否存在、`import-books.ps1` 是否成功，以及数据库连接环境变量是否正确。导入完成后可以在 `bookhub` 数据库执行：
+
+   ```sql
+   SELECT count(*) FROM books;
+   ```
+
+6. **AI 没有真实回答**
+   检查 `DEEPSEEKFLASH_API_KEY` 是否正确、是否设置了必要的 `BOOKHUB_AI_PROXY`、AI 网关是否可访问。如果没有 Key 或网关暂时不可用，AI 会返回正常的本地建议，不会影响其他功能。
+
+7. **手机端请求失败**
+   检查 `frontend/.env` 里的 `EXPO_PUBLIC_API_BASE_URL` 是否是电脑局域网 IP，而不是 `localhost`；手机和电脑必须连接同一个网络。修改 `.env` 后需要重启 Expo。
+
+8. **端口占用**
+   默认端口：
+
+   ```text
+   PostgreSQL：5433（或自行安装的 5432）
+   后端：8082
+   Expo：8088
+   pgweb：8084
+   ```
+
+   如果端口冲突，可以修改 `SERVER_PORT` 或 Expo 启动端口。
+
+9. **执行 PowerShell 脚本被拦截**
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\脚本名.ps1
+   ```
+
+10. **不要把以下内容提交 Git**
+    - `.local` 目录
+    - AI Key
+    - 数据库密码
+    - `.env`、`.env.local`
+
+11. **如果还要保留账号、书架、金币和 AI 对话**
+    这些数据存在 PostgreSQL 中，换电脑前备份：
+
+    ```powershell
+    pg_dump -h 127.0.0.1 -p 5432 -U taskhub -d bookhub -F c -f bookhub.dump
+    ```
+
+    到新电脑空数据库后恢复：
+
+    ```powershell
+    pg_restore -h 127.0.0.1 -p 5432 -U taskhub -d bookhub bookhub.dump
+    ```
+
+    如果只需要迁移书籍、不需要保留用户数据，重新导入书籍即可。
 
 ## 已知限制与后续方向
 

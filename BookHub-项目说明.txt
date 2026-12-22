@@ -30,7 +30,7 @@ https://github.com/shuyan0723/TaskHub-.git
 书籍：1440 本（英文 1000 本，中文 440 本）
 章节：58,468 个
 封面：1425 本有封面，15 本无封面
-后端测试：51 个自动化测试通过
+后端测试：52 个自动化测试通过
 
 二、运行前需要安装的环境
 --------------------------------------------------------------------
@@ -127,6 +127,22 @@ PostgreSQL 16：https://www.postgresql.org/download/windows/
    有两种方式。
 
    方式 A：向项目负责人获取 .local 数据包（推荐，最快）
+   当前开发电脑生成数据包的命令：
+
+   powershell -ExecutionPolicy Bypass -File scripts\export-data.ps1
+
+   脚本会生成：
+   .local/export/BookHub-data-年月日-时间.zip
+
+   数据包包含：
+   - .local/import/catalog.json
+   - .local/import/texts/
+   - .local/storage/covers/
+
+   数据包不包含：
+   - .local/storage/books/（新电脑导入时会重新生成）
+   - bookhub 数据库和用户账号、书架、金币、AI 对话
+
    把数据包解压到项目根目录，确认下面路径存在：
 
    .local/import/catalog.json
@@ -134,6 +150,8 @@ PostgreSQL 16：https://www.postgresql.org/download/windows/
    .local/storage/covers/
 
    已经有这些数据后，不需要执行下载脚本，直接进入第 4 步。
+   当前数据包压缩后约 290MB，解压后的原始数据约 700MB，
+   导入后还会生成约 560MB 章节正文，请预留 2GB 以上磁盘空间。
 
    方式 B：从 Project Gutenberg 下载
    需要 Python 3.10+、curl.exe 和网络。执行：
@@ -159,9 +177,11 @@ PostgreSQL 16：https://www.postgresql.org/download/windows/
    mvn -DskipTests package
    powershell -ExecutionPolicy Bypass -File scripts\import-books.ps1
 
-   导入脚本会把：
-   - 书籍、作者、标签写入 PostgreSQL 的 bookhub 数据库
-   - 章节正文写入 .local/storage/books/
+    导入脚本会把：
+    - 书籍、作者、标签写入 PostgreSQL 的 bookhub 数据库
+    - 章节正文写入 .local/storage/books/
+    - 如果 .local/storage/covers/ 有对应封面文件，会把封面地址
+      写入数据库
 
    导入成功后，数据库应约有：
    - 1440 本书
@@ -397,7 +417,7 @@ backend/
   frontend/src/components/           公共组件
   frontend/src/api/                  接口请求
   frontend/src/hooks/                状态逻辑
-  scripts/                           数据库、导入、数据下载脚本
+   scripts/                           数据库、导入、数据下载和数据打包脚本
   docs/                              开发过程文档
   .local/                            本地书籍、封面等数据（不提交 Git）
 
@@ -410,7 +430,7 @@ mvn test
 cd frontend
 pnpm typecheck
 
-当前后端 51 个自动化测试通过。测试使用 H2，不依赖本机
+当前后端 52 个自动化测试通过。测试使用 H2，不依赖本机
 PostgreSQL，AI 调用使用 mock 客户端。
 
 九、注意事项和常见问题
@@ -419,7 +439,8 @@ PostgreSQL，AI 调用使用 mock 客户端。
    .local 目录被 Git 忽略。新克隆后如果没有准备数据，首页会是空的。
    处理方式：
    - 向项目负责人要 .local 数据包；或
-   - 运行 scripts\prepare-books.ps1 下载
+   - 运行 scripts\prepare-books.ps1 下载；或
+   - 运行 scripts\export-data.ps1 生成数据包
 
 2. 数据库端口不一致
    后端默认连接 5433 端口。如果 PostgreSQL 装在 5432 端口，
@@ -450,7 +471,26 @@ PostgreSQL，AI 调用使用 mock 客户端。
    检查 frontend/.env 里的 EXPO_PUBLIC_API_BASE_URL 是否是电脑
    局域网 IP，而不是 localhost；手机和电脑必须连接同一个网络。
 
-8. 端口占用
+8. 浏览器访问 Expo Web 时报 CORS 错误
+   如果 Expo Web 通过局域网 IP 访问，页面请求后端时浏览器可能
+   因为 CORS 被拦截。可以在启动后端的 PowerShell 窗口设置：
+
+   $env:CORS_ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,http://192.168.1.100:*"
+
+   把 IP 换成本机局域网 IP，然后重启后端。原生 App 不受 CORS 限制。
+
+9. 如果还要保留账号、书架、金币和 AI 对话
+   这些数据存在 PostgreSQL 中，换电脑前备份：
+
+   pg_dump -h 127.0.0.1 -p 5432 -U taskhub -d bookhub -F c -f bookhub.dump
+
+   到新电脑空数据库后恢复：
+
+   pg_restore -h 127.0.0.1 -p 5432 -U taskhub -d bookhub bookhub.dump
+
+   如果只需要迁移书籍、不需要保留用户数据，重新导入书籍即可。
+
+10. 端口占用
    默认端口：
    PostgreSQL：5433（或自行安装的 5432）
    后端：8082
@@ -458,11 +498,11 @@ PostgreSQL，AI 调用使用 mock 客户端。
    pgweb：8084
    如果端口冲突，可以修改 SERVER_PORT 或 Expo 启动端口。
 
-9. 执行 PowerShell 脚本被拦截
+11. 执行 PowerShell 脚本被拦截
    使用：
    powershell -ExecutionPolicy Bypass -File scripts\脚本名.ps1
 
-10. 不要把以下内容提交 Git
+12. 不要把以下内容提交 Git
    - .local 目录
    - AI Key
    - 数据库密码
