@@ -1,0 +1,252 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Button, Card, Text } from 'react-native-paper';
+
+import { mallApi } from '@/api/mall';
+import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
+import type { MallOrder } from '@/types/mall';
+import { getErrorMessage } from '@/utils/error';
+
+function formatYuan(cents: number): string {
+  return `¥${(cents / 100).toFixed(2)}`;
+}
+
+function formatTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  const pad = (part: number) => String(part).padStart(2, '0');
+  return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function RewardOrders() {
+  const styles = useThemedStyles(baseStyles);
+  const [orders, setOrders] = useState<MallOrder[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async (mode: 'initial' | 'refresh') => {
+    if (mode === 'initial') {
+      setLoading(true);
+    } else {
+      setRefreshing(true);
+    }
+    setError(null);
+    try {
+      setOrders(await mallApi.orders());
+    } catch (err) {
+      setError(getErrorMessage(err, '加载订单失败'));
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load('initial');
+  }, [load]);
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  if (error && orders.length === 0) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.stateTitle}>订单加载失败</Text>
+        <Text style={styles.stateText}>{error}</Text>
+        <Button
+          mode="contained"
+          onPress={() => {
+            void load('initial');
+          }}
+        >
+          重试
+        </Button>
+      </View>
+    );
+  }
+
+  return (
+    <FlatList
+      style={styles.screen}
+      contentContainerStyle={[styles.content, orders.length === 0 && styles.emptyContent]}
+      data={orders}
+      keyExtractor={(item) => String(item.id)}
+      refreshing={refreshing}
+      onRefresh={() => {
+        void load('refresh');
+      }}
+      ListEmptyComponent={
+        <View style={styles.center}>
+          <MaterialCommunityIcons name="shopping-outline" size={46} color={COLORS.textMuted} />
+          <Text style={styles.stateTitle}>还没有兑换订单</Text>
+          <Text style={styles.stateText}>去福利商城看看，用金币抵扣一部分现金。</Text>
+        </View>
+      }
+      renderItem={({ item }) => (
+        <Card style={styles.orderCard} mode="outlined">
+          <Card.Content>
+            <View style={styles.orderTop}>
+              <View style={[styles.orderIcon, { backgroundColor: `${item.productColor}1F` }]}>
+                <MaterialCommunityIcons
+                  name={item.productIcon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
+                  size={26}
+                  color={item.productColor}
+                />
+              </View>
+              <View style={styles.orderInfo}>
+                <View style={styles.orderNameRow}>
+                  <Text style={styles.orderName} numberOfLines={1}>
+                    {item.productName}
+                  </Text>
+                  <Text style={styles.orderStatus}>
+                    {item.status === 'PAID' ? '已支付（演示）' : item.status}
+                  </Text>
+                </View>
+                <Text style={styles.orderMeta}>
+                  {item.category} · {formatTime(item.createdAt)}
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.divider} />
+            <View style={styles.orderRow}>
+              <Text style={styles.orderLabel}>商品原价</Text>
+              <Text style={styles.orderValue}>{formatYuan(item.priceCents)}</Text>
+            </View>
+            <View style={styles.orderRow}>
+              <Text style={styles.orderLabel}>金币抵扣</Text>
+              <Text style={styles.coinValue}>
+                {item.coinsUsed > 0
+                  ? `${item.coinsUsed.toLocaleString('zh-CN')} 金币（- ${formatYuan(item.coinsUsed / 10)}）`
+                  : '未使用金币'}
+              </Text>
+            </View>
+            <View style={styles.orderRow}>
+              <Text style={styles.orderLabel}>现金支付</Text>
+              <Text style={styles.cashValue}>{formatYuan(item.cashPaidCents)}</Text>
+            </View>
+          </Card.Content>
+        </Card>
+      )}
+    />
+  );
+}
+
+const baseStyles = StyleSheet.create({
+  screen: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 30,
+  },
+  emptyContent: {
+    flexGrow: 1,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  stateTitle: {
+    marginTop: 14,
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  stateText: {
+    marginTop: 8,
+    marginBottom: 18,
+    color: COLORS.textMuted,
+    textAlign: 'center',
+  },
+  orderCard: {
+    marginBottom: 12,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+  },
+  orderTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  orderIcon: {
+    width: 50,
+    height: 50,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orderInfo: {
+    flex: 1,
+  },
+  orderNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  orderName: {
+    flex: 1,
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  orderStatus: {
+    color: '#047857',
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  orderMeta: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  divider: {
+    height: 1,
+    marginVertical: 12,
+    backgroundColor: COLORS.border,
+  },
+  orderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 6,
+    gap: 10,
+  },
+  orderLabel: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  orderValue: {
+    color: COLORS.text,
+    fontSize: 13,
+  },
+  coinValue: {
+    color: '#b45309',
+    fontSize: 12,
+  },
+  cashValue: {
+    color: COLORS.text,
+    fontSize: 16,
+    fontWeight: '800',
+  },
+});

@@ -13,6 +13,8 @@ import { Button, Card, ProgressBar, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { rewardsApi } from '@/api/rewards';
+import { RewardMall } from '@/components/RewardMall';
+import { RewardOrders } from '@/components/RewardOrders';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { RewardSummary, RewardTransaction } from '@/types/reward';
@@ -41,8 +43,19 @@ function formatTime(value: string): string {
 }
 
 function transactionIcon(transaction: RewardTransaction) {
+  if (transaction.type === 'MALL_ORDER') {
+    return 'shopping-outline';
+  }
   return transaction.type === 'CHECKIN' ? 'calendar-check' : 'book-open-page-variant-outline';
 }
+
+type RewardTab = 'center' | 'mall' | 'orders';
+
+const REWARD_TABS: { key: RewardTab; label: string }[] = [
+  { key: 'center', label: '福利中心' },
+  { key: 'mall', label: '福利商城' },
+  { key: 'orders', label: '我的订单' },
+];
 
 export default function RewardsScreen() {
   const styles = useThemedStyles(baseStyles);
@@ -55,6 +68,7 @@ export default function RewardsScreen() {
   const [claimingTask, setClaimingTask] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loadedOnce = useRef(false);
+  const [activeTab, setActiveTab] = useState<RewardTab>('center');
 
   const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent') => {
     setError(null);
@@ -111,21 +125,55 @@ export default function RewardsScreen() {
     }
   }
 
+  function handleOrderCreated() {
+    setActiveTab('orders');
+    void load('silent');
+  }
+
   const todayCoins = summary?.todayCoins ?? 0;
   const dailyLimit = summary?.dailyCoinLimit ?? 300;
   const progress = dailyLimit > 0 ? Math.min(1, todayCoins / dailyLimit) : 0;
+  const pageTitle = activeTab === 'center'
+    ? '福利中心'
+    : activeTab === 'mall'
+      ? '福利商城'
+      : '我的订单';
+  const pageIcon = activeTab === 'center'
+    ? 'cash-multiple'
+    : activeTab === 'mall'
+      ? 'storefront-outline'
+      : 'receipt-text-outline';
 
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + 18 }]}>
         <View>
           <Text variant="headlineMedium" style={styles.title}>
-            赚钱
+            {pageTitle}
           </Text>
         </View>
         <View style={styles.headerIcon}>
-          <MaterialCommunityIcons name="cash-multiple" size={24} color="#b45309" />
+          <MaterialCommunityIcons name={pageIcon} size={24} color="#b45309" />
         </View>
+      </View>
+
+      <View style={styles.tabBar}>
+        {REWARD_TABS.map((tab) => {
+          const active = tab.key === activeTab;
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setActiveTab(tab.key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              style={[styles.tabButton, active && styles.tabButtonActive]}
+            >
+              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                {tab.label}
+              </Text>
+            </Pressable>
+          );
+        })}
       </View>
 
       {loading && !summary ? (
@@ -151,7 +199,8 @@ export default function RewardsScreen() {
           </Button>
         </View>
       ) : summary ? (
-        <ScrollView
+        activeTab === 'center' ? (
+          <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
           refreshControl={
             <RefreshControl
@@ -293,7 +342,7 @@ export default function RewardsScreen() {
               <View style={styles.ruleRow}>
                 <MaterialCommunityIcons name="cash-multiple" size={18} color="#7c3aed" />
                 <Text style={styles.ruleText}>
-                  {summary.coinsPerYuan} 金币 ≈ ¥1.00（演示）
+                  {summary.coinsPerYuan} 金币 ≈ ¥1.00，可在福利商城抵扣
                 </Text>
               </View>
             </Card.Content>
@@ -324,13 +373,23 @@ export default function RewardsScreen() {
                       </Text>
                       <Text style={styles.transactionTime}>{formatTime(transaction.createdAt)}</Text>
                     </View>
-                    <Text style={styles.transactionAmount}>+{transaction.amount}</Text>
+                    <Text style={styles.transactionAmount}>
+                      {transaction.amount >= 0 ? `+${transaction.amount}` : transaction.amount}
+                    </Text>
                   </View>
                 ))
               )}
             </Card.Content>
           </Card>
-        </ScrollView>
+          </ScrollView>
+        ) : activeTab === 'mall' ? (
+          <RewardMall
+            coinBalance={summary.coinBalance}
+            onOrderCreated={handleOrderCreated}
+          />
+        ) : (
+          <RewardOrders />
+        )
       ) : null}
     </View>
   );
@@ -359,6 +418,36 @@ const baseStyles = StyleSheet.create({
     backgroundColor: '#fef3c7',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  tabBar: {
+    flexDirection: 'row',
+    marginHorizontal: 18,
+    marginBottom: 14,
+    padding: 4,
+    gap: 4,
+    borderRadius: 14,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  tabButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 9,
+    borderRadius: 10,
+  },
+  tabButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  tabLabel: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  tabLabelActive: {
+    color: '#ffffff',
+    fontWeight: '700',
   },
   center: {
     flex: 1,

@@ -30,7 +30,7 @@ https://github.com/shuyan0723/TaskHub-.git
 书籍：1440 本（英文 1000 本，中文 440 本）
 章节：58,468 个
 封面：1425 本有封面，15 本无封面
-后端测试：51 个自动化测试通过
+后端测试：52 个自动化测试通过
 
 二、运行前需要安装的环境
 --------------------------------------------------------------------
@@ -336,10 +336,13 @@ GET  /api/ai/conversations/{id}   某个历史对话的完整消息
    - AI 异常时给出正常本地建议
 
 7. 赚钱 /rewards
+   - 三个 Tab：福利中心 / 福利商城 / 我的订单
    - 金币余额、今日阅读进度
    - 每日签到、今日阅读任务
    - 金币规则、金币明细
    - 蓝色余额卡片进入赚钱中心
+   - 福利商城：商品列表、金币抵扣部分金额、模拟下单
+   - 我的订单：查看兑换订单、金币抵扣和现金支付记录
 
 8. 赚钱中心 /earn
    - 最近 7 天签到日历
@@ -399,6 +402,8 @@ GET  /api/ai/conversations/{id}   某个历史对话的完整消息
 阅读奖励：GET /api/rewards/summary、POST /api/rewards/reading、
           POST /api/rewards/checkin、
           POST /api/rewards/tasks/{code}/claim
+福利商城：GET /api/mall/products、GET /api/mall/orders、
+          POST /api/mall/orders
 重点推荐：GET /api/recommendations/books
 AI 助手：POST /api/ai/chat、POST /api/ai/chat/stream、
          GET /api/ai/suggestions、GET /api/ai/conversations、
@@ -440,7 +445,7 @@ mvn test
 cd frontend
 pnpm typecheck
 
-当前后端 51 个自动化测试通过。测试使用 H2，不依赖本机
+当前后端 52 个自动化测试通过。测试使用 H2，不依赖本机
 PostgreSQL，AI 调用使用 mock 客户端。
 
 九、注意事项和常见问题
@@ -527,5 +532,6 @@ PostgreSQL，AI 调用使用 mock 客户端。
 - Redis 尚未接入。
 - 阅读进度保存到章节和页码；不同屏幕尺寸下分页数量可能变化，
   恢复时会按新分页尽量定位到保存页码。
-- 金币和签到是演示积分系统，没有真实支付或提现接口。
+- 金币和签到是演示积分系统；福利商城下单为演示支付，
+  不接真实支付或提现接口。
 - 详细开发过程见 docs/BOOKHUB_DEVELOPMENT_PLAN.md。

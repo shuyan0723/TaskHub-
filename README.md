@@ -102,9 +102,10 @@ pnpm start
 - 中文内容：标题、简介、作者、正文已统一为简体中文
 - 书架、阅读器、章节与页码级阅读进度、阅读奖励、个人资料已接入
 - 支持日间/夜间模式，我的页面右上角可一键切换，偏好保存在本地
+- 福利商城：使用金币抵扣部分金额，支持模拟下单和兑换订单记录
 - AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出和历史对话
 - AI 服务不可用或 Key 失效时，自动给出正常的本地建议，不向用户展示故障文案
-- 后端自动化测试：51 个通过
+- 后端自动化测试：52 个通过
 
 ## 页面功能
 
@@ -116,7 +117,7 @@ pnpm start
 | 书籍详情 | `/book/[id]` | 展示封面、作者、字数、章节数、中文标签、简介；设置想读/在读/已读；移出书架；开始或继续阅读 |
 | 阅读器 | `/reader/[id]` | 章节正文自动分页；左右滑动翻页；上一页/下一页（章节边界自动切换章节）；恢复上次章节和页码；自动保存进度；自动加入书架；阅读时长累计金币 |
 | AI 助手 | `/ai` | 3 个推荐提问；SSE 流式对话；结合书架和书库候选回答；左侧滑出最近对话；新对话；思考中仍可打开历史、新建对话、输入/发送问题或停止回答；AI 异常时给出正常本地建议 |
-| 赚钱 | `/rewards` | 金币余额、今日阅读进度、签到、阅读任务、金币规则、金币明细；蓝色余额卡片可进入赚钱中心 |
+| 赚钱 | `/rewards` | 福利中心 / 福利商城 / 我的订单 三个 Tab；福利中心保留金币余额、阅读进度、签到、任务、规则和明细；福利商城支持金币抵扣购买；我的订单查看兑换记录 |
 | 赚钱中心 | `/earn` | 最近 7 天签到日历、立即签到、阅读任务领取、赚钱方式和金币规则 |
 | 书架 | `/bookshelf` | 全部/在读/想读/已读筛选；阅读进度；继续阅读；移出；底部双列瀑布流相似书推荐和「换一批」 |
 | 我的 | `/profile` | 头像、昵称、账号、简介；今日阅读/书架数/金币统计；3×3 常用功能九宫格；右上角日间/夜间模式切换；退出登录 |
@@ -520,6 +521,7 @@ AI 接口：
 | 首页/书籍 | `GET /api/home`、`GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架/进度 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}`、`GET/PUT /api/books/{bookId}/progress`、`GET /api/reading-history` |
 | 阅读奖励 | `GET /api/rewards/summary`、`POST /api/rewards/reading`、`POST /api/rewards/checkin`、`POST /api/rewards/tasks/{code}/claim` |
+| 福利商城 | `GET /api/mall/products`、`GET /api/mall/orders`、`POST /api/mall/orders` |
 | 重点推荐 | `GET /api/recommendations/books`，基于书架标签/作者/语言推荐相似书 |
 | AI 助手 | `POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/suggestions`、`GET /api/ai/conversations`、`GET /api/ai/conversations/{id}` |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
@@ -561,7 +563,7 @@ cd frontend
 pnpm typecheck
 ```
 
-当前后端 51 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
+当前后端 52 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
 
 ## 注意事项和常见问题
 
@@ -645,5 +647,5 @@ pnpm typecheck
 - 全文检索目前使用数据库查询，Lucene/BM25 尚未接入。
 - Redis 尚未接入。
 - 阅读进度保存到章节和页码；不同屏幕尺寸下分页数量可能变化，恢复时会按新分页尽量定位到保存页码。
-- 金币和签到是演示积分系统，没有真实支付或提现接口。
+- 金币和签到是演示积分系统；福利商城下单为演示支付，不接真实支付或提现接口。
 - 详细开发过程见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
