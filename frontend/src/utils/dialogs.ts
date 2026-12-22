@@ -1,22 +1,7 @@
-import { Alert, Platform } from 'react-native';
-
-import { showToast } from './toast';
-
-interface WebWindow {
-  confirm?: (message: string) => boolean;
-  alert?: (message: string) => void;
-}
-
-function getWebWindow(): WebWindow | null {
-  if (Platform.OS !== 'web') {
-    return null;
-  }
-  return globalThis as unknown as WebWindow;
-}
+import { showConfirmToast, showToast } from './toast';
 
 /**
- * 跨平台确认框：原生用 Alert.alert，浏览器预览用 window.confirm。
- * （react-native-web 的 Alert.alert 是空实现，网页上不会弹框）
+ * 使用非阻塞的顶部确认提示，避免系统 Alert / window.confirm 弹窗。
  */
 export function confirmAction(
   title: string,
@@ -24,24 +9,7 @@ export function confirmAction(
   confirmText: string,
   onConfirm: () => void | Promise<void>,
 ): void {
-  const webWindow = getWebWindow();
-  if (webWindow) {
-    if (webWindow.confirm?.(`${title}\n\n${message}`)) {
-      void onConfirm();
-    }
-    return;
-  }
-
-  Alert.alert(title, message, [
-    { text: '取消', style: 'cancel' },
-    {
-      text: confirmText,
-      style: 'destructive',
-      onPress: () => {
-        void onConfirm();
-      },
-    },
-  ]);
+  showConfirmToast(title, message, confirmText, onConfirm);
 }
 
 export function showMessage(title: string, message?: string): void {

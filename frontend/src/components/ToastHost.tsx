@@ -24,17 +24,37 @@ export function ToastHost() {
     return null;
   }
 
+  function handleAction() {
+    const action = toast?.onAction;
+    dismissToast();
+    if (action) {
+      void action();
+    }
+  }
+
   return (
     <View pointerEvents="box-none" style={[styles.host, { top: insets.top + 12 }]}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="关闭提示"
-        onPress={dismissToast}
-        style={[styles.toast, toast.tone === 'error' && styles.errorToast]}
-      >
-        {toast.title ? <Text style={styles.title}>{toast.title}</Text> : null}
-        {toast.message ? <Text style={styles.message}>{toast.message}</Text> : null}
-      </Pressable>
+      <View style={[styles.toast, toast.tone === 'error' && styles.errorToast]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="关闭提示"
+          onPress={dismissToast}
+          style={styles.textArea}
+        >
+          {toast.title ? <Text style={styles.title}>{toast.title}</Text> : null}
+          {toast.message ? <Text style={styles.message}>{toast.message}</Text> : null}
+        </Pressable>
+        {toast.actionLabel && toast.onAction ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={toast.actionLabel}
+            onPress={handleAction}
+            style={styles.actionButton}
+          >
+            <Text style={styles.actionText}>{toast.actionLabel}</Text>
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -51,6 +71,9 @@ const styles = StyleSheet.create({
   },
   toast: {
     maxWidth: 360,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
@@ -63,6 +86,9 @@ const styles = StyleSheet.create({
   errorToast: {
     backgroundColor: '#991b1b',
   },
+  textArea: {
+    flexShrink: 1,
+  },
   title: {
     color: '#ffffff',
     fontSize: 13,
@@ -72,5 +98,16 @@ const styles = StyleSheet.create({
     marginTop: 2,
     color: '#f8fafc',
     fontSize: 12,
+  },
+  actionButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 9,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+  },
+  actionText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
   },
 });

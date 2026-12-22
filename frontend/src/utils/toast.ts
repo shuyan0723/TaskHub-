@@ -6,6 +6,8 @@ export interface ToastPayload {
   message?: string;
   tone: ToastTone;
   duration: number;
+  actionLabel?: string;
+  onAction?: () => void | Promise<void>;
 }
 
 type ToastListener = (payload: ToastPayload | null) => void;
@@ -38,6 +40,24 @@ export function dismissToast(): void {
     return;
   }
   current = null;
+  emit();
+}
+
+export function showConfirmToast(
+  title: string,
+  message: string,
+  actionLabel: string,
+  onAction: () => void | Promise<void>,
+): void {
+  current = {
+    id: ++sequence,
+    title,
+    message,
+    tone: 'info',
+    duration: 5000,
+    actionLabel,
+    onAction,
+  };
   emit();
 }
 
