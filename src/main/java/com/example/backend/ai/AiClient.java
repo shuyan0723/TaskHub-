@@ -1,6 +1,7 @@
 package com.example.backend.ai;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.example.backend.ai.dto.AiChatMessage;
 
@@ -10,4 +11,9 @@ import com.example.backend.ai.dto.AiChatMessage;
 public interface AiClient {
 
     String chat(List<AiChatMessage> messages);
+
+    /**
+     * 流式对话：每收到一段新内容就回调 onDelta，并在结束后返回完整回答。
+     */
+    String streamChat(List<AiChatMessage> messages, Consumer<String> onDelta);
 }

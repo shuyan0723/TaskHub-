@@ -1,11 +1,13 @@
 package com.example.backend.ai;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.example.backend.ai.dto.AiChatRequest;
 import com.example.backend.ai.dto.AiChatResponse;
@@ -47,6 +49,14 @@ public class AiController {
             @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
             @Valid @RequestBody AiChatRequest request) {
         return ApiResponse.ok(aiService.chat(requireUser(loginUser), request));
+    }
+
+    @Operation(summary = "流式对话，SSE 返回 delta 和 done 事件")
+    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chatStream(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+            @Valid @RequestBody AiChatRequest request) {
+        return aiService.streamChat(requireUser(loginUser), request);
     }
 
     private Long requireUser(LoginUser loginUser) {

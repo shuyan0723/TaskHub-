@@ -108,7 +108,8 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.reply", containsString(title)));
+                .andExpect(jsonPath("$.data.reply", containsString(title)))
+                .andExpect(jsonPath("$.data.fallback").value(false));
 
         verify(aiClient).chat(argThat(messages ->
                 !messages.isEmpty()
@@ -119,4 +120,19 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                         && "帮我推荐一本书".equals(messages.get(1).content())
         ));
     }
+
+    @Test
+    void chatFallsBackWhenAiFails() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"帮我推荐一本书\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("AI 服务暂时不可用")));
+    }
+
 }

@@ -1,4 +1,7 @@
-import { get, request } from './http';
+import { fetch as expoFetch } from 'expo/fetch';
+
+import { getToken, clearToken, notifyUnauthorized } from '@/auth/tokenStore';
+import { API_BASE_URL, ApiError, get, request } from './http';
 import type { AiChatMessage, AiChatResponse, AiSuggestionsResponse } from '@/types/ai';
 
 export const aiApi = {
@@ -10,4 +13,94 @@ export const aiApi = {
       data: { message, history },
       timeout: 90000,
     }),
+  streamChat,
 };
+
+export async function streamChat(
+  message: string,
+  history: AiChatMessage[],
+  onDelta: (delta: string) => void,
+): Promise<AiChatResponse> {
+  const token = await getToken();
+  const response = await expoFetch(`${API_BASE_URL}/api/ai/chat/stream`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ message, history }),
+  });
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      await clearToken();
+      notifyUnauthorized();
+    }
+    let errorMessage = 'AI 请求失败';
+    try {
+      const text = await response.text();
+      const body = JSON.parse(text) as { message?: string };
+      errorMessage = body.message || errorMessage;
+    } catch {
+      // 非 JSON 错误响应，保留默认提示。
+    }
+    throw new ApiError(errorMessage, undefined, response.status);
+  }
+
+  const body = response.body;
+  if (!body) {
+    throw new ApiError('AI 没有返回内容', undefined, response.status);
+  }
+
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result: AiChatResponse | null = null;
+
+  function handleEvent(rawEvent: string) {
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const line of rawEvent.split(/\r?\n/)) {
+      if (line.startsWith('event:')) {
+        eventName = line.slice(6).trim();
+      } else if (line.startsWith('data:')) {
+        dataLines.push(line.slice(5).trimStart());
+      }
+    }
+    if (dataLines.length === 0) {
+      return;
+    }
+    const payload = dataLines.join('\n');
+    if (eventName === 'delta') {
+      const data = JSON.parse(payload) as { content?: string };
+      if (data.content) {
+        onDelta(data.content);
+      }
+    } else if (eventName === 'done') {
+      result = JSON.parse(payload) as AiChatResponse;
+    }
+  }
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) {
+      break;
+    }
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split(/\r?\n\r?\n/);
+    buffer = events.pop() ?? '';
+    for (const event of events) {
+      handleEvent(event);
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim().length > 0) {
+    handleEvent(buffer);
+  }
+
+  if (!result) {
+    throw new ApiError('AI 没有返回完整结果', undefined, response.status);
+  }
+  return result;
+}

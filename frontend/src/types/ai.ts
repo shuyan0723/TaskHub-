@@ -7,6 +7,7 @@ export interface AiChatMessage {
 
 export interface AiChatResponse {
   reply: string;
+  fallback: boolean;
 }
 
 export interface AiSuggestionsResponse {

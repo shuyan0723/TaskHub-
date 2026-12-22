@@ -638,7 +638,7 @@ score =
 
 ## 9. 阶段 6：AI 助手（剧情分析、防剧透、内容审核）
 
-> 当前执行状态：已完成基础阅读助手对话（书架与书库候选上下文）、3 个推荐提问；会话持久化、流式回答、剧情/人物分析、防剧透、章节引用和内容审核仍按本阶段后续补齐。
+> 当前执行状态：已完成基础阅读助手对话（书架与书库候选上下文）、3 个推荐提问、SSE 流式回答和 AI 不可用时的本地兜底；会话持久化、剧情/人物分析、防剧透、章节引用和内容审核仍按本阶段后续补齐。
 
 ### 功能变更
 
@@ -661,7 +661,9 @@ score =
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/ai/chat` | 对话，支持 SSE 流式 |
+| POST | `/api/ai/chat` | 普通 JSON 对话，AI 失败时返回本地兜底回答 |
+| POST | `/api/ai/chat/stream` | SSE 流式对话（`delta` / `done`），AI 失败时流式兜底 |
+| GET | `/api/ai/suggestions` | 3 个推荐提问 |
 | GET | `/api/ai/conversations` | 会话列表 |
 | GET | `/api/ai/conversations/{id}/messages` | 消息记录 |
 | POST | `/api/ai/feedback` | 反馈 |

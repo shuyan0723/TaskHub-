@@ -128,6 +128,68 @@ public class AiContextService {
         ));
     }
 
+    /**
+     * AI 网关不可用时的本地兜底回答。只使用书架、相似书候选和书库现有信息，
+     * 不编造书名或情节。
+     */
+    @Transactional(readOnly = true)
+    public String buildFallbackReply(Long userId, String message) {
+        List<ShelfItem> shelfItems = shelfItemRepository.findByUserIdOrderByUpdatedAtDesc(userId)
+                .stream()
+                .limit(MAX_SHELF_BOOKS)
+                .toList();
+        List<RecommendationItemResponse> candidates = recommendationService
+                .recommend(userId, 0, MAX_CANDIDATES)
+                .items();
+        String question = message == null ? "" : message;
+
+        for (ShelfItem item : shelfItems) {
+            if (matchesTitle(item.getBook().getTitle(), question)) {
+                return fallbackForShelfBook(item.getBook());
+            }
+        }
+        for (RecommendationItemResponse candidate : candidates) {
+            if (matchesTitle(candidate.book().title(), question)) {
+                return fallbackForCandidate(candidate.book());
+            }
+        }
+        if (!shelfItems.isEmpty()) {
+            StringBuilder reply = new StringBuilder("AI 服务暂时不可用。我先根据你的书架给你一个建议：\n\n");
+            for (ShelfItem item : shelfItems.subList(0, Math.min(2, shelfItems.size()))) {
+                Book book = item.getBook();
+                reply.append("《").append(book.getTitle()).append("》")
+                        .append("（").append(authors(book)).append("，").append(statusLabel(item.getStatus())).append("）")
+                        .append(descriptionSentence(book.getDescription(), 110))
+                        .append('\n');
+            }
+            reply.append("\n你也可以去书架页的「为你推荐」里换一本。");
+            return reply.toString();
+        }
+        return "AI 服务暂时不可用。你可以先去首页看看「中文经典」或「为你推荐」，稍后再来问我。";
+    }
+
+    private String fallbackForShelfBook(Book book) {
+        return "AI 服务暂时不可用。我先根据站内资料回答你：\n\n《" + book.getTitle() + "》是"
+                + authors(book) + "的作品。" + descriptionSentence(book.getDescription(), 180)
+                + "\n\n想继续了解，可以到书籍详情页看看。";
+    }
+
+    private String fallbackForCandidate(BookResponse book) {
+        String authorText = book.authors().isEmpty() ? "佚名" : String.join(" / ", book.authors());
+        return "AI 服务暂时不可用。我先根据书库资料回答你：\n\n《" + book.title() + "》是"
+                + authorText + "的作品。" + descriptionSentence(book.description(), 180)
+                + "\n\n想继续了解，可以到书籍详情页看看。";
+    }
+
+    private boolean matchesTitle(String title, String message) {
+        return title != null && title.length() >= 2 && message.contains(title);
+    }
+
+    private String descriptionSentence(String description, int maxLength) {
+        String text = truncate(description, maxLength);
+        return text.isBlank() ? "站内暂时没有这本书的简介。" : "简介：" + text;
+    }
+
     private String authors(Book book) {
         return book.getAuthors().stream()
                 .map(Author::getName)

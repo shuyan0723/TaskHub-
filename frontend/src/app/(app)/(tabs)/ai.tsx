@@ -20,6 +20,7 @@ import { getErrorMessage } from '@/utils/error';
 
 interface ChatMessage extends AiChatMessage {
   id: string;
+  fallback?: boolean;
 }
 
 const FALLBACK_SUGGESTIONS = [
@@ -43,6 +44,7 @@ export default function AiScreen() {
   const [loadingSuggestions, setLoadingSuggestions] = useState(true);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
+  const [streamingId, setStreamingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const nextId = useCallback(() => {
@@ -80,24 +82,43 @@ export default function AiScreen() {
       role: item.role,
       content: item.content,
     }));
-    setMessages([...previousMessages, { id: nextId(), role: 'user', content: message }]);
+    const userMessage: ChatMessage = { id: nextId(), role: 'user', content: message };
+    const assistantId = nextId();
+    setMessages([
+      ...previousMessages,
+      userMessage,
+      { id: assistantId, role: 'assistant', content: '' },
+    ]);
     if (fromInput) {
       setInput('');
     }
     setError(null);
     setSending(true);
+    setStreamingId(assistantId);
     try {
-      const response = await aiApi.chat(message, history);
-      setMessages((current) => [
-        ...current,
-        { id: nextId(), role: 'assistant', content: response.reply },
-      ]);
+      const response = await aiApi.streamChat(message, history, (delta) => {
+        setMessages((current) =>
+          current.map((item) =>
+            item.id === assistantId
+              ? { ...item, content: item.content + delta }
+              : item,
+          ),
+        );
+      });
+      setMessages((current) =>
+        current.map((item) =>
+          item.id === assistantId
+            ? { ...item, content: response.reply, fallback: response.fallback }
+            : item,
+        ),
+      );
     } catch (err) {
       setMessages(previousMessages);
       setInput(message);
       setError(getErrorMessage(err, 'AI 暂时没有回应，请稍后再试'));
     } finally {
       setSending(false);
+      setStreamingId(null);
     }
   }
 
@@ -107,11 +128,26 @@ export default function AiScreen() {
     }
     setMessages([]);
     setInput('');
+    setStreamingId(null);
     setError(null);
   }
 
   function renderMessage(message: ChatMessage) {
     const isUser = message.role === 'user';
+    const isStreaming = sending && message.id === streamingId;
+    if (!isUser && isStreaming && message.content.length === 0) {
+      return (
+        <View key={message.id} style={styles.messageRow}>
+          <View style={styles.assistantBadge}>
+            <MaterialCommunityIcons name="robot-outline" size={16} color={COLORS.primary} />
+          </View>
+          <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
+            <ActivityIndicator size="small" color={COLORS.primary} />
+            <Text style={styles.typingText}>正在想…</Text>
+          </View>
+        </View>
+      );
+    }
     return (
       <View key={message.id} style={[styles.messageRow, isUser && styles.messageRowUser]}>
         {!isUser ? (
@@ -120,7 +156,13 @@ export default function AiScreen() {
           </View>
         ) : null}
         <View style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}>
-          <Text style={[styles.messageText, isUser && styles.userMessageText]}>{message.content}</Text>
+          <Text style={[styles.messageText, isUser && styles.userMessageText]}>
+            {message.content}
+            {isStreaming ? '▍' : ''}
+          </Text>
+          {!isUser && message.fallback ? (
+            <Text style={styles.fallbackNote}>AI 暂时不可用，以上为本地兜底回答</Text>
+          ) : null}
         </View>
       </View>
     );
@@ -209,17 +251,6 @@ export default function AiScreen() {
         ) : (
           <>
             {messages.map(renderMessage)}
-            {sending ? (
-              <View style={styles.messageRow}>
-                <View style={styles.assistantBadge}>
-                  <MaterialCommunityIcons name="robot-outline" size={16} color={COLORS.primary} />
-                </View>
-                <View style={[styles.bubble, styles.assistantBubble, styles.typingBubble]}>
-                  <ActivityIndicator size="small" color={COLORS.primary} />
-                  <Text style={styles.typingText}>正在想…</Text>
-                </View>
-              </View>
-            ) : null}
           </>
         )}
       </ScrollView>
@@ -425,6 +456,11 @@ const styles = StyleSheet.create({
   },
   userMessageText: {
     color: '#ffffff',
+  },
+  fallbackNote: {
+    marginTop: 8,
+    color: '#b45309',
+    fontSize: 11,
   },
   typingBubble: {
     flexDirection: 'row',
