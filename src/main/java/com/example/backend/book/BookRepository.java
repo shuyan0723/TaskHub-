@@ -17,15 +17,15 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
 
     @Query(
             value = "SELECT b FROM Book b "
-                    + "WHERE (:tag IS NULL OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
-                    + "AND (:language IS NULL OR LOWER(b.language) = :language) "
-                    + "AND (:keyword IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "WHERE (:tag = '' OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
+                    + "AND (:language = '' OR LOWER(b.language) = :language) "
+                    + "AND (:keyword = '' OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%')) "
                     + "OR EXISTS (SELECT 1 FROM b.authors a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :keyword, '%')))) "
                     + "ORDER BY CASE WHEN LOWER(b.language) LIKE 'zh%' THEN 0 ELSE 1 END, b.id DESC",
             countQuery = "SELECT count(b) FROM Book b "
-                    + "WHERE (:tag IS NULL OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
-                    + "AND (:language IS NULL OR LOWER(b.language) = :language) "
-                    + "AND (:keyword IS NULL OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%')) "
+                    + "WHERE (:tag = '' OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
+                    + "AND (:language = '' OR LOWER(b.language) = :language) "
+                    + "AND (:keyword = '' OR LOWER(b.title) LIKE LOWER(CONCAT('%', :keyword, '%')) "
                     + "OR EXISTS (SELECT 1 FROM b.authors a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :keyword, '%'))))"
     )
     Page<Book> findHomeFeed(@Param("tag") String tag,

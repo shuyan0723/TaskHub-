@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Chip, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { getErrorMessage } from '@/utils/error';
 
 export default function BookDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const bookId = Number(params.id);
 
@@ -125,8 +126,16 @@ export default function BookDetailScreen() {
                 开始阅读
               </Text>
               <Text variant="bodySmall" style={styles.hint}>
-                阅读器、章节目录和阅读进度将在下一阶段接入。这里会显示你上次读到的位置，并自动同步。
+                阅读时自动累计金币。当前从第一章开始阅读，阅读进度将在后续阶段保存。
               </Text>
+              <Button
+                mode="contained"
+                icon="book-open-page-variant-outline"
+                onPress={() => router.push(`/reader/${book.id}`)}
+                style={styles.readButton}
+              >
+                开始阅读
+              </Button>
             </Card.Content>
           </Card>
         </ScrollView>
@@ -203,5 +212,8 @@ const styles = StyleSheet.create({
   hint: {
     color: COLORS.textMuted,
     lineHeight: 21,
+  },
+  readButton: {
+    marginTop: 16,
   },
 });

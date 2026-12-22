@@ -132,22 +132,3 @@ export const BOOK_CATEGORIES: BookCategory[] = [
     tag: 'Short Stories',
   },
 ];
-
-const COLLECTION_KEYS = [
-  'zh',
-  'classics',
-  'novels',
-  'scifi',
-  'mystery',
-  'history',
-  'philosophy',
-  'poetry',
-];
-
-export const BOOK_COLLECTIONS = COLLECTION_KEYS
-  .map((key) => BOOK_CATEGORIES.find((category) => category.key === key))
-  .filter((category): category is BookCategory => Boolean(category));
-
-export function findCategory(key: string): BookCategory | undefined {
-  return BOOK_CATEGORIES.find((category) => category.key === key);
-}

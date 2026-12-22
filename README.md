@@ -14,7 +14,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0–2 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1441 本公版书（1000 英文 + 441 中文），首页优先展示中文书，书籍/章节接口已开放；手机端首页双列瀑布流（分类筛选）、书单 Tab、书籍详情、我的/头像已接入；AI 助手、书架仍为占位页，下一步进入阶段 3（书架、阅读器、阅读进度）。
+> **当前状态**：阶段 0–2 已完成，并接入了阅读器与阅读赚钱（金币）功能。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1441 本公版书（1000 英文 + 441 中文）；手机端首页双列瀑布流（分类筛选、搜索、真实封面）、赚钱 Tab、书籍详情、我的/头像已接入；书架、AI 助手仍为占位页，下一步补齐书架与阅读进度。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -288,7 +288,7 @@ EXPO_PUBLIC_API_BASE_URL=http://10.1.6.16:8082
 - 导入流程可重复执行、自动去重；`scripts\import-books.ps1` 用于本地导入
 - 完整正文不放在数据库大字段里，数据库存元数据、章节结构和文件路径
 - `chapter_chunks` 表已建好，搜索/AI 阶段再填充章节切块
-- 封面暂未批量下载，后续首页阶段会使用占位封面或补充封面数据
+- 已下载 1426 本书的真实封面到 `.local/storage/covers/`，15 本缺失使用占位封面
 
 验证：
 
@@ -306,8 +306,9 @@ select count(*) from books;
 |---|---|
 | 认证 | `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/users/me` |
 | 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar` |
-| 头像文件 | `GET /api/files/avatars/{filename}`（公开读取） |
+| 头像/封面文件 | `GET /api/files/avatars/{filename}`、`GET /api/files/covers/{filename}`（公开读取） |
 | 首页 | `GET /api/home`（可选 `tag`、`language`，支持分类筛选） |
+| 阅读赚钱 | `GET /api/rewards/summary`、`POST /api/rewards/reading`、`POST /api/rewards/checkin` |
 | 书籍 | `GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架 | `GET /api/shelf`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}` |
 | 阅读进度 | `GET /api/books/{bookId}/progress`、`PUT /api/books/{bookId}/progress`、`GET /api/reading/continue` |
@@ -405,8 +406,8 @@ backend/
 |---|---|
 | 0 | ✅ 清理旧 TaskHub 任务功能，新建 `bookhub`，5 Tab 骨架 |
 | 1 | ✅ 导入 1000 本公版书，书籍/章节接口 |
-| 2 | ✅ 首页双列瀑布流、书籍详情、我的/头像 |
-| 3 | 书架、阅读器、阅读进度同步 |
+| 2 | ✅ 首页双列瀑布流、书籍详情、我的/头像、赚钱 Tab |
+| 3 | 🔄 阅读器、阅读赚钱已接入；书架和阅读进度待补 |
 | 4 | 搜索、AI 根据内容找书 |
 | 5 | 推荐系统：事件、召回、排序、推荐理由 |
 | 6 | AI 剧情分析、防剧透、内容审核 |

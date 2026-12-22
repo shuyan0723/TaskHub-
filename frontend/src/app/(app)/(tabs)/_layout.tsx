@@ -27,11 +27,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="booklists"
+        name="rewards"
         options={{
-          title: '书单',
+          title: '赚钱',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="book-multiple-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
           ),
         }}
       />

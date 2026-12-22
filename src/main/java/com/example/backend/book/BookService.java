@@ -65,9 +65,9 @@ public class BookService {
     public PageResponse<BookResponse> homeFeed(
             int page, int size, String tag, String language, String keyword) {
         validatePage(page, size);
-        String normalizedTag = tag == null || tag.isBlank() ? null : tag.trim();
-        String normalizedLanguage = language == null || language.isBlank() ? null : language.trim().toLowerCase();
-        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
+        String normalizedTag = tag == null || tag.isBlank() ? "" : tag.trim();
+        String normalizedLanguage = language == null || language.isBlank() ? "" : language.trim().toLowerCase();
+        String normalizedKeyword = keyword == null || keyword.isBlank() ? "" : keyword.trim();
         Page<Book> result = bookRepository.findHomeFeed(
                 normalizedTag, normalizedLanguage, normalizedKeyword, PageRequest.of(page, size));
         return PageResponse.from(result.map(this::toResponse));
