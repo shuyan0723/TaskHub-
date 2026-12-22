@@ -93,6 +93,15 @@ class ShelfApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.chapterId").value(chapter.getId()))
                 .andExpect(jsonPath("$.data.pageIndex").value(3));
 
+        mockMvc.perform(get("/api/reading-history")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].book.id").value(book.getId()))
+                .andExpect(jsonPath("$.data[0].chapterId").value(chapter.getId()))
+                .andExpect(jsonPath("$.data[0].chapterTitle").value("Chapter 1"))
+                .andExpect(jsonPath("$.data[0].pageIndex").value(3));
+
         mockMvc.perform(get("/api/shelf/{bookId}", book.getId())
                         .header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isOk())

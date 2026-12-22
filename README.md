@@ -119,6 +119,7 @@ pnpm start
 | 赚钱中心 | `/earn` | 最近 7 天签到日历、立即签到、阅读任务领取、赚钱方式和金币规则 |
 | 书架 | `/bookshelf` | 全部/在读/想读/已读筛选；阅读进度；继续阅读；移出；底部双列瀑布流相似书推荐和「换一批」 |
 | 我的 | `/profile` | 头像、昵称、账号、简介；今日阅读/书架数/金币统计；3×3 常用功能九宫格；退出登录 |
+| 历史记录 | `/history` | 最近阅读的书；显示章节、页码和最后阅读时间；点击继续阅读 |
 | 帮助中心 | `/help` | 常用功能使用说明和常见问题 |
 | 关于 BookHub | `/about` | 应用介绍、书籍数据和技术栈 |
 | 编辑资料 | `/profile-edit` | 上传头像（相册选取、1:1 裁剪）；修改昵称和简介；保存后返回 |
@@ -516,7 +517,7 @@ AI 接口：
 | 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar` |
 | 文件 | `GET /api/files/avatars/{filename}`、`GET /api/files/covers/{filename}` |
 | 首页/书籍 | `GET /api/home`、`GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
-| 书架/进度 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}`、`GET/PUT /api/books/{bookId}/progress` |
+| 书架/进度 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}`、`GET/PUT /api/books/{bookId}/progress`、`GET /api/reading-history` |
 | 阅读奖励 | `GET /api/rewards/summary`、`POST /api/rewards/reading`、`POST /api/rewards/checkin`、`POST /api/rewards/tasks/{code}/claim` |
 | 重点推荐 | `GET /api/recommendations/books`，基于书架标签/作者/语言推荐相似书 |
 | AI 助手 | `POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/suggestions`、`GET /api/ai/conversations`、`GET /api/ai/conversations/{id}` |

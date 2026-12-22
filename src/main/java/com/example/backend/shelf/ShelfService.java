@@ -13,6 +13,7 @@ import com.example.backend.book.ChapterRepository;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.shelf.dto.ReadingProgressResponse;
+import com.example.backend.shelf.dto.ReadingHistoryResponse;
 import com.example.backend.shelf.dto.ShelfItemResponse;
 
 @Service
@@ -80,6 +81,30 @@ public class ShelfService {
         return progressRepository.findByUserIdAndBookId(userId, bookId)
                 .map(this::toProgressResponse)
                 .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ReadingHistoryResponse> listHistory(Long userId) {
+        return progressRepository.findByUserIdOrderByUpdatedAtDesc(userId).stream()
+                .map(progress -> {
+                    Book book = bookRepository.findById(progress.getBookId()).orElse(null);
+                    if (book == null) {
+                        return null;
+                    }
+                    String chapterTitle = chapterRepository.findById(progress.getChapterId())
+                            .map(Chapter::getTitle)
+                            .orElse(null);
+                    return new ReadingHistoryResponse(
+                            bookService.toResponse(book),
+                            progress.getChapterId(),
+                            progress.getChapterIndex(),
+                            progress.getPageIndex(),
+                            chapterTitle,
+                            progress.getUpdatedAt()
+                    );
+                })
+                .filter(java.util.Objects::nonNull)
+                .toList();
     }
 
     @Transactional

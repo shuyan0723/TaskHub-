@@ -19,6 +19,15 @@ export interface ReadingProgress {
   updatedAt: string;
 }
 
+export interface ReadingHistoryItem {
+  book: Book;
+  chapterId: number;
+  chapterIndex: number;
+  pageIndex: number;
+  chapterTitle: string | null;
+  updatedAt: string;
+}
+
 export const SHELF_STATUS_LABELS: Record<ShelfStatus, string> = {
   READING: '在读',
   WANT_TO_READ: '想读',

@@ -18,6 +18,7 @@ import com.example.backend.common.ErrorCode;
 import com.example.backend.config.OpenApiConfig;
 import com.example.backend.security.LoginUser;
 import com.example.backend.shelf.dto.ReadingProgressResponse;
+import com.example.backend.shelf.dto.ReadingHistoryResponse;
 import com.example.backend.shelf.dto.ShelfItemResponse;
 import com.example.backend.shelf.dto.UpdateProgressRequest;
 import com.example.backend.shelf.dto.UpdateShelfRequest;
@@ -90,6 +91,13 @@ public class ShelfController {
             @Valid @RequestBody UpdateProgressRequest request) {
         return ApiResponse.ok(shelfService.saveProgress(
                 requireUser(loginUser), bookId, request.getChapterId(), request.getPageIndex()));
+    }
+
+    @Operation(summary = "阅读历史")
+    @GetMapping("/reading-history")
+    public ApiResponse<List<ReadingHistoryResponse>> history(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+        return ApiResponse.ok(shelfService.listHistory(requireUser(loginUser)));
     }
 
     private Long requireUser(LoginUser loginUser) {

@@ -1,5 +1,5 @@
 import { del, get, put } from './http';
-import type { ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
+import type { ReadingHistoryItem, ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
 
 export const shelfApi = {
   list: (status?: ShelfStatus) =>
@@ -11,4 +11,5 @@ export const shelfApi = {
   getProgress: (bookId: number) => get<ReadingProgress | null>(`/api/books/${bookId}/progress`),
   saveProgress: (bookId: number, chapterId: number, pageIndex = 0) =>
     put<ReadingProgress>(`/api/books/${bookId}/progress`, { chapterId, pageIndex }),
+  history: () => get<ReadingHistoryItem[]>('/api/reading-history'),
 };
