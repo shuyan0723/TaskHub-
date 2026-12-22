@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Chip, Text } from 'react-native-paper';
@@ -11,6 +11,7 @@ import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
 import type { ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
 import { SHELF_STATUS_LABELS } from '@/types/shelf';
+import { translateBookTag } from '@/utils/bookTags';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
@@ -26,6 +27,19 @@ export default function BookDetailScreen() {
   const [shelfItem, setShelfItem] = useState<ShelfItem | null>(null);
   const [progress, setProgress] = useState<ReadingProgress | null>(null);
   const [changingShelf, setChangingShelf] = useState(false);
+
+  const displayTags = useMemo(() => {
+    if (!book) {
+      return [];
+    }
+    return Array.from(
+      new Set(
+        book.tags
+          .map((tag) => translateBookTag(tag))
+          .filter((tag): tag is string => tag !== null),
+      ),
+    ).slice(0, 3);
+  }, [book]);
 
   const load = useCallback(async () => {
     if (!Number.isInteger(bookId) || bookId <= 0) {
@@ -167,12 +181,14 @@ export default function BookDetailScreen() {
             </Chip>
           </View>
 
-          {book.tags.length > 0 ? (
+          {displayTags.length > 0 ? (
             <View style={styles.tags}>
-              {book.tags.slice(0, 8).map((tag) => (
-                <Chip key={tag} compact style={styles.tagChip}>
-                  {tag}
-                </Chip>
+              {displayTags.map((tag) => (
+                <View key={tag} style={styles.tagPill}>
+                  <Text variant="labelSmall" style={styles.tagLabel} numberOfLines={1}>
+                    {tag}
+                  </Text>
+                </View>
               ))}
             </View>
           ) : null}
@@ -307,8 +323,14 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 12,
   },
-  tagChip: {
+  tagPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
     backgroundColor: '#eef2ff',
+  },
+  tagLabel: {
+    color: '#4338ca',
   },
   card: {
     marginTop: 18,

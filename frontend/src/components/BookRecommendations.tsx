@@ -8,6 +8,7 @@ import { coverHeightFor } from '@/components/BookCard';
 import { useRecommendations } from '@/hooks/useRecommendations';
 import { COLORS } from '@/theme';
 import type { RecommendationItem } from '@/types/recommendation';
+import { translateBookTag, translateRecommendationReason } from '@/utils/bookTags';
 
 export function BookRecommendations() {
   const router = useRouter();
@@ -141,9 +142,10 @@ function RecommendationCard({
   onPress: () => void;
 }) {
   const isChinese = item.book.language?.toLowerCase().startsWith('zh') ?? false;
+  const primaryTag = translateBookTag(item.book.tags[0] ?? '') ?? '公版书';
   const tagLabel = isChinese
-    ? `中文 · ${item.book.tags[0] ?? '公版书'}`
-    : (item.book.tags[0] ?? '公版书');
+    ? `中文 · ${primaryTag}`
+    : primaryTag;
 
   return (
     <Pressable
@@ -169,7 +171,7 @@ function RecommendationCard({
       </View>
       <View style={styles.reasonPill}>
         <Text variant="labelSmall" style={styles.reasonText} numberOfLines={1}>
-          {item.reason}
+          {translateRecommendationReason(item.reason)}
         </Text>
       </View>
     </Pressable>

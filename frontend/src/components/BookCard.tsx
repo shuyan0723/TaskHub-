@@ -5,6 +5,7 @@ import { Text } from 'react-native-paper';
 import { BookCover } from '@/components/BookCover';
 import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
+import { translateBookTag } from '@/utils/bookTags';
 
 interface BookCardProps {
   book: Book;
@@ -17,9 +18,10 @@ export function coverHeightFor(book: Book): number {
 
 export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {
   const isChinese = book.language?.toLowerCase().startsWith('zh') ?? false;
+  const primaryTag = translateBookTag(book.tags[0] ?? '') ?? '公版书';
   const tagLabel = isChinese
-    ? `中文 · ${book.tags[0] ?? '公版书'}`
-    : (book.tags[0] ?? '公版书');
+    ? `中文 · ${primaryTag}`
+    : primaryTag;
   return (
     <Pressable
       onPress={() => onPress(book)}
