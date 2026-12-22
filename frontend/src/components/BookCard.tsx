@@ -1,0 +1,81 @@
+import React, { memo } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from 'react-native-paper';
+
+import { BookCover } from '@/components/BookCover';
+import { COLORS } from '@/theme';
+import type { Book } from '@/types/book';
+
+interface BookCardProps {
+  book: Book;
+  onPress: (book: Book) => void;
+}
+
+export function coverHeightFor(book: Book): number {
+  return 148 + (Math.abs(book.id) % 3) * 28;
+}
+
+export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {
+  return (
+    <Pressable
+      onPress={() => onPress(book)}
+      accessibilityRole="button"
+      accessibilityLabel={`查看《${book.title}》`}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+    >
+      <BookCover book={book} height={coverHeightFor(book)} />
+      <Text variant="titleSmall" style={styles.title} numberOfLines={2}>
+        {book.title}
+      </Text>
+      <Text variant="bodySmall" style={styles.author} numberOfLines={1}>
+        {book.authors.join(' · ') || '未知作者'}
+      </Text>
+      <View style={styles.metaRow}>
+        <Text variant="labelSmall" style={styles.tag} numberOfLines={1}>
+          {book.tags[0] ?? '公版书'}
+        </Text>
+        <Text variant="labelSmall" style={styles.meta}>
+          {book.chapterCount} 章
+        </Text>
+      </View>
+    </Pressable>
+  );
+});
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
+    padding: 8,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  title: {
+    marginTop: 10,
+    fontWeight: '700',
+    color: COLORS.text,
+    lineHeight: 20,
+  },
+  author: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+  },
+  metaRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 6,
+  },
+  tag: {
+    flex: 1,
+    color: COLORS.primary,
+  },
+  meta: {
+    color: COLORS.textMuted,
+  },
+});

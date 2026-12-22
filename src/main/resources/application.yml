@@ -9,6 +9,11 @@ spring:
     username: ${DB_USERNAME:taskhub}
     password: ${DB_PASSWORD:taskhub}
 
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
   # JPA / Hibernate：validate 表示只校验实体和表结构是否一致，不自动建表；建表交给 Flyway
   jpa:
     hibernate:

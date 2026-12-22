@@ -29,3 +29,8 @@ export interface RegisterInput {
   password: string;
   nickname?: string;
 }
+
+export interface UpdateProfileInput {
+  nickname?: string | null;
+  bio?: string | null;
+}

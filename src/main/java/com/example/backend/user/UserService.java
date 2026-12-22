@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.user.dto.UserResponse;
+import com.example.backend.user.dto.UpdateProfileRequest;
 
 /**
  * 用户查询相关业务。
@@ -28,5 +29,21 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserResponse getMe(Long userId) {
         return UserResponse.from(getById(userId));
+    }
+
+    @Transactional
+    public UserResponse updateProfile(Long userId, UpdateProfileRequest request) {
+        User user = getById(userId);
+        user.setNickname(normalize(request.getNickname()));
+        user.setBio(normalize(request.getBio()));
+        userRepository.saveAndFlush(user);
+        return UserResponse.from(user);
+    }
+
+    private String normalize(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 }

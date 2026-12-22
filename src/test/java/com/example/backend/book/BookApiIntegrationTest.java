@@ -117,5 +117,11 @@ class BookApiIntegrationTest extends ApiIntegrationTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(40400));
+
+        mockMvc.perform(get("/api/home")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.continueReading").isArray())
+                .andExpect(jsonPath("$.data.recommendations.totalElements").isNumber());
     }
 }

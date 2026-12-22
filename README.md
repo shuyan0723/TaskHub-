@@ -14,7 +14,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0–1 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1000 本公版书并开放书籍/章节接口；手机端现在是 5 个底部 Tab 的占位页面，后续从阶段 2（首页瀑布流、书籍详情、头像）开始。
+> **当前状态**：阶段 0–2 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1000 本公版书并开放书籍/章节接口；手机端首页双列瀑布流、书籍详情、我的/头像已接入；发现、AI 助手、书架仍为占位页，下一步进入阶段 3（书架、阅读器、阅读进度）。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -304,6 +304,7 @@ select count(*) from books;
 |---|---|
 | 认证 | `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/users/me` |
 | 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar` |
+| 头像文件 | `GET /api/files/avatars/{filename}`（公开读取） |
 | 首页 | `GET /api/home` |
 | 书籍 | `GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架 | `GET /api/shelf`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}` |
@@ -402,7 +403,7 @@ backend/
 |---|---|
 | 0 | ✅ 清理旧 TaskHub 任务功能，新建 `bookhub`，5 Tab 骨架 |
 | 1 | ✅ 导入 1000 本公版书，书籍/章节接口 |
-| 2 | 首页双列瀑布流、书籍详情、我的/头像 |
+| 2 | ✅ 首页双列瀑布流、书籍详情、我的/头像 |
 | 3 | 书架、阅读器、阅读进度同步 |
 | 4 | 搜索、AI 根据内容找书 |
 | 5 | 推荐系统：事件、召回、排序、推荐理由 |

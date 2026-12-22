@@ -18,6 +18,16 @@ export class ApiError extends Error {
 const configuredBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL;
 export const API_BASE_URL = (configuredBaseUrl ?? 'http://localhost:8082').replace(/\/+$/, '');
 
+export function resolveAssetUrl(path: string | null | undefined): string | undefined {
+  if (!path) {
+    return undefined;
+  }
+  if (/^https?:\/\//i.test(path)) {
+    return path;
+  }
+  return `${API_BASE_URL}${path.startsWith('/') ? '' : '/'}${path}`;
+}
+
 if (!configuredBaseUrl) {
   console.warn(
     '未配置 EXPO_PUBLIC_API_BASE_URL，使用 http://localhost:8082。真机调试请在 frontend/.env 中配置电脑的局域网 IP。',

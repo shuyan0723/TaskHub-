@@ -1,3 +1,5 @@
+import type { PageResponse } from './api';
+
 export interface Book {
   id: number;
   title: string;
@@ -37,4 +39,9 @@ export interface ChapterContent {
   chapterIndex: number;
   title: string;
   content: string;
+}
+
+export interface HomeData {
+  continueReading: Book[];
+  recommendations: PageResponse<Book>;
 }

@@ -35,7 +35,13 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "BookHub 需要访问相册来更换头像。"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": false,
