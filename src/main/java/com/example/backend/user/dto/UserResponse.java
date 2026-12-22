@@ -12,19 +12,17 @@ public class UserResponse {
 
     private final Long id;
     private final String username;
-    private final String email;
     private final String nickname;
     private final String avatarUrl;
     private final String bio;
     private final UserRole role;
     private final Instant createdAt;
 
-    private UserResponse(Long id, String username, String email,
+    private UserResponse(Long id, String username,
                          String nickname, String avatarUrl, String bio,
                          UserRole role, Instant createdAt) {
         this.id = id;
         this.username = username;
-        this.email = email;
         this.nickname = nickname;
         this.avatarUrl = avatarUrl;
         this.bio = bio;
@@ -36,7 +34,6 @@ public class UserResponse {
         return new UserResponse(
                 user.getId(),
                 user.getUsername(),
-                user.getEmail(),
                 user.getNickname(),
                 user.getAvatarUrl(),
                 user.getBio(),
@@ -51,10 +48,6 @@ public class UserResponse {
 
     public String getUsername() {
         return username;
-    }
-
-    public String getEmail() {
-        return email;
     }
 
     public String getNickname() {

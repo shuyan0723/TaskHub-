@@ -28,7 +28,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         String username = uniqueUsername();
         String registerBody = objectMapper.writeValueAsString(Map.of(
                 "username", username,
-                "email", username + "@example.com",
                 "password", DEFAULT_PASSWORD,
                 "nickname", "Integration User"));
 
@@ -39,6 +38,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.username").value(username))
                 .andExpect(jsonPath("$.data.role").value("USER"))
+                .andExpect(jsonPath("$.data.email").doesNotExist())
                 .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
 
         String token = loginAndGetToken(username, DEFAULT_PASSWORD);
@@ -47,15 +47,13 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
         mockMvc.perform(get("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.username").value(username))
-                .andExpect(jsonPath("$.data.email").value(username + "@example.com"));
+                .andExpect(jsonPath("$.data.username").value(username));
     }
 
     @Test
     void registerWithInvalidFieldsReturnsValidationError() throws Exception {
         String body = objectMapper.writeValueAsString(Map.of(
                 "username", "a",
-                "email", "not-an-email",
                 "password", "123"));
 
         mockMvc.perform(post("/api/auth/register")
@@ -64,7 +62,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40001))
                 .andExpect(jsonPath("$.message", containsString("账号")))
-                .andExpect(jsonPath("$.message", containsString("邮箱")))
                 .andExpect(jsonPath("$.message", containsString("密码")));
     }
 
@@ -75,7 +72,6 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
 
         String body = objectMapper.writeValueAsString(Map.of(
                 "username", username,
-                "email", username + "2@example.com",
                 "password", DEFAULT_PASSWORD));
 
         mockMvc.perform(post("/api/auth/register")
@@ -104,7 +100,7 @@ class AuthApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Test
-    void registerWithChineseDisplayNameAndAccountWithoutEmail() throws Exception {
+    void registerWithChineseDisplayNameAndAccount() throws Exception {
         String account = "账号" + uniqueUsername();
         String displayName = "书友" + account.substring(account.length() - 4);
         String body = objectMapper.writeValueAsString(Map.of(

@@ -29,9 +29,6 @@ public class User {
     @Column(nullable = false, unique = true, length = 50)
     private String username;
 
-    @Column(nullable = true, unique = true, length = 255)
-    private String email;
-
     @Column(name = "password_hash", nullable = false, length = 100)
     private String passwordHash;
 
@@ -84,14 +81,6 @@ public class User {
 
     public void setUsername(String username) {
         this.username = username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
     }
 
     public String getPasswordHash() {

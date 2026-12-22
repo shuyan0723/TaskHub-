@@ -351,7 +351,7 @@ GET http://127.0.0.1:8082/api/books/{id}/chapters
 - FlashList/Masonry 双列瀑布流
 - `BookCard`、`BookCover`、`ContinueReadingCard`（后续有进度后启用）
 - 书籍详情页
-- 我的页面：昵称、邮箱、头像、退出登录
+- 我的页面：昵称、账号、头像、退出登录
 - 首页下拉刷新、无限加载、空态、加载失败重试
 
 ### 数据库

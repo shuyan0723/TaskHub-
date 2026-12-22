@@ -3,7 +3,6 @@ export type UserRole = 'USER' | 'ADMIN';
 export interface User {
   id: number;
   username: string;
-  email: string | null;
   nickname: string | null;
   avatarUrl: string | null;
   bio: string | null;

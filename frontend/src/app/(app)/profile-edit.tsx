@@ -168,14 +168,6 @@ export default function ProfileEditScreen() {
               style={[styles.input, styles.bioInput]}
               disabled={saving}
             />
-            <View style={styles.emailRow}>
-              <Text variant="bodySmall" style={styles.emailLabel}>
-                邮箱
-              </Text>
-              <Text variant="bodySmall" style={styles.emailValue}>
-                {user?.email || '未绑定邮箱'}
-              </Text>
-            </View>
             {savingError ? <Text style={styles.error}>{savingError}</Text> : null}
             <Button
               mode="contained"
@@ -243,20 +235,6 @@ const styles = StyleSheet.create({
   },
   bioInput: {
     minHeight: 110,
-  },
-  emailRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 16,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  emailLabel: {
-    color: COLORS.textMuted,
-  },
-  emailValue: {
-    color: COLORS.text,
   },
   error: {
     marginTop: 10,

@@ -1,6 +1,5 @@
 package com.example.backend.user.dto;
 
-import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -15,10 +14,6 @@ public class RegisterRequest {
     @Pattern(regexp = "^[\\p{L}\\p{N}_]+$", message = "账号只能包含文字、数字和下划线")
     private String username;
 
-    @Email(message = "邮箱格式不正确")
-    @Size(max = 255, message = "邮箱长度不能超过 255")
-    private String email;
-
     @NotBlank(message = "密码不能为空")
     @Size(min = 8, max = 72, message = "密码长度需在 8-72 之间")
     private String password;
@@ -32,14 +27,6 @@ public class RegisterRequest {
 
     public void setUsername(String username) {
         this.username = username;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
     }
 
     public String getPassword() {

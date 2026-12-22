@@ -42,17 +42,8 @@ public class AuthService {
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new BusinessException(ErrorCode.CONFLICT, "账号已存在");
         }
-        String email = request.getEmail() == null ? null : request.getEmail().trim();
-        if (email != null && email.isEmpty()) {
-            email = null;
-        }
-        if (email != null && userRepository.existsByEmail(email)) {
-            throw new BusinessException(ErrorCode.CONFLICT, "邮箱已被注册");
-        }
-
         User user = new User();
         user.setUsername(request.getUsername());
-        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         String nickname = request.getNickname() == null ? "" : request.getNickname().trim();
         user.setNickname(nickname.isEmpty() ? request.getUsername() : nickname);
@@ -63,7 +54,7 @@ public class AuthService {
             return UserResponse.from(saved);
         } catch (DataIntegrityViolationException ex) {
             // 并发注册时，上面的存在性检查可能同时通过，数据库唯一约束是最后一道保险
-            throw new BusinessException(ErrorCode.CONFLICT, "账号或邮箱已存在");
+            throw new BusinessException(ErrorCode.CONFLICT, "账号已存在");
         }
     }
 

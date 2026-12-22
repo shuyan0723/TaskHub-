@@ -51,7 +51,6 @@ class AuthServiceTest {
     void registerShouldEncodePasswordAndSaveUser() {
         RegisterRequest request = registerRequest();
         when(userRepository.existsByUsername("alice")).thenReturn(false);
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
         when(userRepository.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
             User user = invocation.getArgument(0);
@@ -63,7 +62,6 @@ class AuthServiceTest {
 
         assertThat(response.getId()).isEqualTo(1L);
         assertThat(response.getUsername()).isEqualTo("alice");
-        assertThat(response.getEmail()).isEqualTo("alice@example.com");
         assertThat(response.getRole()).isEqualTo(UserRole.USER);
 
         ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
@@ -86,23 +84,8 @@ class AuthServiceTest {
     }
 
     @Test
-    void registerShouldRejectDuplicateEmail() {
-        when(userRepository.existsByUsername("alice")).thenReturn(false);
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(true);
-
-        assertThatThrownBy(() -> authService.register(registerRequest()))
-                .isInstanceOfSatisfying(BusinessException.class, ex -> {
-                    assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
-                    assertThat(ex.getMessage()).isEqualTo("邮箱已被注册");
-                });
-
-        verify(userRepository, never()).saveAndFlush(any(User.class));
-    }
-
-    @Test
     void registerShouldMapDatabaseConstraintErrorToConflict() {
         when(userRepository.existsByUsername("alice")).thenReturn(false);
-        when(userRepository.existsByEmail("alice@example.com")).thenReturn(false);
         when(passwordEncoder.encode("password123")).thenReturn("encoded-password");
         when(userRepository.saveAndFlush(any(User.class)))
                 .thenThrow(new DataIntegrityViolationException("duplicate key"));
@@ -110,7 +93,7 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.register(registerRequest()))
                 .isInstanceOfSatisfying(BusinessException.class, ex -> {
                     assertThat(ex.getErrorCode()).isEqualTo(ErrorCode.CONFLICT);
-                    assertThat(ex.getMessage()).isEqualTo("账号或邮箱已存在");
+                    assertThat(ex.getMessage()).isEqualTo("账号已存在");
                 });
     }
 
@@ -160,7 +143,6 @@ class AuthServiceTest {
     private RegisterRequest registerRequest() {
         RegisterRequest request = new RegisterRequest();
         request.setUsername("alice");
-        request.setEmail("alice@example.com");
         request.setPassword("password123");
         request.setNickname("Alice");
         return request;
@@ -177,7 +159,6 @@ class AuthServiceTest {
         User user = new User();
         user.setId(id);
         user.setUsername(username);
-        user.setEmail(username + "@example.com");
         user.setPasswordHash("encoded-password");
         user.setRole(UserRole.USER);
         return user;

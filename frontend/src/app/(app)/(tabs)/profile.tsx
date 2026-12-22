@@ -172,8 +172,8 @@ export default function ProfileScreen() {
             <Text variant="titleLarge" style={styles.name}>
               {displayName}
             </Text>
-            <Text variant="bodySmall" style={styles.email}>
-              {user?.email ? user.email : `账号：${user?.username ?? ''}`}
+            <Text variant="bodySmall" style={styles.account}>
+              账号：{user?.username ?? ''}
             </Text>
             {user?.bio ? (
               <Text variant="bodySmall" style={styles.bio}>
@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.text,
   },
-  email: {
+  account: {
     marginTop: 4,
     color: COLORS.textMuted,
   },

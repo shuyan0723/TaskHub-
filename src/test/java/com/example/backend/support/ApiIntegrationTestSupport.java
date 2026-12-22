@@ -31,7 +31,6 @@ public abstract class ApiIntegrationTestSupport {
     protected void register(String username) throws Exception {
         String body = objectMapper.writeValueAsString(Map.of(
                 "username", username,
-                "email", username + "@example.com",
                 "password", DEFAULT_PASSWORD));
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
