@@ -143,6 +143,16 @@ public class AiContextService {
                 .items();
         String question = message == null ? "" : message;
 
+        if (isGreeting(question)) {
+            if (!shelfItems.isEmpty()) {
+                Book first = shelfItems.get(0).getBook();
+                return "你好，想读点什么？你书架上的《" + first.getTitle() + "》可以接着读，"
+                        + "如果想换一本，也可以去书架页的「为你推荐」里看看。";
+            }
+            return "你好，想读点什么？可以告诉我你最近想看的类型，"
+                    + "也可以先去首页的「中文经典」或「为你推荐」里挑一本。";
+        }
+
         for (ShelfItem item : shelfItems) {
             if (matchesTitle(item.getBook().getTitle(), question)) {
                 return fallbackForShelfBook(item.getBook());
@@ -154,7 +164,7 @@ public class AiContextService {
             }
         }
         if (!shelfItems.isEmpty()) {
-            StringBuilder reply = new StringBuilder("AI 服务暂时不可用。我先根据你的书架给你一个建议：\n\n");
+            StringBuilder reply = new StringBuilder("可以按你现在的书架接着读：\n\n");
             for (ShelfItem item : shelfItems.subList(0, Math.min(2, shelfItems.size()))) {
                 Book book = item.getBook();
                 reply.append("《").append(book.getTitle()).append("》")
@@ -165,20 +175,26 @@ public class AiContextService {
             reply.append("\n你也可以去书架页的「为你推荐」里换一本。");
             return reply.toString();
         }
-        return "AI 服务暂时不可用。你可以先去首页看看「中文经典」或「为你推荐」，稍后再来问我。";
+        return "可以先从首页的「中文经典」或「为你推荐」里挑一本。"
+                + "如果想读短篇，可以直接去「短篇」分类看看。";
     }
 
     private String fallbackForShelfBook(Book book) {
-        return "AI 服务暂时不可用。我先根据站内资料回答你：\n\n《" + book.getTitle() + "》是"
+        return "《" + book.getTitle() + "》是"
                 + authors(book) + "的作品。" + descriptionSentence(book.getDescription(), 180)
                 + "\n\n想继续了解，可以到书籍详情页看看。";
     }
 
     private String fallbackForCandidate(BookResponse book) {
         String authorText = book.authors().isEmpty() ? "佚名" : String.join(" / ", book.authors());
-        return "AI 服务暂时不可用。我先根据书库资料回答你：\n\n《" + book.title() + "》是"
+        return "《" + book.title() + "》是"
                 + authorText + "的作品。" + descriptionSentence(book.description(), 180)
                 + "\n\n想继续了解，可以到书籍详情页看看。";
+    }
+
+    private boolean isGreeting(String message) {
+        return message.trim().toLowerCase().replaceAll("[\\s！!。.~～]+$", "")
+                .matches("^(你好|您好|hi|hello|嗨|哈喽|在吗)");
     }
 
     private boolean matchesTitle(String title, String message) {

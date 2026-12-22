@@ -2,18 +2,25 @@ package com.example.backend.ai;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.Map;
 import java.util.UUID;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +30,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MvcResult;
 
 import com.example.backend.book.Book;
 import com.example.backend.book.BookRepository;
@@ -132,7 +140,51 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                         .content("{\"message\":\"帮我推荐一本书\",\"history\":[]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.fallback").value(true))
-                .andExpect(jsonPath("$.data.reply", containsString("AI 服务暂时不可用")));
+                .andExpect(jsonPath("$.data.reply", containsString("首页")));
+    }
+
+    @Test
+    void fallbackGreetingDoesNotMentionAiFailure() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"你好\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("你好")))
+                .andExpect(jsonPath("$.data.reply", not(containsString("不可用"))));
+    }
+
+    @Test
+    void streamChatEmitsDeltaAndDone() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        when(aiClient.streamChat(anyList(), any())).thenAnswer(invocation -> {
+            @SuppressWarnings("unchecked")
+            java.util.function.Consumer<String> onDelta = invocation.getArgument(1);
+            onDelta.accept("第一段");
+            onDelta.accept("第二段");
+            return "第一段第二段";
+        });
+
+        MvcResult result = mockMvc.perform(post("/api/ai/chat/stream")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.TEXT_EVENT_STREAM)
+                        .content("{\"message\":\"帮我推荐一本书\",\"history\":[]}"))
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        MvcResult streamResult = mockMvc.perform(asyncDispatch(result))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("event:delta")))
+                .andExpect(content().string(containsString("event:done")))
+                .andExpect(content().string(containsString("\"fallback\":false")))
+                .andReturn();
+        String body = new String(streamResult.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(body, containsString("第一段"));
     }
 
 }

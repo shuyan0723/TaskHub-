@@ -1,7 +1,6 @@
 package com.example.backend.ai;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -52,7 +51,7 @@ public class AiController {
     }
 
     @Operation(summary = "流式对话，SSE 返回 delta 和 done 事件")
-    @PostMapping(value = "/chat/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    @PostMapping(value = "/chat/stream", produces = "text/event-stream;charset=UTF-8")
     public SseEmitter chatStream(
             @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
             @Valid @RequestBody AiChatRequest request) {

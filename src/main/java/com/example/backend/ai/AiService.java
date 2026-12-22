@@ -23,9 +23,9 @@ public class AiService {
 
     private static final int MAX_HISTORY_CONTENT = 2000;
     private static final long STREAM_TIMEOUT_MILLIS = 120_000L;
-    private static final String GENERIC_FALLBACK = "AI 服务暂时不可用，请稍后再试。";
+    private static final String GENERIC_FALLBACK = "可以从首页的「中文经典」或「为你推荐」里挑一本，想读短篇也可以去「短篇」分类看看。";
     private static final String PARTIAL_INTERRUPT_NOTICE =
-            "\n\n（AI 服务连接中断，以上是部分回答。你可以稍后重试。）";
+            "\n\n（回答先到这里，想继续的话可以再问我。）";
 
     private final AiClient aiClient;
     private final AiContextService contextService;

@@ -115,7 +115,7 @@ export default function AiScreen() {
     } catch (err) {
       setMessages(previousMessages);
       setInput(message);
-      setError(getErrorMessage(err, 'AI 暂时没有回应，请稍后再试'));
+      setError(getErrorMessage(err, '请再试一次'));
     } finally {
       setSending(false);
       setStreamingId(null);
@@ -160,9 +160,6 @@ export default function AiScreen() {
             {message.content}
             {isStreaming ? '▍' : ''}
           </Text>
-          {!isUser && message.fallback ? (
-            <Text style={styles.fallbackNote}>AI 暂时不可用，以上为本地兜底回答</Text>
-          ) : null}
         </View>
       </View>
     );
@@ -456,11 +453,6 @@ const styles = StyleSheet.create({
   },
   userMessageText: {
     color: '#ffffff',
-  },
-  fallbackNote: {
-    marginTop: 8,
-    color: '#b45309',
-    fontSize: 11,
   },
   typingBubble: {
     flexDirection: 'row',
