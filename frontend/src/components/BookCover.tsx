@@ -39,6 +39,30 @@ interface CoverArtworkProps {
   compact: boolean;
 }
 
+function coverMonogram(title: string, compact: boolean): string {
+  const normalized = title.trim();
+  if (!normalized) {
+    return '书';
+  }
+  const chinese = normalized.replace(/[^\u4e00-\u9fff]/g, '');
+  if (/^[\s"'《【(]*[\u4e00-\u9fff]/.test(normalized)) {
+    return Array.from(chinese).slice(0, compact ? 1 : 2).join('') || '书';
+  }
+  const stopWords = new Set(['the', 'a', 'an', 'of', 'and', 'to', 'in', 'on', 'for', 'with']);
+  const words = normalized
+    .replace(/[^A-Za-z0-9\s]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word && !stopWords.has(word.toLowerCase()));
+  if (words.length === 0) {
+    return normalized.slice(0, 1).toUpperCase();
+  }
+  return words
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join('')
+    .toUpperCase();
+}
+
 function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
   const s = height / 180;
   const artOpacity = compact ? 0.6 : 1;
@@ -479,6 +503,251 @@ function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
           />
         </View>
       );
+    case 'eclipse':
+      return (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.82,
+              height: height * 0.82,
+              borderRadius: height * 0.41,
+              backgroundColor: theme.accent,
+              opacity: 0.12 * artOpacity,
+              right: -height * 0.16,
+              top: -height * 0.14,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.64,
+              height: height * 0.64,
+              borderRadius: height * 0.32,
+              borderWidth: 1,
+              borderColor: theme.accent,
+              opacity: 0.32 * artOpacity,
+              right: height * 0.02,
+              top: -height * 0.02,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.5,
+              height: height * 0.5,
+              borderRadius: height * 0.25,
+              backgroundColor: '#050507',
+              opacity: 0.58 * artOpacity,
+              right: height * 0.14,
+              top: height * 0.04,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.2,
+              height: height * 0.16,
+              borderRadius: height * 0.08,
+              backgroundColor: theme.accent,
+              opacity: 0.12 * artOpacity,
+              left: -height * 0.28,
+              bottom: height * 0.12,
+            }}
+          />
+        </View>
+      );
+    case 'horizon':
+      return (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.75,
+              height: height * 1.75,
+              borderRadius: height * 0.875,
+              borderWidth: 1,
+              borderColor: theme.accent,
+              opacity: 0.32 * artOpacity,
+              right: -height * 0.78,
+              bottom: -height * 1.1,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.25,
+              height: height * 1.25,
+              borderRadius: height * 0.625,
+              backgroundColor: theme.accent,
+              opacity: 0.07 * artOpacity,
+              right: -height * 0.55,
+              bottom: -height * 0.85,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: Math.max(6, height * 0.055),
+              height: Math.max(6, height * 0.055),
+              borderRadius: 99,
+              backgroundColor: theme.accent,
+              opacity: 0.85 * artOpacity,
+              right: height * 0.23,
+              top: height * 0.2,
+            }}
+          />
+          {stars}
+        </View>
+      );
+    case 'grid':
+      return (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {[0.14, 0.3, 0.46, 0.62, 0.78].map((x) => (
+            <View
+              key={`gv-${x}`}
+              style={{
+                position: 'absolute',
+                top: 0,
+                bottom: 0,
+                left: height * x,
+                width: 1,
+                backgroundColor: theme.accent,
+                opacity: 0.11 * artOpacity,
+              }}
+            />
+          ))}
+          {[0.18, 0.36, 0.54, 0.72].map((y) => (
+            <View
+              key={`gh-${y}`}
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                top: height * y,
+                height: 1,
+                backgroundColor: theme.accent,
+                opacity: 0.1 * artOpacity,
+              }}
+            />
+          ))}
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.38,
+              height: height * 0.38,
+              borderRadius: height * 0.19,
+              borderWidth: 1,
+              borderColor: theme.accent,
+              opacity: 0.55 * artOpacity,
+              right: height * 0.22,
+              top: height * 0.22,
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: Math.max(7, height * 0.06),
+              height: Math.max(7, height * 0.06),
+              borderRadius: 99,
+              backgroundColor: theme.accent,
+              opacity: 0.95 * artOpacity,
+              right: height * 0.36,
+              top: height * 0.36,
+            }}
+          />
+        </View>
+      );
+    case 'prism':
+      return (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {[0.72, 0.92, 1.1].map((size, index) => (
+            <View
+              key={`arc-${size}`}
+              style={{
+                position: 'absolute',
+                width: height * size,
+                height: height * size,
+                borderRadius: height * size * 0.5,
+                borderWidth: 1,
+                borderColor: theme.accent,
+                opacity: (0.34 - index * 0.08) * artOpacity,
+                right: -height * 0.34,
+                top: -height * 0.28,
+              }}
+            />
+          ))}
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.25,
+              height: 1,
+              backgroundColor: theme.accent,
+              opacity: 0.22 * artOpacity,
+              left: -height * 0.28,
+              top: height * 0.54,
+              transform: [{ rotate: '-31deg' }],
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.95,
+              height: 1,
+              backgroundColor: theme.accent,
+              opacity: 0.14 * artOpacity,
+              left: -height * 0.1,
+              top: height * 0.66,
+              transform: [{ rotate: '-31deg' }],
+            }}
+          />
+          {stars}
+        </View>
+      );
+    case 'fog':
+      return (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.05,
+              height: height * 0.3,
+              borderRadius: height * 0.15,
+              backgroundColor: theme.accent,
+              opacity: 0.1 * artOpacity,
+              right: -height * 0.3,
+              top: height * 0.12,
+              transform: [{ rotate: '-12deg' }],
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 1.25,
+              height: height * 0.22,
+              borderRadius: height * 0.11,
+              backgroundColor: theme.accent,
+              opacity: 0.14 * artOpacity,
+              left: -height * 0.35,
+              top: height * 0.4,
+              transform: [{ rotate: '9deg' }],
+            }}
+          />
+          <View
+            style={{
+              position: 'absolute',
+              width: height * 0.3,
+              height: height * 0.3,
+              borderRadius: height * 0.15,
+              borderWidth: 1,
+              borderColor: theme.accent,
+              opacity: 0.3 * artOpacity,
+              right: height * 0.18,
+              top: height * 0.2,
+            }}
+          />
+        </View>
+      );
     case 'frame':
     default:
       return (
@@ -528,6 +797,7 @@ function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
 export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
   const coverUrl = resolveAssetUrl(book.coverUrl);
   const theme = getCoverTheme(book);
+  const monogram = coverMonogram(book.title, compact);
   const [coverFailed, setCoverFailed] = useState(false);
 
   useEffect(() => {
@@ -569,6 +839,23 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
         style={StyleSheet.absoluteFill}
       />
       <CoverArtwork theme={theme} height={height} compact={compact} />
+      <Text
+        pointerEvents="none"
+        style={[
+          styles.monogram,
+          {
+            color: theme.accent,
+            fontSize: height * (compact ? 0.38 : 0.36),
+            lineHeight: height * (compact ? 0.42 : 0.4),
+            opacity: compact ? 0.14 : 0.17,
+            right: compact ? -4 : 8,
+            top: compact ? 4 : height * 0.08,
+          },
+        ]}
+        numberOfLines={1}
+      >
+        {monogram}
+      </Text>
       <View style={[styles.edge, { backgroundColor: theme.accent }]} />
 
       <View style={styles.content}>
@@ -630,6 +917,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
     zIndex: 1,
+  },
+  monogram: {
+    position: 'absolute',
+    zIndex: 0,
+    fontFamily: COVER_SERIF,
+    fontWeight: '700',
+    letterSpacing: -2,
   },
   kickerRow: {
     flexDirection: 'row',
