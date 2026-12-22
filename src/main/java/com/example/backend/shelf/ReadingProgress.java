@@ -31,6 +31,9 @@ public class ReadingProgress {
     @Column(name = "chapter_index", nullable = false)
     private int chapterIndex;
 
+    @Column(name = "page_index", nullable = false)
+    private int pageIndex;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -74,6 +77,14 @@ public class ReadingProgress {
 
     public void setChapterIndex(int chapterIndex) {
         this.chapterIndex = chapterIndex;
+    }
+
+    public int getPageIndex() {
+        return pageIndex;
+    }
+
+    public void setPageIndex(int pageIndex) {
+        this.pageIndex = pageIndex;
     }
 
     public Instant getUpdatedAt() {

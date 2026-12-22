@@ -77,12 +77,21 @@ class ShelfApiIntegrationTest extends ApiIntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"chapterId\":" + chapter.getId() + "}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.chapterIndex").value(0));
+                .andExpect(jsonPath("$.data.chapterIndex").value(0))
+                .andExpect(jsonPath("$.data.pageIndex").value(0));
+
+        mockMvc.perform(put("/api/books/{bookId}/progress", book.getId())
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"chapterId\":" + chapter.getId() + ",\"pageIndex\":3}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pageIndex").value(3));
 
         mockMvc.perform(get("/api/books/{bookId}/progress", book.getId())
                         .header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.chapterId").value(chapter.getId()));
+                .andExpect(jsonPath("$.data.chapterId").value(chapter.getId()))
+                .andExpect(jsonPath("$.data.pageIndex").value(3));
 
         mockMvc.perform(get("/api/shelf/{bookId}", book.getId())
                         .header(HttpHeaders.AUTHORIZATION, auth))

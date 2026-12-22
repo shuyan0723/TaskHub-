@@ -6,6 +6,7 @@ public record ReadingProgressResponse(
         Long bookId,
         Long chapterId,
         int chapterIndex,
+        int pageIndex,
         String chapterTitle,
         Instant updatedAt
 ) {

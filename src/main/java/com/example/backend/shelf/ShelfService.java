@@ -83,7 +83,7 @@ public class ShelfService {
     }
 
     @Transactional
-    public ReadingProgressResponse saveProgress(Long userId, Long bookId, Long chapterId) {
+    public ReadingProgressResponse saveProgress(Long userId, Long bookId, Long chapterId, Integer pageIndex) {
         Book book = bookRepository.findById(bookId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "书籍不存在"));
         Chapter chapter = chapterRepository.findById(chapterId)
@@ -101,6 +101,7 @@ public class ShelfService {
                 });
         progress.setChapterId(chapterId);
         progress.setChapterIndex(chapter.getChapterIndex());
+        progress.setPageIndex(pageIndex == null ? 0 : pageIndex);
         ReadingProgress saved = progressRepository.saveAndFlush(progress);
 
         ShelfItem item = shelfItemRepository.findByUserIdAndBookId(userId, bookId).orElse(null);
@@ -143,6 +144,7 @@ public class ShelfService {
                 progress.getBookId(),
                 progress.getChapterId(),
                 progress.getChapterIndex(),
+                progress.getPageIndex(),
                 title,
                 progress.getUpdatedAt()
         );
@@ -153,6 +155,7 @@ public class ShelfService {
                 progress.getBookId(),
                 progress.getChapterId(),
                 progress.getChapterIndex(),
+                progress.getPageIndex(),
                 chapter.getTitle(),
                 progress.getUpdatedAt()
         );

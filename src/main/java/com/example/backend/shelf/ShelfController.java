@@ -89,7 +89,7 @@ public class ShelfController {
             @PathVariable Long bookId,
             @Valid @RequestBody UpdateProgressRequest request) {
         return ApiResponse.ok(shelfService.saveProgress(
-                requireUser(loginUser), bookId, request.getChapterId()));
+                requireUser(loginUser), bookId, request.getChapterId(), request.getPageIndex()));
     }
 
     private Long requireUser(LoginUser loginUser) {

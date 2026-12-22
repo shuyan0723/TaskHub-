@@ -9,6 +9,6 @@ export const shelfApi = {
     put<ShelfItem>(`/api/shelf/${bookId}`, { status }),
   remove: (bookId: number) => del<void>(`/api/shelf/${bookId}`),
   getProgress: (bookId: number) => get<ReadingProgress | null>(`/api/books/${bookId}/progress`),
-  saveProgress: (bookId: number, chapterId: number) =>
-    put<ReadingProgress>(`/api/books/${bookId}/progress`, { chapterId }),
+  saveProgress: (bookId: number, chapterId: number, pageIndex = 0) =>
+    put<ReadingProgress>(`/api/books/${bookId}/progress`, { chapterId, pageIndex }),
 };

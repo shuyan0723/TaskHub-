@@ -32,6 +32,7 @@ export default function ReaderScreen() {
   const pageListRef = useRef<FlatList<string>>(null);
   const pendingPageRef = useRef<number | 'last' | null>(null);
   const suppressPageScrollRef = useRef(false);
+  const latestProgressRef = useRef<{ chapterId: number; pageIndex: number } | null>(null);
 
   const [book, setBook] = useState<Book | null>(null);
   const [chapters, setChapters] = useState<ChapterSummary[]>([]);
@@ -67,6 +68,9 @@ export default function ReaderScreen() {
           ? progressIdIndex
           : Math.min(progress?.chapterIndex ?? 0, chapterList.length - 1);
         setChapterIndex(progressIndex);
+        pendingPageRef.current = progressIdIndex >= 0
+          ? Math.max(0, progress?.pageIndex ?? 0)
+          : 0;
       } else {
         setChapterIndex(0);
       }
@@ -102,7 +106,6 @@ export default function ReaderScreen() {
           return;
         }
         setContent(data);
-        void shelfApi.saveProgress(bookId, chapter.id).catch(() => undefined);
       })
       .catch((err) => {
         if (requestId === contentRequestRef.current) {
@@ -134,7 +137,13 @@ export default function ReaderScreen() {
   }, [pageIndex, pages.length]);
 
   useEffect(() => {
-    if (pendingPageRef.current === null || pages.length === 0) {
+    if (
+      pendingPageRef.current === null ||
+      pages.length === 0 ||
+      contentLoading ||
+      loading ||
+      error
+    ) {
       return;
     }
     const target = pendingPageRef.current === 'last'
@@ -149,7 +158,35 @@ export default function ReaderScreen() {
         suppressPageScrollRef.current = false;
       }, 350);
     });
-  }, [content?.chapterId, pages.length]);
+  }, [content?.chapterId, contentLoading, error, loading, pages.length]);
+
+  useEffect(() => {
+    if (!content || contentLoading || loading || error || pages.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      void shelfApi.saveProgress(bookId, content.chapterId, pageIndex).catch(() => undefined);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [bookId, content, contentLoading, error, loading, pageIndex, pages.length]);
+
+  useEffect(() => {
+    if (content && !contentLoading && !error && pages.length > 0) {
+      latestProgressRef.current = {
+        chapterId: content.chapterId,
+        pageIndex,
+      };
+    }
+  }, [content, contentLoading, error, pageIndex, pages.length]);
+
+  useEffect(() => {
+    return () => {
+      const latest = latestProgressRef.current;
+      if (latest) {
+        void shelfApi.saveProgress(bookId, latest.chapterId, latest.pageIndex).catch(() => undefined);
+      }
+    };
+  }, [bookId]);
 
   useReadingReward(Boolean(content) && !contentLoading && !loading && !error);
 

@@ -14,6 +14,7 @@ export interface ReadingProgress {
   bookId: number;
   chapterId: number;
   chapterIndex: number;
+  pageIndex: number;
   chapterTitle: string | null;
   updatedAt: string;
 }
