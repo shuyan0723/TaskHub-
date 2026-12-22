@@ -1,31 +1,22 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { Avatar, Button, Card, Text, TextInput } from 'react-native-paper';
+import { Avatar, Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resolveAssetUrl } from '@/api/http';
 import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
-import { usersApi } from '@/api/users';
 import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
-import { confirmAction, showMessage } from '@/utils/dialogs';
-import { getErrorMessage } from '@/utils/error';
+import { confirmAction } from '@/utils/dialogs';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, logout, refreshUser } = useAuth();
-  const [uploading, setUploading] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [nickname, setNickname] = useState(user?.nickname ?? '');
-  const [bio, setBio] = useState(user?.bio ?? '');
-  const [saving, setSaving] = useState(false);
-  const [savingError, setSavingError] = useState<string | null>(null);
+  const { user, logout } = useAuth();
   const [stats, setStats] = useState<{
     shelfCount: number;
     readingCount: number;
@@ -55,13 +46,6 @@ export default function ProfileScreen() {
     }, [loadStats]),
   );
 
-  useEffect(() => {
-    if (!editing) {
-      setNickname(user?.nickname ?? '');
-      setBio(user?.bio ?? '');
-    }
-  }, [user, editing]);
-
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
   const avatarUri = resolveAssetUrl(user?.avatarUrl);
@@ -75,77 +59,6 @@ export default function ProfileScreen() {
     return `${seconds} 秒`;
   }
 
-  async function handleChooseAvatar() {
-    setUploading(true);
-    try {
-      const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        showMessage('需要相册权限', '请在系统设置中允许 BookHub 访问相册');
-        return;
-      }
-
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [1, 1],
-        quality: 0.85,
-      });
-      if (result.canceled || result.assets.length === 0) {
-        return;
-      }
-
-      const asset = result.assets[0];
-      const form = new FormData();
-      const fallbackName = `avatar-${Date.now()}.jpg`;
-      if (Platform.OS === 'web') {
-        if (asset.file) {
-          form.append('file', asset.file, asset.fileName ?? fallbackName);
-        } else {
-          const response = await fetch(asset.uri);
-          const blob = await response.blob();
-          form.append('file', blob, asset.fileName ?? fallbackName);
-        }
-      } else {
-        const contentType = asset.mimeType ?? 'image/jpeg';
-        const extension = contentType.includes('png') ? 'png' : 'jpg';
-        form.append(
-          'file',
-          {
-            uri: asset.uri,
-            name: asset.fileName ?? `avatar-${Date.now()}.${extension}`,
-            type: contentType,
-          } as unknown as Blob,
-        );
-      }
-
-      await usersApi.uploadAvatar(form);
-      await refreshUser();
-      showMessage('头像已更新', '新的头像已经保存。');
-    } catch (err) {
-      showMessage('头像上传失败', getErrorMessage(err, '请稍后重试'));
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleSaveProfile() {
-    setSaving(true);
-    setSavingError(null);
-    try {
-      await usersApi.updateProfile({
-        nickname: nickname.trim() || null,
-        bio: bio.trim() || null,
-      });
-      await refreshUser();
-      setEditing(false);
-      showMessage('资料已保存', '你的昵称和简介已更新。');
-    } catch (err) {
-      setSavingError(getErrorMessage(err, '保存失败，请稍后重试'));
-    } finally {
-      setSaving(false);
-    }
-  }
-
   function handleLogout() {
     confirmAction('退出登录', '确定退出当前账号吗？', '退出', async () => {
       await logout();
@@ -156,49 +69,49 @@ export default function ProfileScreen() {
     <ScrollView
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 32 }]}
-      keyboardShouldPersistTaps="handled"
     >
       <Text variant="headlineSmall" style={styles.title}>
         我的
       </Text>
 
-      <Card style={styles.card} mode="outlined">
-        <Card.Content style={styles.profile}>
-          {avatarUri ? (
-            <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" transition={200} />
-          ) : (
-            <Avatar.Text
-              size={86}
-              label={initial}
-              style={styles.avatar}
-              labelStyle={styles.avatarLabel}
+      <Pressable
+        onPress={() => router.push('/profile-edit')}
+        accessibilityRole="button"
+        accessibilityLabel="编辑个人资料和头像"
+        style={({ pressed }) => [pressed && styles.pressed]}
+      >
+        <Card style={styles.card} mode="outlined">
+          <Card.Content style={styles.profile}>
+            <MaterialCommunityIcons
+              name="chevron-right"
+              size={26}
+              color={COLORS.textMuted}
+              style={styles.profileChevron}
             />
-          )}
-          <Text variant="titleLarge" style={styles.name}>
-            {displayName}
-          </Text>
-          <Text variant="bodySmall" style={styles.email}>
-            {user?.email}
-          </Text>
-          {!editing && user?.bio ? (
-            <Text variant="bodySmall" style={styles.bio}>
-              {user.bio}
+            {avatarUri ? (
+              <Image source={{ uri: avatarUri }} style={styles.avatarImage} contentFit="cover" transition={200} />
+            ) : (
+              <Avatar.Text
+                size={86}
+                label={initial}
+                style={styles.avatar}
+                labelStyle={styles.avatarLabel}
+              />
+            )}
+            <Text variant="titleLarge" style={styles.name}>
+              {displayName}
             </Text>
-          ) : null}
-          <Button
-            mode="outlined"
-            icon="camera-outline"
-            onPress={() => {
-              void handleChooseAvatar();
-            }}
-            loading={uploading}
-            disabled={uploading || saving}
-            style={styles.avatarButton}
-          >
-            更换头像
-          </Button>
-        </Card.Content>
-      </Card>
+            <Text variant="bodySmall" style={styles.email}>
+              {user?.email}
+            </Text>
+            {user?.bio ? (
+              <Text variant="bodySmall" style={styles.bio}>
+                {user.bio}
+              </Text>
+            ) : null}
+          </Card.Content>
+        </Card>
+      </Pressable>
 
       <Card style={styles.card} mode="outlined">
         <Card.Content>
@@ -247,87 +160,6 @@ export default function ProfileScreen() {
         </Card.Content>
       </Card>
 
-      <Card style={styles.card} mode="outlined">
-        <Card.Content>
-          {editing ? (
-            <>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
-                编辑资料
-              </Text>
-              <TextInput
-                label="昵称"
-                value={nickname}
-                onChangeText={setNickname}
-                mode="outlined"
-                maxLength={50}
-                style={styles.input}
-                disabled={saving}
-              />
-              <TextInput
-                label="简介"
-                value={bio}
-                onChangeText={setBio}
-                mode="outlined"
-                multiline
-                numberOfLines={4}
-                maxLength={500}
-                style={[styles.input, styles.bioInput]}
-                disabled={saving}
-              />
-              {savingError ? <Text style={styles.error}>{savingError}</Text> : null}
-              <View style={styles.buttonRow}>
-                <Button
-                  mode="contained"
-                  onPress={() => {
-                    void handleSaveProfile();
-                  }}
-                  loading={saving}
-                  disabled={saving}
-                  style={styles.rowButton}
-                >
-                  保存
-                </Button>
-                <Button
-                  mode="text"
-                  onPress={() => {
-                    setEditing(false);
-                    setSavingError(null);
-                    setNickname(user?.nickname ?? '');
-                    setBio(user?.bio ?? '');
-                  }}
-                  disabled={saving}
-                  style={styles.rowButton}
-                >
-                  取消
-                </Button>
-              </View>
-            </>
-          ) : (
-            <>
-              <View style={styles.sectionHeader}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>
-                  个人资料
-                </Text>
-                <Button
-                  compact
-                  mode="text"
-                  onPress={() => setEditing(true)}
-                  disabled={uploading}
-                >
-                  编辑
-                </Button>
-              </View>
-              <Text variant="bodySmall" style={styles.infoRow}>
-                昵称：{user?.nickname || '未设置'}
-              </Text>
-              <Text variant="bodySmall" style={styles.infoRow}>
-                简介：{user?.bio || '还没有简介'}
-              </Text>
-            </>
-          )}
-        </Card.Content>
-      </Card>
-
       <Button mode="outlined" onPress={handleLogout} icon="logout" style={styles.logout}>
         退出登录
       </Button>
@@ -343,6 +175,9 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: 20,
   },
+  pressed: {
+    opacity: 0.85,
+  },
   title: {
     fontWeight: '700',
     color: COLORS.text,
@@ -357,6 +192,11 @@ const styles = StyleSheet.create({
   profile: {
     alignItems: 'center',
     paddingVertical: 16,
+  },
+  profileChevron: {
+    position: 'absolute',
+    right: 4,
+    top: 18,
   },
   avatar: {
     backgroundColor: '#dbeafe',
@@ -384,23 +224,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     color: '#475569',
     textAlign: 'center',
-    lineHeight: 20,
-  },
-  avatarButton: {
-    marginTop: 16,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  sectionTitle: {
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  infoRow: {
-    marginTop: 10,
-    color: COLORS.textMuted,
     lineHeight: 20,
   },
   statsRow: {
@@ -451,25 +274,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.border,
     marginVertical: 10,
     marginLeft: 50,
-  },
-  input: {
-    marginTop: 12,
-    backgroundColor: '#ffffff',
-  },
-  bioInput: {
-    minHeight: 100,
-  },
-  error: {
-    marginTop: 8,
-    color: COLORS.danger,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    marginTop: 12,
-    gap: 8,
-  },
-  rowButton: {
-    flex: 1,
   },
   logout: {
     marginTop: 8,
