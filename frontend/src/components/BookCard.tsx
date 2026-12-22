@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 
 import { BookCover } from '@/components/BookCover';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { Book } from '@/types/book';
 import { translateBookTag } from '@/utils/bookTags';
 
@@ -17,6 +18,7 @@ export function coverHeightFor(book: Book): number {
 }
 
 export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {
+  const styles = useThemedStyles(baseStyles);
   const isChinese = book.language?.toLowerCase().startsWith('zh') ?? false;
   const primaryTag = translateBookTag(book.tags[0] ?? '') ?? '公版书';
   const tagLabel = isChinese
@@ -48,7 +50,7 @@ export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps)
   );
 });
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,

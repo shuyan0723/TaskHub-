@@ -10,10 +10,12 @@ import { resolveAssetUrl } from '@/api/http';
 import { usersApi } from '@/api/users';
 import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function ProfileEditScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, refreshUser } = useAuth();
@@ -102,7 +104,7 @@ export default function ProfileEditScreen() {
         options={{
           headerShown: true,
           title: '编辑资料',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -185,7 +187,7 @@ export default function ProfileEditScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

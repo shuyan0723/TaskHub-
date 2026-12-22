@@ -6,8 +6,10 @@ import { Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 export default function AboutScreen() {
+  const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
 
   return (
@@ -16,7 +18,7 @@ export default function AboutScreen() {
         options={{
           headerShown: true,
           title: '关于 BookHub',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -77,7 +79,7 @@ export default function AboutScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

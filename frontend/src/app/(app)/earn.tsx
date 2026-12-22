@@ -13,11 +13,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { rewardsApi } from '@/api/rewards';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { RewardSummary } from '@/types/reward';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function EarnCenterScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [summary, setSummary] = useState<RewardSummary | null>(null);
@@ -89,7 +91,7 @@ export default function EarnCenterScreen() {
         options={{
           headerShown: true,
           title: '赚钱中心',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -249,7 +251,7 @@ export default function EarnCenterScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

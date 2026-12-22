@@ -13,6 +13,7 @@ import { ActivityIndicator, Button, IconButton, Text } from 'react-native-paper'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { AiConversationSummary } from '@/types/ai';
 
 interface AiConversationHistoryProps {
@@ -50,6 +51,7 @@ export function AiConversationHistory({
   onSelect,
   onNewChat,
 }: AiConversationHistoryProps) {
+  const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const drawerWidth = Math.min(width * 0.82, 340);
@@ -158,7 +160,7 @@ export function AiConversationHistory({
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.35)',

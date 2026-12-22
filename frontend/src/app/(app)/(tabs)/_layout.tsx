@@ -2,18 +2,19 @@ import React from 'react';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 
-import { COLORS } from '@/theme';
+import { useColorMode } from '@/themeMode';
 
 export default function TabsLayout() {
+  const { colors } = useColorMode();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
         },
       }}
     >
@@ -22,7 +23,7 @@ export default function TabsLayout() {
         options={{
           title: '首页',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="home-variant-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="home-variant-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
           ),
         }}
       />
@@ -31,7 +32,7 @@ export default function TabsLayout() {
         options={{
           title: 'AI 助手',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="robot-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="robot-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
           ),
         }}
       />
@@ -40,7 +41,7 @@ export default function TabsLayout() {
         options={{
           title: '赚钱',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
           ),
         }}
       />
@@ -49,7 +50,7 @@ export default function TabsLayout() {
         options={{
           title: '书架',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="bookshelf" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="bookshelf" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
           ),
         }}
       />
@@ -58,7 +59,7 @@ export default function TabsLayout() {
         options={{
           title: '我的',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="account-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
           ),
         }}
       />

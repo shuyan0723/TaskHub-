@@ -15,6 +15,7 @@ import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
 import { BookRecommendations } from '@/components/BookRecommendations';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { ShelfItem, ShelfStatus } from '@/types/shelf';
 import { SHELF_STATUS_LABELS } from '@/types/shelf';
 import { confirmAction, showMessage } from '@/utils/dialogs';
@@ -30,6 +31,7 @@ const FILTERS: { key: Filter; label: string }[] = [
 ];
 
 export default function BookshelfScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<ShelfItem[]>([]);
@@ -240,7 +242,7 @@ export default function BookshelfScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

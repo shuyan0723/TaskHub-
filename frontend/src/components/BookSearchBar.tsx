@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { Searchbar } from 'react-native-paper';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 interface BookSearchBarProps {
   value: string;
@@ -11,6 +12,7 @@ interface BookSearchBarProps {
 }
 
 export function BookSearchBar({ value, onChangeText, placeholder = '搜索书名或作者' }: BookSearchBarProps) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <Searchbar
       value={value}
@@ -29,7 +31,7 @@ export function BookSearchBar({ value, onChangeText, placeholder = '搜索书名
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   searchbar: {
     height: 44,
     borderRadius: 14,

@@ -16,6 +16,8 @@ import { booksApi } from '@/api/books';
 import { shelfApi } from '@/api/shelf';
 import { useReadingReward } from '@/hooks/useReadingReward';
 import { COLORS } from '@/theme';
+import { useColorMode } from '@/themeMode';
+import { useThemedStyles } from '@/themedStyles';
 import type { Book, ChapterContent, ChapterSummary } from '@/types/book';
 import { getErrorMessage } from '@/utils/error';
 import { paginateText } from '@/utils/paginateText';
@@ -24,6 +26,9 @@ const PAPER_BACKGROUND = '#fbf7ee';
 const PAGE_LINE_HEIGHT = 31;
 
 export default function ReaderScreen() {
+  const styles = useThemedStyles(baseStyles);
+  const { isDark } = useColorMode();
+  const paperBackground = isDark ? '#18181b' : PAPER_BACKGROUND;
   const params = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -244,8 +249,8 @@ export default function ReaderScreen() {
         options={{
           headerShown: true,
           title: '阅读',
-          headerStyle: { backgroundColor: PAPER_BACKGROUND },
-          headerTintColor: '#1f2937',
+          headerStyle: { backgroundColor: paperBackground },
+          headerTintColor: isDark ? '#f8fafc' : '#1f2937',
         }}
       />
 
@@ -372,7 +377,7 @@ export default function ReaderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: PAPER_BACKGROUND,

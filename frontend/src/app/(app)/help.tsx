@@ -6,6 +6,7 @@ import { Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 const HELP_SECTIONS = [
   {
@@ -47,6 +48,7 @@ const HELP_SECTIONS = [
 ] as const;
 
 export default function HelpScreen() {
+  const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
 
   return (
@@ -55,7 +57,7 @@ export default function HelpScreen() {
         options={{
           headerShown: true,
           title: '帮助中心',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -88,7 +90,7 @@ export default function HelpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

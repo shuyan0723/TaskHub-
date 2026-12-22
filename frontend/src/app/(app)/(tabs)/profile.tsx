@@ -11,6 +11,8 @@ import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
 import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
+import { useColorMode } from '@/themeMode';
+import { useThemedStyles } from '@/themedStyles';
 import { confirmAction } from '@/utils/dialogs';
 
 const GRID_ITEMS = [
@@ -89,6 +91,8 @@ const GRID_ITEMS = [
 ] as const;
 
 export default function ProfileScreen() {
+  const styles = useThemedStyles(baseStyles);
+  const { isDark, colors, toggleMode } = useColorMode();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
@@ -141,9 +145,23 @@ export default function ProfileScreen() {
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 32 }]}
     >
-      <Text variant="headlineSmall" style={styles.title}>
-        我的
-      </Text>
+      <View style={styles.titleRow}>
+        <Text variant="headlineSmall" style={styles.title}>
+          我的
+        </Text>
+        <Pressable
+          onPress={toggleMode}
+          accessibilityRole="button"
+          accessibilityLabel={isDark ? '切换到日间模式' : '切换到夜间模式'}
+          style={({ pressed }) => [styles.modeButton, pressed && styles.pressed]}
+        >
+          <MaterialCommunityIcons
+            name={isDark ? 'white-balance-sunny' : 'weather-night'}
+            size={22}
+            color={colors.primary}
+          />
+        </Pressable>
+      </View>
 
       <Pressable
         onPress={() => router.push('/profile-edit')}
@@ -225,8 +243,17 @@ export default function ProfileScreen() {
                     pressed && styles.gridItemPressed,
                   ]}
                 >
-                  <View style={[styles.gridIcon, { backgroundColor: item.tint }]}>
-                    <MaterialCommunityIcons name={item.icon} size={25} color={item.color} />
+                  <View
+                    style={[
+                      styles.gridIcon,
+                      { backgroundColor: isDark ? `${item.color}33` : item.tint },
+                    ]}
+                  >
+                    <MaterialCommunityIcons
+                      name={item.icon}
+                      size={25}
+                      color={isDark ? item.tint : item.color}
+                    />
                   </View>
                   <Text style={styles.gridLabel} numberOfLines={1}>
                     {item.label}
@@ -245,7 +272,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
@@ -259,7 +286,22 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '700',
     color: COLORS.text,
+  },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 20,
+  },
+  modeButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
   },
   card: {
     marginBottom: 16,

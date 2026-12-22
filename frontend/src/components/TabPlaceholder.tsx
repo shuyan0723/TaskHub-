@@ -5,6 +5,7 @@ import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>['name'];
 
@@ -15,6 +16,7 @@ interface TabPlaceholderProps {
 }
 
 export function TabPlaceholder({ title, subtitle, icon }: TabPlaceholderProps) {
+  const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
 
   return (
@@ -37,7 +39,7 @@ export function TabPlaceholder({ title, subtitle, icon }: TabPlaceholderProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

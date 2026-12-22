@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { aiApi } from '@/api/ai';
 import { AiConversationHistory } from '@/components/AiConversationHistory';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { AiChatMessage, AiConversationSummary } from '@/types/ai';
 import { getErrorMessage } from '@/utils/error';
 
@@ -37,6 +38,7 @@ const SUGGESTION_ICONS = [
 ] as const;
 
 export default function AiScreen() {
+  const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const idRef = useRef(0);
@@ -412,7 +414,7 @@ export default function AiScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

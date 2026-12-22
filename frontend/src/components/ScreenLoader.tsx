@@ -2,8 +2,10 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 export function ScreenLoader() {
+  const styles = useThemedStyles(baseStyles);
   return (
     <View style={styles.container}>
       <ActivityIndicator size="large" color={COLORS.primary} />
@@ -11,7 +13,7 @@ export function ScreenLoader() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: {
     flex: 1,
     alignItems: 'center',

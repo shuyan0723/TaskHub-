@@ -7,10 +7,12 @@ import { BookCover } from '@/components/BookCover';
 import { coverHeightFor } from '@/components/BookCard';
 import { useRecommendations } from '@/hooks/useRecommendations';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { RecommendationItem } from '@/types/recommendation';
 import { translateBookTag, translateRecommendationReason } from '@/utils/bookTags';
 
 export function BookRecommendations() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { items, page, hasMore, loading, error, refresh, nextBatch } = useRecommendations();
   const canShuffle = hasMore || page > 0;
@@ -141,6 +143,7 @@ function RecommendationCard({
   item: RecommendationItem;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(baseStyles);
   const isChinese = item.book.language?.toLowerCase().startsWith('zh') ?? false;
   const primaryTag = translateBookTag(item.book.tags[0] ?? '') ?? '公版书';
   const tagLabel = isChinese
@@ -178,7 +181,7 @@ function RecommendationCard({
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   section: {
     marginTop: 18,
     paddingTop: 4,

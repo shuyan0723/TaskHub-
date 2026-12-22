@@ -5,9 +5,11 @@ import { useRouter } from 'expo-router';
 
 import { useAuth } from '@/auth/AuthContext';
 import { AuthScreen } from '@/components/AuthScreen';
+import { useThemedStyles } from '@/themedStyles';
 import { getErrorMessage } from '@/utils/error';
 
 export default function LoginScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { login } = useAuth();
 
@@ -87,7 +89,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   input: {
     marginBottom: 14,
     backgroundColor: '#ffffff',

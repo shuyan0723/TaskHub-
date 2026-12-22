@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { ReadingHistoryItem } from '@/types/shelf';
 import { getErrorMessage } from '@/utils/error';
 
@@ -32,6 +33,7 @@ function formatHistoryTime(value: string): string {
 }
 
 export default function HistoryScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<ReadingHistoryItem[]>([]);
@@ -71,7 +73,7 @@ export default function HistoryScreen() {
         options={{
           headerShown: true,
           title: '历史记录',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -171,7 +173,7 @@ export default function HistoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

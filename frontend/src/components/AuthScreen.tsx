@@ -4,6 +4,7 @@ import { Text } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 
 interface AuthScreenProps {
   title: string;
@@ -12,6 +13,7 @@ interface AuthScreenProps {
 }
 
 export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
+  const styles = useThemedStyles(baseStyles);
   return (
     <SafeAreaView style={styles.safeArea}>
       <KeyboardAvoidingView
@@ -32,7 +34,7 @@ export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: COLORS.background,

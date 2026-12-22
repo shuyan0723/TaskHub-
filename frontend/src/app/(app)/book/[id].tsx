@@ -8,6 +8,7 @@ import { booksApi } from '@/api/books';
 import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { Book } from '@/types/book';
 import type { ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
 import { SHELF_STATUS_LABELS } from '@/types/shelf';
@@ -16,6 +17,7 @@ import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
 export default function BookDetailScreen() {
+  const styles = useThemedStyles(baseStyles);
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -128,7 +130,7 @@ export default function BookDetailScreen() {
         options={{
           headerShown: true,
           title: '书籍详情',
-          headerStyle: { backgroundColor: COLORS.primary },
+          headerStyle: { backgroundColor: COLORS.header },
           headerTintColor: '#ffffff',
         }}
       />
@@ -275,7 +277,7 @@ export default function BookDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,

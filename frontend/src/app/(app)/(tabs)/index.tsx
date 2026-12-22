@@ -19,9 +19,11 @@ import { BOOK_CATEGORIES } from '@/constants/bookCategories';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useHomeBooks } from '@/hooks/useHomeBooks';
 import { COLORS } from '@/theme';
+import { useThemedStyles } from '@/themedStyles';
 import type { Book } from '@/types/book';
 
 export default function HomeScreen() {
+  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -222,7 +224,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
