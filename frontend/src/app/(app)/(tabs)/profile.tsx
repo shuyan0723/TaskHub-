@@ -13,14 +13,87 @@ import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
 import { confirmAction } from '@/utils/dialogs';
 
+const GRID_ITEMS = [
+  {
+    key: 'shelf',
+    label: '我的书架',
+    icon: 'bookshelf',
+    route: '/bookshelf',
+    color: '#2563eb',
+    tint: '#dbeafe',
+  },
+  {
+    key: 'coins',
+    label: '金币账户',
+    icon: 'cash-multiple',
+    route: '/rewards',
+    color: '#b45309',
+    tint: '#fef3c7',
+  },
+  {
+    key: 'checkin',
+    label: '每日签到',
+    icon: 'calendar-check',
+    route: '/earn',
+    color: '#047857',
+    tint: '#d1fae5',
+  },
+  {
+    key: 'tasks',
+    label: '阅读任务',
+    icon: 'clipboard-check-outline',
+    route: '/earn',
+    color: '#c2410c',
+    tint: '#ffedd5',
+  },
+  {
+    key: 'ai',
+    label: 'AI 助手',
+    icon: 'robot-outline',
+    route: '/ai',
+    color: '#7c3aed',
+    tint: '#ede9fe',
+  },
+  {
+    key: 'home',
+    label: '发现好书',
+    icon: 'book-open-page-variant-outline',
+    route: '/',
+    color: '#0e7490',
+    tint: '#cffafe',
+  },
+  {
+    key: 'edit',
+    label: '编辑资料',
+    icon: 'account-edit-outline',
+    route: '/profile-edit',
+    color: '#be185d',
+    tint: '#fce7f3',
+  },
+  {
+    key: 'help',
+    label: '帮助中心',
+    icon: 'help-circle-outline',
+    route: '/help',
+    color: '#475569',
+    tint: '#e2e8f0',
+  },
+  {
+    key: 'about',
+    label: '关于 BookHub',
+    icon: 'information-outline',
+    route: '/about',
+    color: '#4338ca',
+    tint: '#e0e7ff',
+  },
+] as const;
+
 export default function ProfileScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const [stats, setStats] = useState<{
     shelfCount: number;
-    readingCount: number;
-    finishedCount: number;
     todayReadingSeconds: number;
     coinBalance: number;
   } | null>(null);
@@ -30,8 +103,6 @@ export default function ProfileScreen() {
       const [shelf, reward] = await Promise.all([shelfApi.list(), rewardsApi.summary()]);
       setStats({
         shelfCount: shelf.length,
-        readingCount: shelf.filter((item) => item.status === 'READING').length,
-        finishedCount: shelf.filter((item) => item.status === 'FINISHED').length,
         todayReadingSeconds: reward.todayReadingSeconds,
         coinBalance: reward.coinBalance,
       });
@@ -132,31 +203,38 @@ export default function ProfileScreen() {
         </Card.Content>
       </Card>
 
-      <Card style={styles.card} mode="outlined">
-        <Card.Content>
-          <Pressable onPress={() => router.push('/bookshelf')} style={styles.menuRow}>
-            <View style={[styles.menuIcon, { backgroundColor: '#dbeafe' }]}>
-              <MaterialCommunityIcons name="bookshelf" size={20} color="#2563eb" />
-            </View>
-            <View style={styles.menuText}>
-              <Text style={styles.menuTitle}>我的书架</Text>
-              <Text style={styles.menuDescription}>
-                共 {stats?.shelfCount ?? 0} 本 · 在读 {stats?.readingCount ?? 0} · 已读 {stats?.finishedCount ?? 0}
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
-          </Pressable>
-          <View style={styles.menuDivider} />
-          <Pressable onPress={() => router.push('/rewards')} style={styles.menuRow}>
-            <View style={[styles.menuIcon, { backgroundColor: '#fef3c7' }]}>
-              <MaterialCommunityIcons name="cash-multiple" size={20} color="#b45309" />
-            </View>
-            <View style={styles.menuText}>
-              <Text style={styles.menuTitle}>金币账户</Text>
-              <Text style={styles.menuDescription}>余额 {stats?.coinBalance ?? 0} 金币</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
-          </Pressable>
+      <Text variant="titleMedium" style={styles.sectionTitle}>
+        常用功能
+      </Text>
+      <Card style={styles.gridCard} mode="outlined">
+        <Card.Content style={styles.gridContent}>
+          <View style={styles.grid}>
+            {GRID_ITEMS.map((item, index) => {
+              const col = index % 3;
+              const row = Math.floor(index / 3);
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => router.push(item.route)}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  style={({ pressed }) => [
+                    styles.gridItem,
+                    col !== 2 && styles.gridItemRightBorder,
+                    row < 2 && styles.gridItemBottomBorder,
+                    pressed && styles.gridItemPressed,
+                  ]}
+                >
+                  <View style={[styles.gridIcon, { backgroundColor: item.tint }]}>
+                    <MaterialCommunityIcons name={item.icon} size={25} color={item.color} />
+                  </View>
+                  <Text style={styles.gridLabel} numberOfLines={1}>
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
         </Card.Content>
       </Card>
 
@@ -244,36 +322,56 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
   },
-  menuRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 4,
+  sectionTitle: {
+    marginBottom: 10,
+    color: COLORS.text,
+    fontWeight: '700',
   },
-  menuIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+  gridCard: {
+    marginBottom: 16,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  gridContent: {
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+  },
+  gridItem: {
+    width: '33.3333%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
+    paddingHorizontal: 4,
+  },
+  gridItemRightBorder: {
+    borderRightWidth: 1,
+    borderRightColor: COLORS.border,
+  },
+  gridItemBottomBorder: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+  },
+  gridItemPressed: {
+    backgroundColor: '#f8fafc',
+  },
+  gridIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  menuText: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  menuTitle: {
+  gridLabel: {
+    marginTop: 8,
     color: COLORS.text,
-    fontWeight: '600',
-  },
-  menuDescription: {
-    marginTop: 2,
-    color: COLORS.textMuted,
     fontSize: 12,
-  },
-  menuDivider: {
-    height: 1,
-    backgroundColor: COLORS.border,
-    marginVertical: 10,
-    marginLeft: 50,
+    fontWeight: '600',
   },
   logout: {
     marginTop: 8,
