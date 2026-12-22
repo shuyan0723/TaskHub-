@@ -2,23 +2,30 @@ import { fetch as expoFetch } from 'expo/fetch';
 
 import { getToken, clearToken, notifyUnauthorized } from '@/auth/tokenStore';
 import { API_BASE_URL, ApiError, get, request } from './http';
-import type { AiChatMessage, AiChatResponse, AiSuggestionsResponse } from '@/types/ai';
+import type {
+  AiChatResponse,
+  AiConversationDetail,
+  AiConversationListResponse,
+  AiSuggestionsResponse,
+} from '@/types/ai';
 
 export const aiApi = {
   suggestions: () => get<AiSuggestionsResponse>('/api/ai/suggestions'),
-  chat: (message: string, history: AiChatMessage[]) =>
+  chat: (message: string, conversationId: number | null) =>
     request<AiChatResponse>({
       method: 'POST',
       url: '/api/ai/chat',
-      data: { message, history },
+      data: { message, conversationId },
       timeout: 90000,
     }),
+  conversations: () => get<AiConversationListResponse>('/api/ai/conversations'),
+  conversation: (id: number) => get<AiConversationDetail>(`/api/ai/conversations/${id}`),
   streamChat,
 };
 
 export async function streamChat(
   message: string,
-  history: AiChatMessage[],
+  conversationId: number | null,
   onDelta: (delta: string) => void,
 ): Promise<AiChatResponse> {
   const token = await getToken();
@@ -29,7 +36,7 @@ export async function streamChat(
       Accept: 'text/event-stream',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify({ message, conversationId }),
   });
 
   if (!response.ok) {

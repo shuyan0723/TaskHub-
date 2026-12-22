@@ -14,9 +14,9 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 - 封面：1425 本有本地封面，15 本无封面
 - 中文内容：标题、简介、作者、正文已统一为简体中文
 - 书架、阅读器、章节级阅读进度、阅读奖励、个人资料已接入
-- AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出
+- AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出和历史对话
 - AI 服务不可用或 Key 失效时，自动给出正常的本地建议，不向用户展示故障文案
-- 后端自动化测试：49 个通过
+- 后端自动化测试：50 个通过
 
 ## 页面功能
 
@@ -27,7 +27,7 @@ BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、
 | 首页 | `/` | 问候语；书名/作者搜索；13 个分类筛选；双列瀑布流；分页加载；下拉刷新；真实封面 |
 | 书籍详情 | `/book/[id]` | 展示封面、作者、字数、章节数、标签、简介；设置想读/在读/已读；移出书架；开始或继续阅读 |
 | 阅读器 | `/reader/[id]` | 章节正文阅读；上一章/下一章；恢复上次章节；自动保存进度；自动加入书架；阅读时长累计金币 |
-| AI 助手 | `/ai` | 3 个推荐提问；SSE 流式对话；结合书架和书库候选回答；新对话；AI 异常时给出正常本地建议 |
+| AI 助手 | `/ai` | 3 个推荐提问；SSE 流式对话；结合书架和书库候选回答；左侧滑出最近对话；新对话；AI 异常时给出正常本地建议 |
 | 赚钱 | `/rewards` | 金币余额、今日阅读进度、签到、阅读任务、金币规则、金币明细；蓝色余额卡片可进入赚钱中心 |
 | 赚钱中心 | `/earn` | 最近 7 天签到日历、立即签到、阅读任务领取、赚钱方式和金币规则 |
 | 书架 | `/bookshelf` | 全部/在读/想读/已读筛选；阅读进度；继续阅读；移出；底部相似书推荐和「换一批」 |
@@ -201,6 +201,8 @@ AI 接口：
 - `POST /api/ai/chat`：普通 JSON 对话
 - `POST /api/ai/chat/stream`：SSE 流式对话，事件为 `delta` / `done`
 - `GET /api/ai/suggestions`：返回 3 个推荐提问
+- `GET /api/ai/conversations`：最近对话列表
+- `GET /api/ai/conversations/{id}`：某个对话的完整消息
 
 ## 主要接口
 
@@ -213,7 +215,7 @@ AI 接口：
 | 书架/进度 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}`、`GET/PUT /api/books/{bookId}/progress` |
 | 阅读奖励 | `GET /api/rewards/summary`、`POST /api/rewards/reading`、`POST /api/rewards/checkin`、`POST /api/rewards/tasks/{code}/claim` |
 | 重点推荐 | `GET /api/recommendations/books`，基于书架标签/作者/语言推荐相似书 |
-| AI 助手 | `POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/suggestions` |
+| AI 助手 | `POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/suggestions`、`GET /api/ai/conversations`、`GET /api/ai/conversations/{id}` |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
 
 除认证、ping、健康检查和文档外，接口默认需要登录。
@@ -253,11 +255,11 @@ cd frontend
 pnpm typecheck
 ```
 
-当前后端 49 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
+当前后端 50 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
 
 ## 已知限制与后续方向
 
-- AI 对话尚未做会话持久化、反馈、内容审核和限流。
+- AI 对话尚未做反馈、内容审核和限流。
 - AI 当前使用书架和书库候选作为上下文，尚未接入正式的章节级 RAG、防剧透和章节引用。
 - 全文检索目前使用数据库查询，Lucene/BM25 尚未接入。
 - Redis 尚未接入。

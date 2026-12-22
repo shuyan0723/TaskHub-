@@ -20,7 +20,7 @@ BookHub 是一个面向公版书阅读的移动端应用，提供书籍浏览、
 章节数量：58,468 个
 封面情况：1425 本有本地封面，15 本无封面
 中文内容：标题、简介、作者、正文统一为简体中文
-后端测试：49 个自动化测试通过
+后端测试：50 个自动化测试通过
 
 已实现：
 - 用户注册、登录、JWT 鉴权
@@ -31,6 +31,7 @@ BookHub 是一个面向公版书阅读的移动端应用，提供书籍浏览、
 - 赚钱中心和 7 天签到日历
 - 书架筛选、继续阅读、相似书推荐
 - AI 助手对话、3 个推荐提问、SSE 流式输出
+- AI 历史对话保存，点左上角图标从左侧查看最近对话
 - AI 服务不可用时的正常本地建议
 - 头像、昵称、个人简介编辑
 - 中文书籍作者名中文化
@@ -79,6 +80,9 @@ BookHub 是一个面向公版书阅读的移动端应用，提供书籍浏览、
    - 支持输入问题并发送
    - SSE 流式输出回答
    - 回答会参考书架、相似书候选和书库信息
+   - 点击左上角图标，从左侧滑出最近对话
+   - 历史对话包含标题、预览和更新时间
+   - 点击历史对话可以恢复完整聊天记录
    - 支持“新对话”
    - AI 服务异常时给出正常的本地建议
    - 不向用户展示“AI 无效”之类的故障提示
@@ -264,6 +268,8 @@ BOOKHUB_AI_TIMEOUT_SECONDS    默认 60
    POST /api/ai/chat            普通 JSON 对话
    POST /api/ai/chat/stream     SSE 流式对话，事件为 delta / done
    GET  /api/ai/suggestions     返回 3 个推荐提问
+   GET  /api/ai/conversations   最近对话列表
+   GET  /api/ai/conversations/{id} 某个对话的完整消息
 
 七、主要接口
 --------------------------------------------------------------------
@@ -281,7 +287,8 @@ BOOKHUB_AI_TIMEOUT_SECONDS    默认 60
           POST /api/rewards/tasks/{code}/claim
 重点推荐：GET /api/recommendations/books
 AI 助手：POST /api/ai/chat、POST /api/ai/chat/stream、
-         GET /api/ai/suggestions
+         GET /api/ai/suggestions、GET /api/ai/conversations、
+         GET /api/ai/conversations/{id}
 运维：GET /api/ping、GET /api/system/db、
       /actuator/health、/actuator/info、/swagger-ui.html
 
@@ -319,12 +326,12 @@ mvn test
 cd frontend
 pnpm typecheck
 
-当前后端 49 个自动化测试通过。测试使用 H2，不依赖本机
+当前后端 50 个自动化测试通过。测试使用 H2，不依赖本机
 PostgreSQL，AI 调用使用 mock 客户端。
 
 十、已知限制与后续方向
 --------------------------------------------------------------------
-- AI 对话尚未做会话持久化、反馈、内容审核和限流。
+- AI 对话尚未做反馈、内容审核和限流。
 - AI 当前使用书架和书库候选作为上下文，尚未接入正式的章节级
   RAG、防剧透和章节引用。
 - 全文检索目前使用数据库查询，Lucene/BM25 尚未接入。

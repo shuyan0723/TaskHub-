@@ -159,6 +159,56 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Test
+    void conversationHistoryIsPersistedAndCanBeListed() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        when(aiClient.chat(anyList())).thenReturn("回答一", "回答二");
+
+        String firstBody = objectMapper.writeValueAsString(Map.of(
+                "message", "第一句话",
+                "history", java.util.List.of()
+        ));
+        MvcResult first = mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(firstBody))
+                .andExpect(status().isOk())
+                .andReturn();
+        long conversationId = objectMapper
+                .readTree(first.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .path("data").path("conversationId").asLong();
+
+        String secondBody = objectMapper.writeValueAsString(Map.of(
+                "message", "第二句话",
+                "conversationId", conversationId,
+                "history", java.util.List.of()
+        ));
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(secondBody))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/ai/conversations")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.conversations", hasSize(1)))
+                .andExpect(jsonPath("$.data.conversations[0].id").value(conversationId))
+                .andExpect(jsonPath("$.data.conversations[0].title").value("第一句话"))
+                .andExpect(jsonPath("$.data.conversations[0].preview").value("回答二"))
+                .andExpect(jsonPath("$.data.conversations[0].messageCount").value(4));
+
+        mockMvc.perform(get("/api/ai/conversations/{id}", conversationId)
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.messages", hasSize(4)))
+                .andExpect(jsonPath("$.data.messages[0].role").value("user"))
+                .andExpect(jsonPath("$.data.messages[0].content").value("第一句话"))
+                .andExpect(jsonPath("$.data.messages[3].role").value("assistant"))
+                .andExpect(jsonPath("$.data.messages[3].content").value("回答二"));
+    }
+
+    @Test
     void streamChatEmitsDeltaAndDone() throws Exception {
         String token = registerAndGetToken(uniqueUsername());
         when(aiClient.streamChat(anyList(), any())).thenAnswer(invocation -> {

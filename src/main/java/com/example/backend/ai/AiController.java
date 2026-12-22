@@ -2,6 +2,7 @@ package com.example.backend.ai;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,6 +11,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import com.example.backend.ai.dto.AiChatRequest;
 import com.example.backend.ai.dto.AiChatResponse;
+import com.example.backend.ai.dto.AiConversationDetailResponse;
+import com.example.backend.ai.dto.AiConversationListResponse;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
 import com.example.backend.common.ApiResponse;
 import com.example.backend.common.BusinessException;
@@ -40,6 +43,21 @@ public class AiController {
     public ApiResponse<AiSuggestionsResponse> suggestions(
             @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
         return ApiResponse.ok(aiService.suggestions(requireUser(loginUser)));
+    }
+
+    @Operation(summary = "获取 AI 历史对话列表")
+    @GetMapping("/conversations")
+    public ApiResponse<AiConversationListResponse> conversations(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+        return ApiResponse.ok(aiService.conversations(requireUser(loginUser)));
+    }
+
+    @Operation(summary = "获取某个 AI 历史对话的消息")
+    @GetMapping("/conversations/{id}")
+    public ApiResponse<AiConversationDetailResponse> conversation(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+            @PathVariable Long id) {
+        return ApiResponse.ok(aiService.conversation(requireUser(loginUser), id));
     }
 
     @Operation(summary = "和阅读助手对话")

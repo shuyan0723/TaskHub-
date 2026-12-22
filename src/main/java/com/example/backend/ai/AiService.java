@@ -14,6 +14,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.example.backend.ai.dto.AiChatMessage;
 import com.example.backend.ai.dto.AiChatRequest;
 import com.example.backend.ai.dto.AiChatResponse;
+import com.example.backend.ai.dto.AiConversationDetailResponse;
+import com.example.backend.ai.dto.AiConversationListResponse;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
@@ -29,41 +31,59 @@ public class AiService {
 
     private final AiClient aiClient;
     private final AiContextService contextService;
+    private final AiConversationService conversationService;
     private final Executor aiStreamExecutor;
 
     public AiService(AiClient aiClient,
                      AiContextService contextService,
+                     AiConversationService conversationService,
                      @Qualifier("aiStreamExecutor") Executor aiStreamExecutor) {
         this.aiClient = aiClient;
         this.contextService = contextService;
+        this.conversationService = conversationService;
         this.aiStreamExecutor = aiStreamExecutor;
     }
 
     public AiChatResponse chat(Long userId, AiChatRequest request) {
         String message = validateMessage(request);
-        List<AiChatMessage> modelMessages = buildModelMessages(userId, request, message);
+        Long conversationId = conversationService.openOrCreate(
+                userId, request.conversationId(), message);
+        conversationService.appendMessage(conversationId, "user", message);
+        List<AiChatMessage> modelMessages = buildModelMessages(userId, conversationId);
+
+        String reply;
+        boolean fallback;
         try {
-            return new AiChatResponse(aiClient.chat(modelMessages), false);
+            reply = aiClient.chat(modelMessages);
+            fallback = false;
         } catch (AiClientException ex) {
-            return new AiChatResponse(fallbackReply(userId, message), true);
+            reply = fallbackReply(userId, message);
+            fallback = true;
         }
+        conversationService.appendMessage(conversationId, "assistant", reply);
+        return new AiChatResponse(reply, fallback, conversationId);
     }
 
     public SseEmitter streamChat(Long userId, AiChatRequest request) {
         String message = validateMessage(request);
+        Long conversationId = conversationService.openOrCreate(
+                userId, request.conversationId(), message);
+        conversationService.appendMessage(conversationId, "user", message);
         SseEmitter emitter = new SseEmitter(STREAM_TIMEOUT_MILLIS);
-        aiStreamExecutor.execute(() -> streamInternal(userId, request, message, emitter));
+        aiStreamExecutor.execute(() -> streamInternal(userId, conversationId, message, emitter));
         return emitter;
     }
 
-    private void streamInternal(Long userId, AiChatRequest request, String message, SseEmitter emitter) {
+    private void streamInternal(Long userId, Long conversationId, String message, SseEmitter emitter) {
         StringBuilder full = new StringBuilder();
         try {
             List<AiChatMessage> modelMessages;
             try {
-                modelMessages = buildModelMessages(userId, request, message);
+                modelMessages = buildModelMessages(userId, conversationId);
             } catch (RuntimeException ex) {
-                sendFallback(emitter, fallbackReply(userId, message));
+                String fallback = fallbackReply(userId, message);
+                appendAssistant(conversationId, fallback);
+                sendFallback(emitter, fallback, conversationId);
                 return;
             }
 
@@ -72,23 +92,36 @@ public class AiService {
                     full.append(delta);
                     sendEvent(emitter, "delta", Map.of("content", delta));
                 });
-                sendEvent(emitter, "done", Map.of("reply", reply, "fallback", false));
+                appendAssistant(conversationId, reply);
+                sendEvent(emitter, "done", Map.of(
+                        "reply", reply,
+                        "fallback", false,
+                        "conversationId", conversationId
+                ));
             } catch (StreamClosedException ex) {
                 return;
             } catch (AiClientException ex) {
                 if (full.length() > 0) {
                     full.append(PARTIAL_INTERRUPT_NOTICE);
+                    appendAssistant(conversationId, full.toString());
                     sendEvent(emitter, "delta", Map.of("content", PARTIAL_INTERRUPT_NOTICE));
-                    sendEvent(emitter, "done", Map.of("reply", full.toString(), "fallback", true));
+                    sendEvent(emitter, "done", Map.of(
+                            "reply", full.toString(),
+                            "fallback", true,
+                            "conversationId", conversationId
+                    ));
                 } else {
-                    sendFallback(emitter, fallbackReply(userId, message));
+                    String fallback = fallbackReply(userId, message);
+                    appendAssistant(conversationId, fallback);
+                    sendFallback(emitter, fallback, conversationId);
                 }
             }
         } catch (StreamClosedException ex) {
             // 客户端主动断开，不需要再写入响应。
         } catch (RuntimeException ex) {
             try {
-                sendFallback(emitter, GENERIC_FALLBACK);
+                appendAssistant(conversationId, GENERIC_FALLBACK);
+                sendFallback(emitter, GENERIC_FALLBACK, conversationId);
             } catch (StreamClosedException ignored) {
                 // 客户端已经断开。
             }
@@ -101,31 +134,20 @@ public class AiService {
         }
     }
 
-    private List<AiChatMessage> buildModelMessages(Long userId, AiChatRequest request, String message) {
+    private List<AiChatMessage> buildModelMessages(Long userId, Long conversationId) {
         List<AiChatMessage> modelMessages = new ArrayList<>();
         modelMessages.add(new AiChatMessage("system", contextService.buildSystemPrompt(userId)));
 
-        List<AiChatMessage> history = request.history();
-        if (history != null) {
-            for (AiChatMessage item : history) {
-                if (item == null || item.content() == null) {
-                    continue;
-                }
-                String role = item.role();
-                if (!"user".equals(role) && !"assistant".equals(role)) {
-                    continue;
-                }
-                String content = item.content().trim();
-                if (content.isEmpty()) {
-                    continue;
-                }
-                if (content.length() > MAX_HISTORY_CONTENT) {
-                    content = content.substring(0, MAX_HISTORY_CONTENT);
-                }
-                modelMessages.add(new AiChatMessage(role, content));
+        for (AiChatMessage historyMessage : conversationService.recentHistory(conversationId)) {
+            String content = historyMessage.content() == null ? "" : historyMessage.content().trim();
+            if (content.isEmpty()) {
+                continue;
             }
+            if (content.length() > MAX_HISTORY_CONTENT) {
+                content = content.substring(0, MAX_HISTORY_CONTENT);
+            }
+            modelMessages.add(new AiChatMessage(historyMessage.role(), content));
         }
-        modelMessages.add(new AiChatMessage("user", message));
         return modelMessages;
     }
 
@@ -148,13 +170,25 @@ public class AiService {
         }
     }
 
-    private void sendFallback(SseEmitter emitter, String reply) {
+    private void appendAssistant(Long conversationId, String content) {
+        try {
+            conversationService.appendMessage(conversationId, "assistant", content);
+        } catch (RuntimeException ignored) {
+            // 保存失败不阻塞当前回答；对话列表仍会保留用户消息。
+        }
+    }
+
+    private void sendFallback(SseEmitter emitter, String reply, Long conversationId) {
         int chunkSize = 24;
         for (int start = 0; start < reply.length(); start += chunkSize) {
             String chunk = reply.substring(start, Math.min(start + chunkSize, reply.length()));
             sendEvent(emitter, "delta", Map.of("content", chunk));
         }
-        sendEvent(emitter, "done", Map.of("reply", reply, "fallback", true));
+        sendEvent(emitter, "done", Map.of(
+                "reply", reply,
+                "fallback", true,
+                "conversationId", conversationId
+        ));
     }
 
     private void sendEvent(SseEmitter emitter, String name, Map<String, Object> data) {
@@ -169,6 +203,14 @@ public class AiService {
 
     public AiSuggestionsResponse suggestions(Long userId) {
         return contextService.suggestions(userId);
+    }
+
+    public AiConversationListResponse conversations(Long userId) {
+        return conversationService.list(userId);
+    }
+
+    public AiConversationDetailResponse conversation(Long userId, Long conversationId) {
+        return conversationService.detail(userId, conversationId);
     }
 
     private static final class StreamClosedException extends RuntimeException {

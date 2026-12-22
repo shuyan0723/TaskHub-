@@ -14,8 +14,9 @@ import { Button, Text, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { aiApi } from '@/api/ai';
+import { AiConversationHistory } from '@/components/AiConversationHistory';
 import { COLORS } from '@/theme';
-import type { AiChatMessage } from '@/types/ai';
+import type { AiChatMessage, AiConversationSummary } from '@/types/ai';
 import { getErrorMessage } from '@/utils/error';
 
 interface ChatMessage extends AiChatMessage {
@@ -46,6 +47,11 @@ export default function AiScreen() {
   const [sending, setSending] = useState(false);
   const [streamingId, setStreamingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [conversationId, setConversationId] = useState<number | null>(null);
+  const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
+  const [historyVisible, setHistoryVisible] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [openingConversation, setOpeningConversation] = useState(false);
 
   const nextId = useCallback(() => {
     idRef.current += 1;
@@ -66,10 +72,23 @@ export default function AiScreen() {
     }
   }, []);
 
+  const loadConversations = useCallback(async () => {
+    setHistoryLoading(true);
+    try {
+      const data = await aiApi.conversations();
+      setConversations(data.conversations);
+    } catch {
+      // 历史对话加载失败不影响当前聊天。
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       void loadSuggestions();
-    }, [loadSuggestions]),
+      void loadConversations();
+    }, [loadConversations, loadSuggestions]),
   );
 
   async function sendMessage(text: string, fromInput = false) {
@@ -78,10 +97,6 @@ export default function AiScreen() {
       return;
     }
     const previousMessages = messages;
-    const history = previousMessages.slice(-20).map((item) => ({
-      role: item.role,
-      content: item.content,
-    }));
     const userMessage: ChatMessage = { id: nextId(), role: 'user', content: message };
     const assistantId = nextId();
     setMessages([
@@ -96,7 +111,7 @@ export default function AiScreen() {
     setSending(true);
     setStreamingId(assistantId);
     try {
-      const response = await aiApi.streamChat(message, history, (delta) => {
+      const response = await aiApi.streamChat(message, conversationId, (delta) => {
         setMessages((current) =>
           current.map((item) =>
             item.id === assistantId
@@ -112,10 +127,15 @@ export default function AiScreen() {
             : item,
         ),
       );
+      if (response.conversationId != null) {
+        setConversationId(response.conversationId);
+      }
+      void loadConversations();
     } catch (err) {
       setMessages(previousMessages);
       setInput(message);
       setError(getErrorMessage(err, '请再试一次'));
+      void loadConversations();
     } finally {
       setSending(false);
       setStreamingId(null);
@@ -128,8 +148,43 @@ export default function AiScreen() {
     }
     setMessages([]);
     setInput('');
+    setConversationId(null);
     setStreamingId(null);
     setError(null);
+  }
+
+  function openHistory() {
+    if (sending || openingConversation) {
+      return;
+    }
+    setHistoryVisible(true);
+    void loadConversations();
+  }
+
+  async function handleSelectConversation(conversation: AiConversationSummary) {
+    if (sending || openingConversation) {
+      return;
+    }
+    setHistoryVisible(false);
+    setOpeningConversation(true);
+    setError(null);
+    try {
+      const detail = await aiApi.conversation(conversation.id);
+      setConversationId(detail.id);
+      setMessages(
+        detail.messages.map((message, index) => ({
+          id: `history-${detail.id}-${index}`,
+          role: message.role,
+          content: message.content,
+        })),
+      );
+      setStreamingId(null);
+      setInput('');
+    } catch (err) {
+      setError(getErrorMessage(err, '加载历史对话失败'));
+    } finally {
+      setOpeningConversation(false);
+    }
   }
 
   function renderMessage(message: ChatMessage) {
@@ -172,9 +227,15 @@ export default function AiScreen() {
     >
       <View style={[styles.header, { paddingTop: insets.top + 22 }]}>
         <View style={styles.headerLeft}>
-          <View style={styles.botIcon}>
+          <Pressable
+            onPress={openHistory}
+            disabled={sending || openingConversation}
+            accessibilityRole="button"
+            accessibilityLabel="打开最近对话"
+            style={({ pressed }) => [styles.botIcon, pressed && styles.pressed]}
+          >
             <MaterialCommunityIcons name="robot-outline" size={26} color={COLORS.primary} />
-          </View>
+          </Pressable>
           <View style={styles.headerText}>
             <Text variant="headlineSmall" style={styles.title}>
               AI 助手
@@ -184,17 +245,19 @@ export default function AiScreen() {
             </Text>
           </View>
         </View>
-        {messages.length > 0 ? (
-          <Button
-            compact
-            mode="text"
-            icon="refresh"
-            disabled={sending}
-            onPress={resetConversation}
-          >
-            新对话
-          </Button>
-        ) : null}
+        <View style={styles.headerActions}>
+          {messages.length > 0 ? (
+            <Button
+              compact
+              mode="text"
+              icon="plus"
+              disabled={sending || openingConversation}
+              onPress={resetConversation}
+            >
+              新对话
+            </Button>
+          ) : null}
+        </View>
       </View>
 
       <ScrollView
@@ -206,7 +269,14 @@ export default function AiScreen() {
           scrollRef.current?.scrollToEnd({ animated: true });
         }}
       >
-        {messages.length === 0 ? (
+        {openingConversation ? (
+          <View style={styles.historyLoading}>
+            <ActivityIndicator color={COLORS.primary} />
+            <Text variant="bodySmall" style={styles.historyLoadingText}>
+              正在打开历史对话…
+            </Text>
+          </View>
+        ) : messages.length === 0 ? (
           <View>
             <View style={styles.welcomeCard}>
               <Text variant="titleMedium" style={styles.welcomeTitle}>
@@ -214,6 +284,9 @@ export default function AiScreen() {
               </Text>
               <Text variant="bodySmall" style={styles.welcomeText}>
                 我可以根据你的书架推荐书、介绍一本书，或者帮你安排一周的阅读计划。
+              </Text>
+              <Text variant="bodySmall" style={styles.welcomeHint}>
+                之前聊过的内容，可以点左上角图标查看。
               </Text>
             </View>
             <Text variant="labelLarge" style={styles.suggestionsLabel}>
@@ -246,9 +319,7 @@ export default function AiScreen() {
             )}
           </View>
         ) : (
-          <>
-            {messages.map(renderMessage)}
-          </>
+          messages.map(renderMessage)
         )}
       </ScrollView>
 
@@ -292,7 +363,7 @@ export default function AiScreen() {
           onChangeText={setInput}
           multiline
           maxLength={1000}
-          disabled={sending}
+          disabled={sending || openingConversation}
           style={styles.input}
           outlineColor={COLORS.border}
           activeOutlineColor={COLORS.primary}
@@ -303,7 +374,7 @@ export default function AiScreen() {
           onPress={() => {
             void sendMessage(input, true);
           }}
-          disabled={sending || !input.trim()}
+          disabled={sending || openingConversation || !input.trim()}
           loading={sending}
           style={styles.sendButton}
           contentStyle={styles.sendButtonContent}
@@ -311,6 +382,25 @@ export default function AiScreen() {
           发送
         </Button>
       </View>
+
+      <AiConversationHistory
+        visible={historyVisible}
+        conversations={conversations}
+        loading={historyLoading}
+        currentConversationId={conversationId}
+        onClose={() => setHistoryVisible(false)}
+        onSelect={(conversation) => {
+          void handleSelectConversation(conversation);
+        }}
+        onNewChat={
+          sending || openingConversation
+            ? undefined
+            : () => {
+                setHistoryVisible(false);
+                resetConversation();
+              }
+        }
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -329,6 +419,10 @@ const styles = StyleSheet.create({
   },
   headerLeft: {
     flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -376,6 +470,11 @@ const styles = StyleSheet.create({
     color: '#475569',
     lineHeight: 21,
   },
+  welcomeHint: {
+    marginTop: 8,
+    color: COLORS.textMuted,
+    lineHeight: 18,
+  },
   suggestionsLabel: {
     marginTop: 20,
     marginBottom: 8,
@@ -384,6 +483,14 @@ const styles = StyleSheet.create({
   },
   suggestionsLoading: {
     marginTop: 16,
+  },
+  historyLoading: {
+    alignItems: 'center',
+    paddingTop: 48,
+  },
+  historyLoadingText: {
+    marginTop: 10,
+    color: COLORS.textMuted,
   },
   suggestionCard: {
     flexDirection: 'row',
