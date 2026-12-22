@@ -31,6 +31,7 @@ export default function ReaderScreen() {
   const contentRequestRef = useRef(0);
   const pageListRef = useRef<FlatList<string>>(null);
   const pendingPageRef = useRef<number | 'last' | null>(null);
+  const suppressPageScrollRef = useRef(false);
 
   const [book, setBook] = useState<Book | null>(null);
   const [chapters, setChapters] = useState<ChapterSummary[]>([]);
@@ -141,8 +142,12 @@ export default function ReaderScreen() {
       : Math.min(pendingPageRef.current, pages.length - 1);
     pendingPageRef.current = null;
     setPageIndex(target);
+    suppressPageScrollRef.current = true;
     requestAnimationFrame(() => {
       pageListRef.current?.scrollToIndex({ index: target, animated: false });
+      setTimeout(() => {
+        suppressPageScrollRef.current = false;
+      }, 350);
     });
   }, [content?.chapterId, pages.length]);
 
@@ -152,6 +157,9 @@ export default function ReaderScreen() {
   const hasNextChapter = chapterIndex < chapters.length - 1;
 
   function handlePageScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
+    if (suppressPageScrollRef.current) {
+      return;
+    }
     const nextPage = Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width));
     const clamped = Math.max(0, Math.min(nextPage, Math.max(0, pages.length - 1)));
     if (clamped !== pageIndex) {
@@ -160,8 +168,12 @@ export default function ReaderScreen() {
   }
 
   function scrollToPage(index: number) {
+    suppressPageScrollRef.current = true;
     setPageIndex(index);
     pageListRef.current?.scrollToIndex({ index, animated: true });
+    setTimeout(() => {
+      suppressPageScrollRef.current = false;
+    }, 350);
   }
 
   function changeChapter(delta: number, targetPage: number | 'last') {
@@ -263,6 +275,12 @@ export default function ReaderScreen() {
                 showsHorizontalScrollIndicator={false}
                 onScroll={handlePageScroll}
                 scrollEventThrottle={16}
+                onScrollBeginDrag={() => {
+                  suppressPageScrollRef.current = false;
+                }}
+                onMomentumScrollEnd={() => {
+                  suppressPageScrollRef.current = false;
+                }}
                 getItemLayout={(_, index) => ({
                   length: width,
                   offset: width * index,
