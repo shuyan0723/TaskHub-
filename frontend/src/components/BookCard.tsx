@@ -12,7 +12,7 @@ interface BookCardProps {
 }
 
 export function coverHeightFor(book: Book): number {
-  return 148 + (Math.abs(book.id) % 3) * 28;
+  return 138 + (Math.abs(book.id) % 3) * 24;
 }
 
 export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps) {
@@ -27,7 +27,7 @@ export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps)
       accessibilityLabel={`查看《${book.title}》`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <BookCover book={book} height={coverHeightFor(book)} />
+      <BookCover book={book} height={coverHeightFor(book)} radius={12} />
       <Text variant="titleSmall" style={styles.title} numberOfLines={2}>
         {book.title}
       </Text>
@@ -49,9 +49,9 @@ export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps)
 const styles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    padding: 8,
-    marginBottom: 14,
+    borderRadius: 16,
+    padding: 6,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -59,20 +59,20 @@ const styles = StyleSheet.create({
     opacity: 0.82,
   },
   title: {
-    marginTop: 10,
+    marginTop: 8,
     fontWeight: '700',
     color: COLORS.text,
     lineHeight: 20,
   },
   author: {
-    marginTop: 4,
+    marginTop: 3,
     color: COLORS.textMuted,
   },
   metaRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 8,
+    marginTop: 6,
     gap: 6,
   },
   tag: {

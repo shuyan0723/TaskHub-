@@ -62,9 +62,12 @@ public class BookService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<BookResponse> homeFeed(int page, int size) {
+    public PageResponse<BookResponse> homeFeed(int page, int size, String tag, String language) {
         validatePage(page, size);
-        Page<Book> result = bookRepository.findHomeFeed(PageRequest.of(page, size));
+        String normalizedTag = tag == null || tag.isBlank() ? null : tag.trim();
+        String normalizedLanguage = language == null || language.isBlank() ? null : language.trim().toLowerCase();
+        Page<Book> result = bookRepository.findHomeFeed(
+                normalizedTag, normalizedLanguage, PageRequest.of(page, size));
         return PageResponse.from(result.map(this::toResponse));
     }
 

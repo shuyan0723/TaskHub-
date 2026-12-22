@@ -33,9 +33,11 @@ public class HomeController {
     @GetMapping
     public ApiResponse<HomeResponse> home(
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String tag,
+            @RequestParam(required = false) String language) {
         PageResponse<BookResponse> recommendations =
-                bookService.homeFeed(page, size);
+                bookService.homeFeed(page, size, tag, language);
         return ApiResponse.ok(new HomeResponse(List.of(), recommendations));
     }
 }

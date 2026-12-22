@@ -14,7 +14,7 @@
 - 用户头像上传、个人资料
 - 内容安全审核和“去 AI 腔”回答风格控制
 
-> **当前状态**：阶段 0–2 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1441 本公版书（1000 英文 + 441 中文），首页优先展示中文书，书籍/章节接口已开放；手机端首页双列瀑布流、书籍详情、我的/头像已接入；发现、AI 助手、书架仍为占位页，下一步进入阶段 3（书架、阅读器、阅读进度）。
+> **当前状态**：阶段 0–2 已完成。旧 TaskHub 任务、管理员相关后端与手机端代码已删除；新建了 `bookhub` 数据库；已导入 1441 本公版书（1000 英文 + 441 中文），首页优先展示中文书，书籍/章节接口已开放；手机端首页双列瀑布流（分类筛选）、书单 Tab、书籍详情、我的/头像已接入；AI 助手、书架仍为占位页，下一步进入阶段 3（书架、阅读器、阅读进度）。
 >
 > 详细的逐步开发方案（每一步改什么功能、哪些文件、怎么测试）见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。
 
@@ -306,7 +306,7 @@ select count(*) from books;
 | 认证 | `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/users/me` |
 | 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar` |
 | 头像文件 | `GET /api/files/avatars/{filename}`（公开读取） |
-| 首页 | `GET /api/home` |
+| 首页 | `GET /api/home`（可选 `tag`、`language`，支持分类筛选） |
 | 书籍 | `GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架 | `GET /api/shelf`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}` |
 | 阅读进度 | `GET /api/books/{bookId}/progress`、`PUT /api/books/{bookId}/progress`、`GET /api/reading/continue` |

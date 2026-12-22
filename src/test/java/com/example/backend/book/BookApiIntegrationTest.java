@@ -129,12 +129,14 @@ class BookApiIntegrationTest extends ApiIntegrationTestSupport {
     void homeFeedPrioritizesChineseBooks() throws Exception {
         String token = registerAndGetToken(uniqueUsername());
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        Tag tag = tagRepository.save(new Tag("ZH-Test-Tag-" + suffix));
 
         Book chineseBook = new Book();
         chineseBook.setTitle("中文测试书 " + suffix);
         chineseBook.setLanguage("zh");
         chineseBook.setSource("TEST");
         chineseBook.setSourceId("zh-" + suffix);
+        chineseBook.getTags().add(tag);
         bookRepository.save(chineseBook);
 
         Book englishBook = new Book();
@@ -150,5 +152,15 @@ class BookApiIntegrationTest extends ApiIntegrationTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.recommendations.content[0].language").value("zh"));
+
+        mockMvc.perform(get("/api/home")
+                        .param("tag", "ZH-Test-Tag-" + suffix)
+                        .param("page", "0")
+                        .param("size", "20")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.recommendations.content[0].title")
+                        .value("中文测试书 " + suffix))
+                .andExpect(jsonPath("$.data.recommendations.totalElements").value(1));
     }
 }

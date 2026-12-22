@@ -19,26 +19,34 @@ interface BookCoverProps {
   book: Pick<Book, 'id' | 'title' | 'authors' | 'coverUrl'>;
   height: number;
   radius?: number;
+  width?: number;
+  compact?: boolean;
 }
 
-export function BookCover({ book, height, radius = 18 }: BookCoverProps) {
+export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
   const coverUrl = resolveAssetUrl(book.coverUrl);
   const [background, accent] = COVER_PALETTES[Math.abs(book.id) % COVER_PALETTES.length];
 
   return (
-    <View style={[styles.cover, { height, borderRadius: radius, backgroundColor: background }]}>
+    <View style={[styles.cover, { height, width, borderRadius: radius, backgroundColor: background }]}>
       {coverUrl ? (
         <Image source={{ uri: coverUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
       ) : (
         <>
           <View style={[styles.bubbleLarge, { backgroundColor: accent }]} />
           <View style={[styles.bubbleSmall, { backgroundColor: accent }]} />
-          <Text variant="titleMedium" style={styles.coverTitle} numberOfLines={4}>
+          <Text
+            variant={compact ? 'labelLarge' : 'titleMedium'}
+            style={styles.coverTitle}
+            numberOfLines={compact ? 3 : 4}
+          >
             {book.title}
           </Text>
-          <Text variant="labelSmall" style={styles.coverAuthor} numberOfLines={1}>
-            {book.authors[0] ?? '公版书'}
-          </Text>
+          {compact ? null : (
+            <Text variant="labelSmall" style={styles.coverAuthor} numberOfLines={1}>
+              {book.authors[0] ?? '公版书'}
+            </Text>
+          )}
         </>
       )}
     </View>

@@ -27,11 +27,11 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="discover"
+        name="booklists"
         options={{
-          title: '发现',
+          title: '书单',
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="compass-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
+            <MaterialCommunityIcons name="book-multiple-outline" color={typeof color === 'string' ? color : COLORS.textMuted} size={size} />
           ),
         }}
       />

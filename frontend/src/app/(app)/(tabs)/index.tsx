@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -12,7 +13,8 @@ import { Button, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/auth/AuthContext';
-import { BookCard, coverHeightFor } from '@/components/BookCard';
+import { BookMasonry } from '@/components/BookMasonry';
+import { BOOK_CATEGORIES } from '@/constants/bookCategories';
 import { useHomeBooks } from '@/hooks/useHomeBooks';
 import { COLORS } from '@/theme';
 import type { Book } from '@/types/book';
@@ -21,6 +23,9 @@ export default function HomeScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
+  const [categoryKey, setCategoryKey] = useState('all');
+  const category = BOOK_CATEGORIES.find((item) => item.key === categoryKey) ?? BOOK_CATEGORIES[0];
+
   const {
     items,
     totalElements,
@@ -31,27 +36,9 @@ export default function HomeScreen() {
     error,
     loadMore,
     refresh,
-  } = useHomeBooks();
+  } = useHomeBooks({ tag: category.tag, language: category.language });
 
   const displayName = user?.nickname || user?.username || '读者';
-
-  const { left, right } = useMemo(() => {
-    const leftColumn: Book[] = [];
-    const rightColumn: Book[] = [];
-    let leftHeight = 0;
-    let rightHeight = 0;
-    for (const book of items) {
-      const estimatedHeight = coverHeightFor(book) + 112;
-      if (leftHeight <= rightHeight) {
-        leftColumn.push(book);
-        leftHeight += estimatedHeight;
-      } else {
-        rightColumn.push(book);
-        rightHeight += estimatedHeight;
-      }
-    }
-    return { left: leftColumn, right: rightColumn };
-  }, [items]);
 
   function handleBookPress(book: Book) {
     router.push(`/book/${book.id}`);
@@ -73,11 +60,49 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      <View style={styles.categoryBar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryContent}
+        >
+          {BOOK_CATEGORIES.map((item) => {
+            const active = item.key === categoryKey;
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => setCategoryKey(item.key)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[
+                  styles.categoryPill,
+                  active && { backgroundColor: item.tint, borderColor: item.color },
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name={item.icon}
+                  size={14}
+                  color={active ? item.color : COLORS.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.categoryLabel,
+                    active && { color: item.color, fontWeight: '700' },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      </View>
+
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={COLORS.primary} />
           <Text variant="bodySmall" style={styles.loadingText}>
-            正在为你去书架上找书…
+            正在翻找{categoryKey === 'all' ? '书架' : category.label}里的书…
           </Text>
         </View>
       ) : error && items.length === 0 ? (
@@ -97,10 +122,18 @@ export default function HomeScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.center}>
-          <Text variant="titleMedium">书架还是空的</Text>
+          <Text variant="titleMedium">这个分类下还没有书</Text>
           <Text variant="bodySmall" style={styles.errorText}>
-            稍后再来，或者下拉刷新试试。
+            换一个分类，或者下拉刷新试试。
           </Text>
+          <Button
+            mode="outlined"
+            onPress={() => {
+              setCategoryKey('all');
+            }}
+          >
+            回到全部
+          </Button>
         </View>
       ) : (
         <ScrollView
@@ -144,27 +177,16 @@ export default function HomeScreen() {
           <View style={styles.sectionHeader}>
             <View>
               <Text variant="titleMedium" style={styles.sectionTitle}>
-                为你推荐
+                {categoryKey === 'all' ? '为你推荐' : category.label}
               </Text>
               <Text variant="bodySmall" style={styles.sectionSubtitle}>
-                公版书 · 共 {totalElements} 本
+                {categoryKey === 'all' ? '公版书' : category.description} · 共 {totalElements} 本
               </Text>
             </View>
-            <MaterialCommunityIcons name="star-four-points-outline" size={20} color="#d97706" />
+            <MaterialCommunityIcons name={category.icon} size={20} color={category.color} />
           </View>
 
-          <View style={styles.columns}>
-            <View style={styles.column}>
-              {left.map((book) => (
-                <BookCard key={book.id} book={book} onPress={handleBookPress} />
-              ))}
-            </View>
-            <View style={styles.column}>
-              {right.map((book) => (
-                <BookCard key={book.id} book={book} onPress={handleBookPress} />
-              ))}
-            </View>
-          </View>
+          <BookMasonry books={items} onPress={handleBookPress} />
 
           {loadingMore ? (
             <ActivityIndicator style={styles.footerLoader} color={COLORS.primary} />
@@ -189,7 +211,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingBottom: 14,
+    paddingBottom: 10,
     backgroundColor: COLORS.background,
   },
   headerText: {
@@ -213,6 +235,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  categoryBar: {
+    paddingBottom: 10,
+  },
+  categoryContent: {
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  categoryLabel: {
+    color: COLORS.textMuted,
+    fontSize: 13,
+  },
   center: {
     flex: 1,
     alignItems: 'center',
@@ -230,8 +274,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   content: {
-    paddingHorizontal: 16,
-    paddingBottom: 28,
+    paddingHorizontal: 10,
+    paddingBottom: 24,
   },
   errorBanner: {
     flexDirection: 'row',
@@ -253,8 +297,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
-    marginBottom: 14,
+    marginTop: 2,
+    marginBottom: 10,
     paddingHorizontal: 4,
   },
   sectionTitle: {
@@ -262,24 +306,16 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   sectionSubtitle: {
-    marginTop: 3,
+    marginTop: 2,
     color: COLORS.textMuted,
   },
-  columns: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'flex-start',
-  },
-  column: {
-    flex: 1,
-  },
   footerLoader: {
-    marginVertical: 16,
+    marginVertical: 12,
   },
   endText: {
     textAlign: 'center',
     color: COLORS.textMuted,
-    marginTop: 10,
+    marginTop: 6,
     marginBottom: 8,
   },
 });

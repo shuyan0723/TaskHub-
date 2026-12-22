@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificationExecutor<Book> {
 
@@ -15,8 +16,15 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     boolean existsBySourceAndSourceId(String source, String sourceId);
 
     @Query(
-            value = "SELECT b FROM Book b ORDER BY CASE WHEN LOWER(b.language) LIKE 'zh%' THEN 0 ELSE 1 END, b.id DESC",
-            countQuery = "SELECT count(b) FROM Book b"
+            value = "SELECT b FROM Book b "
+                    + "WHERE (:tag IS NULL OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
+                    + "AND (:language IS NULL OR LOWER(b.language) = :language) "
+                    + "ORDER BY CASE WHEN LOWER(b.language) LIKE 'zh%' THEN 0 ELSE 1 END, b.id DESC",
+            countQuery = "SELECT count(b) FROM Book b "
+                    + "WHERE (:tag IS NULL OR EXISTS (SELECT 1 FROM b.tags t WHERE t.name = :tag)) "
+                    + "AND (:language IS NULL OR LOWER(b.language) = :language)"
     )
-    Page<Book> findHomeFeed(Pageable pageable);
+    Page<Book> findHomeFeed(@Param("tag") String tag,
+                            @Param("language") String language,
+                            Pageable pageable);
 }
