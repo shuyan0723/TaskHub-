@@ -47,7 +47,7 @@ export function BookMasonry({ books, onPress }: BookMasonryProps) {
 const styles = StyleSheet.create({
   columns: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 4,
     alignItems: 'flex-start',
   },
   column: {
