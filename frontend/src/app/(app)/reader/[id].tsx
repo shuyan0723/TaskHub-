@@ -27,7 +27,10 @@ import { paginateText } from '@/utils/paginateText';
 
 const PAPER_BACKGROUND = '#fbf7ee';
 const PAGE_LINE_HEIGHT = 31;
-const AUTO_PLAY_INTERVAL_MS = 10000;
+const AUTO_PLAY_MIN_SECONDS = 3;
+const AUTO_PLAY_MAX_SECONDS = 17;
+const DEFAULT_AUTO_PLAY_SECONDS = 10;
+const SPEED_THUMB_SIZE = 22;
 const CHAPTER_ROW_HEIGHT = 52;
 
 export default function ReaderScreen() {
@@ -55,6 +58,8 @@ export default function ReaderScreen() {
   const [menuVisible, setMenuVisible] = useState(false);
   const [menuMode, setMenuMode] = useState<'menu' | 'chapters'>('menu');
   const [autoPlay, setAutoPlay] = useState(false);
+  const [autoPlaySeconds, setAutoPlaySeconds] = useState(DEFAULT_AUTO_PLAY_SECONDS);
+  const [speedSliderWidth, setSpeedSliderWidth] = useState(0);
 
   const loadBook = useCallback(async () => {
     if (!Number.isInteger(bookId) || bookId <= 0) {
@@ -253,15 +258,6 @@ export default function ReaderScreen() {
     setChapterIndex(index);
   }, [chapterIndex, chapters.length]);
 
-  const showCurrentChapter = useCallback(() => {
-    setMenuVisible(false);
-    const chapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
-    showMessage(
-      '这是哪个章节',
-      `第 ${chapterIndex + 1} / ${chapters.length} 章 · ${chapterTitle}`,
-    );
-  }, [chapterIndex, chapters, content]);
-
   const readerPanResponder = useMemo(
     () =>
       PanResponder.create({
@@ -295,6 +291,38 @@ export default function ReaderScreen() {
 
   const currentChapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
   const sheetListHeight = Math.max(220, Math.min(height * 0.55, 460));
+  const autoPlaySpeedRatio =
+    (AUTO_PLAY_MAX_SECONDS - autoPlaySeconds) / (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS);
+  const speedSliderUsableWidth = Math.max(1, speedSliderWidth - SPEED_THUMB_SIZE);
+  const speedThumbLeft = autoPlaySpeedRatio * speedSliderUsableWidth;
+  const speedFillWidth = speedThumbLeft + SPEED_THUMB_SIZE / 2;
+
+  const updateAutoPlaySpeed = useCallback((locationX: number) => {
+    if (speedSliderWidth <= 0) {
+      return;
+    }
+    const usableWidth = Math.max(1, speedSliderWidth - SPEED_THUMB_SIZE);
+    const ratio = Math.max(
+      0,
+      Math.min(1, (locationX - SPEED_THUMB_SIZE / 2) / usableWidth),
+    );
+    const seconds = Math.round(
+      AUTO_PLAY_MAX_SECONDS - ratio * (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS),
+    );
+    setAutoPlaySeconds(seconds);
+  }, [speedSliderWidth]);
+
+  const speedSliderPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (event) => updateAutoPlaySpeed(event.nativeEvent.locationX),
+        onPanResponderMove: (event) => updateAutoPlaySpeed(event.nativeEvent.locationX),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [updateAutoPlaySpeed],
+  );
 
   useEffect(() => {
     if (!autoPlay || menuVisible || contentLoading || loading || error || pages.length === 0) {
@@ -307,9 +335,10 @@ export default function ReaderScreen() {
     }
     const timer = setTimeout(() => {
       handleNextPage();
-    }, AUTO_PLAY_INTERVAL_MS);
+    }, autoPlaySeconds * 1000);
     return () => clearTimeout(timer);
   }, [
+    autoPlaySeconds,
     autoPlay,
     chapterIndex,
     chapters.length,
@@ -638,36 +667,40 @@ export default function ReaderScreen() {
                           </View>
                           <View style={styles.menuText}>
                             <Text style={styles.menuLabel}>自动播放下一页</Text>
-                            <Text style={styles.menuDescription}>开启后每 10 秒自动翻页</Text>
+                            <Text style={styles.menuDescription}>
+                              开启后每 {autoPlaySeconds} 秒自动翻页
+                            </Text>
                           </View>
                           <Text style={styles.menuValue}>{autoPlay ? '已开启' : '未开启'}</Text>
                         </Pressable>
-                        <Pressable
-                          onPress={showCurrentChapter}
-                          accessibilityRole="button"
-                          accessibilityLabel="查看当前章节"
-                          style={({ pressed }) => [
-                            styles.menuRow,
-                            pressed && styles.rowPressed,
-                          ]}
-                        >
-                          <View style={styles.menuIcon}>
-                            <MaterialCommunityIcons
-                              name="help-circle-outline"
-                              size={22}
-                              color={COLORS.primary}
-                            />
+                        <View style={styles.speedControl}>
+                          <View style={styles.speedSliderRow}>
+                            <Text style={styles.speedSliderLabel}>慢</Text>
+                            <View
+                              style={styles.speedSlider}
+                              onLayout={(event) => setSpeedSliderWidth(event.nativeEvent.layout.width)}
+                              {...speedSliderPanResponder.panHandlers}
+                            >
+                              <View pointerEvents="none" style={styles.speedTrack} />
+                              <View
+                                pointerEvents="none"
+                                style={[styles.speedFill, { width: speedFillWidth }]}
+                              />
+                              <View
+                                pointerEvents="none"
+                                style={[
+                                  styles.speedThumb,
+                                  {
+                                    left: speedThumbLeft,
+                                    backgroundColor: '#ffffff',
+                                    borderColor: COLORS.primary,
+                                  },
+                                ]}
+                              />
+                            </View>
+                            <Text style={styles.speedSliderLabel}>快</Text>
                           </View>
-                          <View style={styles.menuText}>
-                            <Text style={styles.menuLabel}>这是哪个章节</Text>
-                            <Text style={styles.menuDescription} numberOfLines={1}>
-                              {currentChapterTitle}
-                            </Text>
-                          </View>
-                          <Text style={styles.menuValue}>
-                            {chapterIndex + 1}/{chapters.length}
-                          </Text>
-                        </Pressable>
+                        </View>
                         <Pressable
                           onPress={() => setMenuMode('chapters')}
                           accessibilityRole="button"
@@ -877,6 +910,58 @@ const baseStyles = StyleSheet.create({
     marginLeft: 8,
     color: COLORS.textMuted,
     fontSize: 12,
+  },
+  speedControl: {
+    marginTop: -4,
+    paddingLeft: 50,
+    paddingRight: 10,
+    paddingBottom: 6,
+  },
+  speedSliderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  speedSliderLabel: {
+    width: 16,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    textAlign: 'center',
+  },
+  speedSlider: {
+    flex: 1,
+    height: 32,
+    justifyContent: 'center',
+  },
+  speedTrack: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 14,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.border,
+  },
+  speedFill: {
+    position: 'absolute',
+    left: 0,
+    top: 14,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.primary,
+  },
+  speedThumb: {
+    position: 'absolute',
+    top: 5,
+    width: SPEED_THUMB_SIZE,
+    height: SPEED_THUMB_SIZE,
+    borderRadius: SPEED_THUMB_SIZE / 2,
+    borderWidth: 3,
+    shadowColor: '#000000',
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   chapterRow: {
     height: CHAPTER_ROW_HEIGHT,
