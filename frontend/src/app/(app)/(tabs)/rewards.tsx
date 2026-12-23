@@ -9,12 +9,13 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Button, Card, ProgressBar, Text } from 'react-native-paper';
+import { Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { rewardsApi } from '@/api/rewards';
 import { RewardMall } from '@/components/RewardMall';
 import { RewardOrders } from '@/components/RewardOrders';
+import { RewardReadingGarden } from '@/components/RewardReadingGarden';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import { useColorMode } from '@/themeMode';
@@ -132,9 +133,6 @@ export default function RewardsScreen() {
     void load('silent');
   }
 
-  const todayCoins = summary?.todayCoins ?? 0;
-  const dailyLimit = summary?.dailyCoinLimit ?? 300;
-  const progress = dailyLimit > 0 ? Math.min(1, todayCoins / dailyLimit) : 0;
   const pageTitle = activeTab === 'center'
     ? '福利中心'
     : activeTab === 'mall'
@@ -258,77 +256,14 @@ export default function RewardsScreen() {
             </View>
           </Pressable>
 
-          <Card style={styles.card} mode="outlined">
-            <Card.Content>
-              <View style={styles.rowBetween}>
-                <View style={styles.sectionHeading}>
-                  <View style={styles.sectionIcon}>
-                    <MaterialCommunityIcons
-                      name="book-open-page-variant-outline"
-                      size={17}
-                      color={COLORS.primary}
-                    />
-                  </View>
-                  <Text
-                    variant="titleMedium"
-                    style={[styles.sectionTitle, styles.sectionTitleInline]}
-                  >
-                    今日阅读
-                  </Text>
-                </View>
-                <View style={styles.readingTimePill}>
-                  <Text style={styles.readingTime}>
-                    {formatDuration(summary.todayReadingSeconds)}
-                  </Text>
-                </View>
-              </View>
-              <ProgressBar
-                progress={progress}
-                color="#2563eb"
-                style={styles.progressBar}
-              />
-              <View style={styles.readingStats}>
-                <View style={styles.readingStat}>
-                  <Text style={styles.readingStatLabel}>今日金币</Text>
-                  <Text style={styles.readingStatValue}>
-                    {summary.todayCoins}
-                    <Text style={styles.readingStatMuted}> / {summary.dailyCoinLimit}</Text>
-                  </Text>
-                </View>
-                <View style={styles.readingStatDivider} />
-                <View style={styles.readingStat}>
-                  <Text style={styles.readingStatLabel}>每日上限</Text>
-                  <Text style={styles.readingStatValue}>
-                    {summary.dailyReadingMinutes}
-                    <Text style={styles.readingStatMuted}> 分钟</Text>
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.actionRow}>
-                <Button
-                  mode="contained"
-                  icon="book-open-page-variant-outline"
-                  onPress={() => router.push('/')}
-                  style={styles.actionButton}
-                >
-                  去读书
-                </Button>
-                <Button
-                  mode="contained-tonal"
-                  icon={summary.checkedInToday ? 'check-circle-outline' : 'calendar-check'}
-                  onPress={() => {
-                    void handleCheckin();
-                  }}
-                  loading={checking}
-                  disabled={summary.checkedInToday || checking}
-                  style={styles.actionButton}
-                >
-                  {summary.checkedInToday ? '今日已签到' : `签到 +${summary.checkinReward}`}
-                </Button>
-              </View>
-            </Card.Content>
-          </Card>
+          <RewardReadingGarden
+            summary={summary}
+            checking={checking}
+            onRead={() => router.push('/')}
+            onCheckin={() => {
+              void handleCheckin();
+            }}
+          />
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
@@ -625,91 +560,10 @@ const baseStyles = StyleSheet.create({
     borderColor: COLORS.border,
     borderRadius: 16,
   },
-  rowBetween: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   sectionTitle: {
     fontWeight: '700',
     color: COLORS.text,
     marginBottom: 8,
-  },
-  sectionHeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  sectionTitleInline: {
-    marginBottom: 0,
-  },
-  sectionIcon: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
-    backgroundColor: '#eff6ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readingTimePill: {
-    marginBottom: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#eff6ff',
-  },
-  readingTime: {
-    color: '#1d4ed8',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  progressBar: {
-    height: 9,
-    borderRadius: 9,
-    marginTop: 2,
-    marginBottom: 12,
-    backgroundColor: '#e2e8f0',
-  },
-  readingStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: '#f8fafc',
-  },
-  readingStat: {
-    flex: 1,
-  },
-  readingStatDivider: {
-    width: 1,
-    alignSelf: 'stretch',
-    marginHorizontal: 12,
-    backgroundColor: '#e2e8f0',
-  },
-  readingStatLabel: {
-    color: COLORS.textMuted,
-    fontSize: 11,
-  },
-  readingStatValue: {
-    marginTop: 3,
-    color: COLORS.text,
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  readingStatMuted: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 16,
-  },
-  actionButton: {
-    flex: 1,
   },
   ruleRow: {
     flexDirection: 'row',
