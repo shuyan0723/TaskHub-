@@ -57,7 +57,7 @@ public class AiService {
             reply = aiClient.chat(modelMessages);
             fallback = false;
         } catch (AiClientException ex) {
-            reply = fallbackReply(userId, message);
+            reply = fallbackReply(userId, conversationId, message);
             fallback = true;
         }
         conversationService.appendMessage(conversationId, "assistant", reply);
@@ -87,7 +87,7 @@ public class AiService {
             try {
                 modelMessages = buildModelMessages(userId, conversationId);
             } catch (RuntimeException ex) {
-                String fallback = fallbackReply(userId, message);
+                String fallback = fallbackReply(userId, conversationId, message);
                 appendAssistant(conversationId, fallback);
                 sendFallback(emitter, fallback, conversationId);
                 return;
@@ -117,7 +117,7 @@ public class AiService {
                             "conversationId", conversationId
                     ));
                 } else {
-                    String fallback = fallbackReply(userId, message);
+                    String fallback = fallbackReply(userId, conversationId, message);
                     appendAssistant(conversationId, fallback);
                     sendFallback(emitter, fallback, conversationId);
                 }
@@ -141,10 +141,11 @@ public class AiService {
     }
 
     private List<AiChatMessage> buildModelMessages(Long userId, Long conversationId) {
+        List<AiChatMessage> history = conversationService.recentHistory(conversationId);
         List<AiChatMessage> modelMessages = new ArrayList<>();
-        modelMessages.add(new AiChatMessage("system", contextService.buildSystemPrompt(userId)));
+        modelMessages.add(new AiChatMessage("system", contextService.buildSystemPrompt(userId, history)));
 
-        for (AiChatMessage historyMessage : conversationService.recentHistory(conversationId)) {
+        for (AiChatMessage historyMessage : history) {
             String content = historyMessage.content() == null ? "" : historyMessage.content().trim();
             if (content.isEmpty()) {
                 continue;
@@ -168,9 +169,10 @@ public class AiService {
         return message;
     }
 
-    private String fallbackReply(Long userId, String message) {
+    private String fallbackReply(Long userId, Long conversationId, String message) {
         try {
-            return contextService.buildFallbackReply(userId, message);
+            return contextService.buildFallbackReply(
+                    userId, message, conversationService.recentHistory(conversationId));
         } catch (RuntimeException ex) {
             return GENERIC_FALLBACK;
         }

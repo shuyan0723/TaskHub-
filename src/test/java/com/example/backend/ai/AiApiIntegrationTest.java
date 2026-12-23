@@ -34,6 +34,8 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.example.backend.book.Book;
 import com.example.backend.book.BookRepository;
+import com.example.backend.book.Tag;
+import com.example.backend.book.TagRepository;
 import com.example.backend.support.ApiIntegrationTestSupport;
 
 @SpringBootTest
@@ -43,6 +45,9 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
 
     @Autowired
     private BookRepository bookRepository;
+
+    @Autowired
+    private TagRepository tagRepository;
 
     @MockitoBean
     private AiClient aiClient;
@@ -123,6 +128,8 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                 !messages.isEmpty()
                         && "system".equals(messages.get(0).role())
                         && messages.get(0).content().contains(title)
+                        && messages.get(0).content().contains("还有别的吗")
+                        && messages.get(0).content().contains("不要每轮都复述书架")
                         && messages.size() == 2
                         && "user".equals(messages.get(1).role())
                         && "帮我推荐一本书".equals(messages.get(1).content())
@@ -156,6 +163,111 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.fallback").value(true))
                 .andExpect(jsonPath("$.data.reply", containsString("你好")))
                 .andExpect(jsonPath("$.data.reply", not(containsString("不可用"))));
+    }
+
+    @Test
+    void promptIncludesGenreSearchResultsForCurrentQuestion() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        addToShelf(auth, saveBook("书架背景书" + suffix, "zh", null).getId());
+        String sciFiTitle = "科幻检索结果" + suffix;
+        saveBook(sciFiTitle, "zh", "Science fiction");
+        when(aiClient.chat(anyList())).thenReturn("可以看看。");
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"推荐几本科幻小说\",\"history\":[]}"))
+                .andExpect(status().isOk());
+
+        verify(aiClient).chat(argThat(messages ->
+                messages.size() == 2
+                        && messages.get(0).content().contains("按用户当前问题在站内书库检索「科幻」的结果")
+                        && messages.get(0).content().contains(sciFiTitle)
+        ));
+    }
+
+    @Test
+    void fallbackGenreRecommendationUsesRequestedTopic() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String shelfTitle = "复读书架测试" + suffix;
+        String sciFiTitle = "科幻候选测试" + suffix;
+        addToShelf(auth, saveBook(shelfTitle, "zh", null).getId());
+        saveBook(sciFiTitle, "zh", "Science fiction");
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"推荐几本科幻小说\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString(sciFiTitle)))
+                .andExpect(jsonPath("$.data.reply", not(containsString(shelfTitle))));
+    }
+
+    @Test
+    void fallbackModernLiteratureDoesNotDumpShelf() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        String shelfTitle = "古典书架测试" + suffix;
+        addToShelf(auth, saveBook(shelfTitle, "zh", null).getId());
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"你有现代文学推荐吗\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("现代文学")))
+                .andExpect(jsonPath("$.data.reply", containsString("暂时没有找到")))
+                .andExpect(jsonPath("$.data.reply", not(containsString(shelfTitle))));
+    }
+
+    @Test
+    void fallbackMoreDoesNotRepeatRecommendedBooks() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        addToShelf(auth, saveBook("书架同主题" + suffix, "zh", "Novels").getId());
+        String oldest = "候选一" + suffix;
+        String newest = "候选四" + suffix;
+        saveBook(oldest, "zh", "Novels");
+        saveBook("候选二" + suffix, "zh", "Novels");
+        saveBook("候选三" + suffix, "zh", "Novels");
+        saveBook(newest, "zh", "Novels");
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        MvcResult first = mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"帮我推荐几本书\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString(newest)))
+                .andReturn();
+        long conversationId = objectMapper
+                .readTree(first.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .path("data").path("conversationId").asLong();
+        String secondBody = objectMapper.writeValueAsString(Map.of(
+                "message", "还有别的吗",
+                "conversationId", conversationId,
+                "history", java.util.List.of()
+        ));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(secondBody))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString(oldest)))
+                .andExpect(jsonPath("$.data.reply", not(containsString(newest))));
     }
 
     @Test
@@ -237,6 +349,28 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andReturn();
         String body = new String(streamResult.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
         assertThat(body, containsString("第一段"));
+    }
+
+    private void addToShelf(String auth, Long bookId) throws Exception {
+        mockMvc.perform(put("/api/shelf/{bookId}", bookId)
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"READING\"}"))
+                .andExpect(status().isOk());
+    }
+
+    private Book saveBook(String title, String language, String tagName) {
+        Book book = new Book();
+        book.setTitle(title);
+        book.setLanguage(language);
+        book.setSource("TEST");
+        book.setSourceId("fallback-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16));
+        if (tagName != null) {
+            Tag tag = tagRepository.findByName(tagName)
+                    .orElseGet(() -> tagRepository.save(new Tag(tagName)));
+            book.getTags().add(tag);
+        }
+        return bookRepository.save(book);
     }
 
 }

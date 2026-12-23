@@ -1,10 +1,26 @@
 package com.example.backend.ai;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
+import jakarta.persistence.criteria.Subquery;
+
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.backend.ai.dto.AiChatMessage;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
 import com.example.backend.book.Author;
 import com.example.backend.book.Book;
@@ -26,6 +42,17 @@ public class AiContextService {
 
     private static final int MAX_SHELF_BOOKS = 6;
     private static final int MAX_CANDIDATES = 6;
+    private static final int MAX_FALLBACK_CANDIDATES = 20;
+    private static final int MAX_FALLBACK_RESULTS = 3;
+    private static final String NO_MATCH = "__none__";
+    private static final Pattern TITLE_PATTERN = Pattern.compile("《([^《》]{1,60})》");
+    private static final Pattern MORE_INTENT = Pattern.compile(
+            "还有别的|还有吗|还有没有|换一批|换几本|换一本|再来|再推荐|其他推荐|其它推荐|别的推荐|别的书|还有什么");
+    private static final Pattern RECOMMEND_INTENT = Pattern.compile(
+            "推荐|读什么|看什么|有什么书|找书|书单|想读|适合.*读");
+    private static final Pattern PLAN_INTENT = Pattern.compile(
+            "阅读计划|读书计划|一周.*读|每天.*读|一周.*看完");
+    private static final Map<String, List<String>> GENRE_TAGS = createGenreTags();
 
     private final ShelfItemRepository shelfItemRepository;
     private final RecommendationService recommendationService;
@@ -41,13 +68,27 @@ public class AiContextService {
 
     @Transactional(readOnly = true)
     public String buildSystemPrompt(Long userId) {
+        return buildSystemPrompt(userId, List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public String buildSystemPrompt(Long userId, List<AiChatMessage> history) {
+        List<AiChatMessage> safeHistory = history == null ? List.of() : history;
+        String currentQuestion = lastUserMessage(safeHistory);
+        List<AiChatMessage> priorMessages = priorMessages(safeHistory);
+        Set<String> seenTitles = mentionedTitles(priorMessages);
+
         List<ShelfItem> shelfItems = shelfItemRepository.findByUserIdOrderByUpdatedAtDesc(userId)
                 .stream()
                 .limit(MAX_SHELF_BOOKS)
                 .toList();
         List<RecommendationItemResponse> candidates = recommendationService
-                .recommend(userId, 0, MAX_CANDIDATES)
-                .items();
+                .recommend(userId, 0, MAX_FALLBACK_CANDIDATES)
+                .items()
+                .stream()
+                .filter(candidate -> !seenTitles.contains(candidate.book().title()))
+                .limit(MAX_CANDIDATES)
+                .toList();
 
         StringBuilder prompt = new StringBuilder();
         prompt.append("你是 BookHub 的阅读助手“小书”。请用简体中文回答，像一位熟悉书、说话自然的朋友。");
@@ -73,7 +114,8 @@ public class AiContextService {
             }
         }
 
-        prompt.append("\n站内书库候选（可以优先从这里推荐，它们都在 BookHub 书库里）：\n");
+        prompt.append("\n站内书库参考候选（由用户书架相似度算出，已过滤掉本次对话前面出现过的书，"
+                + "只是可选的参考池，不是每轮都必须推荐的内容）：\n");
         if (candidates.isEmpty()) {
             prompt.append("- 暂无候选。\n");
         } else {
@@ -92,15 +134,50 @@ public class AiContextService {
             }
         }
 
+        String genre = detectGenre(currentQuestion);
+        if (genre == null && MORE_INTENT.matcher(currentQuestion).find()) {
+            genre = recentGenre(priorMessages);
+        }
+        if (genre != null) {
+            List<Book> matches = searchGenreBooks(genre, shelfItems, seenTitles, 5);
+            prompt.append("\n按用户当前问题在站内书库检索「").append(genre).append("」的结果：\n");
+            if (matches.isEmpty()) {
+                prompt.append("- 没有检索到匹配的书。请直接告诉用户站内书库暂时没有这类书，"
+                        + "不要编造书名或说有收录。\n");
+            } else {
+                for (Book book : matches) {
+                    prompt.append("- 《").append(book.getTitle()).append("》（").append(authors(book)).append("）");
+                    String tags = tags(book);
+                    if (!tags.isEmpty()) {
+                        prompt.append(" 标签：").append(tags);
+                    }
+                    String description = truncate(book.getDescription(), 100);
+                    if (!description.isBlank()) {
+                        prompt.append(" 简介：").append(description);
+                    }
+                    prompt.append('\n');
+                }
+            }
+        }
+        if (!seenTitles.isEmpty()) {
+            prompt.append("\n本次对话前面已经出现过的书（用户说“还有别的吗”时不要重复推荐）：");
+            seenTitles.stream()
+                    .sorted()
+                    .limit(12)
+                    .forEach(title -> prompt.append("《").append(title).append("》"));
+            prompt.append('\n');
+        }
+
         prompt.append("\n站内书库共 ").append(bookRepository.count()).append(" 本公版书。\n");
         prompt.append("""
                 回答要求：
-                1. 推荐书籍时给出书名、作者和一句简短理由，优先推荐上面的书库候选。
-                2. 不确定或站内没有收录时，直接说明，不要编造书名、作者、情节或引用。
-                3. 用户没有明确要求时不要剧透关键结局。
-                4. 通常控制在 150-300 字；需要列书单或计划时可以用短列表。
-                5. 不讨论违法、危险、隐私或其他与阅读无关的不良内容。
-                6. 列举多条内容时使用 1. 2. 3. 编号列表；书名、作者和重点词用 **加粗**；不要使用 - 或 * 作为列表符号。
+                1. 先直接回答用户当前的问题。只有用户在找书、要推荐或让你规划阅读时才推荐书；不要每轮都复述书架，也不要重复上一轮已经推荐过的书。
+                2. 用户说“还有别的吗”“换一批”时，换没在本次对话里出现过的书；用户指定了题材、作者或用途时，优先从上面的“按用户当前问题检索”结果里选。没有检索结果时，如实说明站内暂时没有这类书，不要编造书名。
+                3. 推荐书籍时给出书名、作者和一句简短理由；不确定或站内没有收录时，直接说明，不要编造书名、作者、情节或引用。
+                4. 用户没有明确要求时不要剧透关键结局。
+                5. 通常控制在 150-300 字；需要列书单或计划时可以用短列表。
+                6. 不讨论违法、危险、隐私或其他与阅读无关的不良内容。
+                7. 列举多条内容时使用 1. 2. 3. 编号列表；书名、作者和重点词用 **加粗**；不要使用 - 或 * 作为列表符号。
                 """);
         return prompt.toString();
     }
@@ -131,18 +208,26 @@ public class AiContextService {
 
     /**
      * AI 网关不可用时的本地兜底回答。只使用书架、相似书候选和书库现有信息，
-     * 不编造书名或情节。
+     * 不编造书名或情节；会根据用户当前问题区分寒暄、问书、推荐、换一批、
+     * 指定题材和阅读计划，避免每轮都复读同一批书架书籍。
      */
     @Transactional(readOnly = true)
     public String buildFallbackReply(Long userId, String message) {
+        return buildFallbackReply(userId, message, List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public String buildFallbackReply(Long userId, String message, List<AiChatMessage> history) {
         List<ShelfItem> shelfItems = shelfItemRepository.findByUserIdOrderByUpdatedAtDesc(userId)
                 .stream()
                 .limit(MAX_SHELF_BOOKS)
                 .toList();
         List<RecommendationItemResponse> candidates = recommendationService
-                .recommend(userId, 0, MAX_CANDIDATES)
+                .recommend(userId, 0, MAX_FALLBACK_CANDIDATES)
                 .items();
-        String question = message == null ? "" : message;
+        String question = message == null ? "" : message.trim();
+        List<AiChatMessage> safeHistory = history == null ? List.of() : history;
+        Set<String> seenTitles = mentionedTitles(safeHistory);
 
         if (isGreeting(question)) {
             if (!shelfItems.isEmpty()) {
@@ -154,36 +239,334 @@ public class AiContextService {
                     + "也可以先去首页的「中文经典」或「为你推荐」里挑一本。";
         }
 
-        for (ShelfItem item : shelfItems) {
-            if (matchesTitle(item.getBook().getTitle(), question)) {
-                return fallbackForShelfBook(item.getBook());
+        boolean wantsMore = MORE_INTENT.matcher(question).find();
+        boolean wantsPlan = PLAN_INTENT.matcher(question).find();
+        boolean wantsRecommendation = RECOMMEND_INTENT.matcher(question).find();
+
+        // 问某本书本身时先介绍它；但“推荐一本和《X》类似的书”“还有别的吗”是在找新书，
+        // 不能被书名匹配截走，否则又会复读同一本书。
+        if (!wantsMore && !wantsPlan && !wantsRecommendation) {
+            for (ShelfItem item : shelfItems) {
+                if (matchesTitle(item.getBook().getTitle(), question)) {
+                    return fallbackForShelfBook(item.getBook());
+                }
+            }
+            for (RecommendationItemResponse candidate : candidates) {
+                if (matchesTitle(candidate.book().title(), question)) {
+                    return fallbackForCandidate(candidate.book());
+                }
             }
         }
-        for (RecommendationItemResponse candidate : candidates) {
-            if (matchesTitle(candidate.book().title(), question)) {
-                return fallbackForCandidate(candidate.book());
-            }
+
+        if (wantsMore) {
+            return moreReply(userId, shelfItems, candidates, safeHistory);
         }
-        if (!shelfItems.isEmpty()) {
-            StringBuilder reply = new StringBuilder("可以按你现在的书架接着读：\n\n");
-            for (ShelfItem item : shelfItems.subList(0, Math.min(2, shelfItems.size()))) {
-                Book book = item.getBook();
-                reply.append("《").append(book.getTitle()).append("》")
-                        .append("（").append(authors(book)).append("，").append(statusLabel(item.getStatus())).append("）")
-                        .append(descriptionSentence(book.getDescription(), 110))
-                        .append('\n');
-            }
-            reply.append("\n你也可以去书架页的「为你推荐」里换一本。");
-            return reply.toString();
+        if (wantsPlan) {
+            return planReply(shelfItems, candidates, seenTitles);
         }
-        return "可以先从首页的「中文经典」或「为你推荐」里挑一本。"
-                + "如果想读短篇，可以直接去「短篇」分类看看。";
+        String genre = detectGenre(question);
+        if (genre != null) {
+            return genreReply(userId, genre, shelfItems, seenTitles);
+        }
+        if (wantsRecommendation) {
+            return recommendReply(candidates, seenTitles);
+        }
+        Matcher titleMatcher = TITLE_PATTERN.matcher(question);
+        if (titleMatcher.find()) {
+            return "站内书库暂时没有找到《" + titleMatcher.group(1).trim()
+                    + "》，可能尚未收录。可以换一本书问我，或者直接告诉我题材，我帮你找几本。";
+        }
+        return "我暂时没有找到和这个问题直接相关的书。你可以告诉我书名，或者说说想读的题材"
+                + "（比如科幻、悬疑、历史、诗歌），我帮你从站内书库找几本。";
     }
 
     private String fallbackForShelfBook(Book book) {
         return "《" + book.getTitle() + "》是"
                 + authors(book) + "的作品。" + descriptionSentence(book.getDescription(), 180)
                 + "\n\n想继续了解，可以到书籍详情页看看。";
+    }
+
+    private String moreReply(Long userId,
+                             List<ShelfItem> shelfItems,
+                             List<RecommendationItemResponse> candidates,
+                             List<AiChatMessage> history) {
+        Set<String> seenTitles = mentionedTitles(history);
+        String genre = recentGenre(history);
+        if (genre != null) {
+            return genreReply(userId, genre, shelfItems, seenTitles);
+        }
+        List<RecommendationItemResponse> fresh = candidates.stream()
+                .filter(candidate -> !seenTitles.contains(candidate.book().title()))
+                .limit(MAX_FALLBACK_RESULTS)
+                .toList();
+        if (!fresh.isEmpty()) {
+            StringBuilder reply = new StringBuilder("换几本你书架上还没有的：\n\n");
+            for (int index = 0; index < fresh.size(); index++) {
+                BookResponse book = fresh.get(index).book();
+                reply.append(index + 1).append(". **《").append(book.title()).append("》**")
+                        .append("（").append(candidateAuthors(book)).append("）— ")
+                        .append(fresh.get(index).reason()).append('\n');
+            }
+            reply.append("\n如果这些不合口味，可以直接告诉我题材，比如「科幻」「悬疑」「诗歌」。");
+            return reply.toString();
+        }
+        return "相似推荐暂时就这些了，可以到首页或书架页的「为你推荐」里换一批。";
+    }
+
+    private String recommendReply(List<RecommendationItemResponse> candidates, Set<String> seenTitles) {
+        List<RecommendationItemResponse> fresh = candidates.stream()
+                .filter(candidate -> !seenTitles.contains(candidate.book().title()))
+                .limit(MAX_FALLBACK_RESULTS)
+                .toList();
+        if (fresh.isEmpty()) {
+            return "相似推荐暂时就这些了，可以到首页的「为你推荐」或书架页的「为你推荐」里换一批。";
+        }
+        StringBuilder reply = new StringBuilder("适合接着读的几本：\n\n");
+        for (int index = 0; index < fresh.size(); index++) {
+            BookResponse book = fresh.get(index).book();
+            reply.append(index + 1).append(". **《").append(book.title()).append("》**")
+                    .append("（").append(candidateAuthors(book)).append("）— ")
+                    .append(fresh.get(index).reason()).append('\n');
+        }
+        reply.append("\n想换更多，可以去首页的「为你推荐」看看。");
+        return reply.toString();
+    }
+
+    private String genreReply(Long userId,
+                              String genre,
+                              List<ShelfItem> shelfItems,
+                              Set<String> seenTitles) {
+        List<Book> books = searchGenreBooks(genre, shelfItems, seenTitles, MAX_FALLBACK_RESULTS);
+        if (books.isEmpty()) {
+            return "站内书库以公版书为主，暂时没有找到「" + genre + "」相关的书。"
+                    + "可以换个题材试试，比如科幻、悬疑、诗歌或历史。";
+        }
+        StringBuilder reply = new StringBuilder("站内书库里可以看看这几本「").append(genre).append("」：\n\n");
+        for (int index = 0; index < books.size(); index++) {
+            Book book = books.get(index);
+            reply.append(index + 1).append(". **《").append(book.getTitle()).append("》**")
+                    .append("（").append(authors(book)).append("）")
+                    .append(reasonFor(book)).append('\n');
+        }
+        reply.append("\n想看别的题材，也可以直接告诉我。");
+        return reply.toString();
+    }
+
+    private List<Book> searchGenreBooks(String genre,
+                                        List<ShelfItem> shelfItems,
+                                        Set<String> seenTitles,
+                                        int limit) {
+        List<Long> excludedIds = new ArrayList<>();
+        excludedIds.add(-1L);
+        for (ShelfItem item : shelfItems) {
+            excludedIds.add(item.getBook().getId());
+        }
+        List<String> tags = GENRE_TAGS.getOrDefault(genre, List.of());
+        List<String> normalizedTags = tags.isEmpty() ? List.of(NO_MATCH) : tags;
+        String keyword = genre == null ? "" : genre.trim().toLowerCase();
+        Specification<Book> specification = (root, query, cb) -> {
+            Subquery<Long> tagMatch = query.subquery(Long.class);
+            Root<Book> tagBook = tagMatch.from(Book.class);
+            Join<Book, Tag> tagJoin = tagBook.join("tags");
+            tagMatch.select(tagBook.get("id")).where(
+                    cb.equal(tagBook.get("id"), root.get("id")),
+                    cb.lower(tagJoin.get("name")).in(normalizedTags));
+
+            Predicate keywordMatch;
+            if (keyword.isEmpty()) {
+                keywordMatch = cb.disjunction();
+            } else {
+                Subquery<Long> authorMatch = query.subquery(Long.class);
+                Root<Book> authorBook = authorMatch.from(Book.class);
+                Join<Book, Author> authorJoin = authorBook.join("authors");
+                authorMatch.select(authorBook.get("id")).where(
+                        cb.equal(authorBook.get("id"), root.get("id")),
+                        cb.like(cb.lower(authorJoin.get("name")), "%" + keyword + "%"));
+                String pattern = "%" + keyword + "%";
+                keywordMatch = cb.or(
+                        cb.like(cb.lower(root.get("title")), pattern),
+                        cb.like(cb.lower(root.get("description")), pattern),
+                        cb.exists(authorMatch));
+            }
+
+            if (query != null && query.getResultType() != Long.class && query.getResultType() != long.class) {
+                query.orderBy(
+                        cb.asc(cb.selectCase()
+                                .when(cb.like(cb.lower(root.get("language")), "zh%"), 0)
+                                .otherwise(1)),
+                        cb.desc(root.get("id")));
+            }
+            return cb.and(
+                    cb.not(root.get("id").in(excludedIds)),
+                    cb.or(cb.exists(tagMatch), keywordMatch));
+        };
+        return bookRepository.findAll(specification, PageRequest.of(0, Math.max(limit * 4, 12)))
+                .getContent()
+                .stream()
+                .filter(book -> !seenTitles.contains(book.getTitle()))
+                .limit(limit)
+                .toList();
+    }
+
+    private String planReply(List<ShelfItem> shelfItems,
+                             List<RecommendationItemResponse> candidates,
+                             Set<String> seenTitles) {
+        List<String> picks = new ArrayList<>();
+        for (ShelfItem item : shelfItems) {
+            if (picks.size() < 2 && !picks.contains(item.getBook().getTitle())) {
+                picks.add(item.getBook().getTitle());
+            }
+        }
+        for (RecommendationItemResponse candidate : candidates) {
+            if (picks.size() >= 3) {
+                break;
+            }
+            String title = candidate.book().title();
+            if (!picks.contains(title) && !seenTitles.contains(title)) {
+                picks.add(title);
+            }
+        }
+        if (picks.isEmpty()) {
+            return "想规划一周的阅读计划，可以先告诉我手上想读的书，"
+                    + "或者去首页的「中文经典」里挑 2–3 本再来找我。";
+        }
+        String[] ranges = {"第 1–2 天", "第 3–4 天", "第 5–7 天"};
+        StringBuilder reply = new StringBuilder("帮你排一个简单的 7 天阅读计划：\n\n");
+        for (int index = 0; index < picks.size(); index++) {
+            reply.append(index + 1).append(". ").append(ranges[index])
+                    .append("：读《").append(picks.get(index)).append("》，每天 20–30 分钟。\n");
+        }
+        reply.append("\n读的时候如果觉得节奏太快或太慢，随时告诉我，我再帮你调整。");
+        return reply.toString();
+    }
+
+    private String recentGenre(List<AiChatMessage> history) {
+        for (int index = history.size() - 1; index >= 0; index--) {
+            AiChatMessage message = history.get(index);
+            if (!"user".equals(message.role()) || message.content() == null) {
+                continue;
+            }
+            String content = message.content();
+            if (MORE_INTENT.matcher(content).find()) {
+                continue;
+            }
+            String genre = detectGenre(content);
+            if (genre != null) {
+                return genre;
+            }
+        }
+        return null;
+    }
+
+    private String lastUserMessage(List<AiChatMessage> history) {
+        for (int index = history.size() - 1; index >= 0; index--) {
+            AiChatMessage message = history.get(index);
+            if ("user".equals(message.role()) && message.content() != null) {
+                return message.content();
+            }
+        }
+        return "";
+    }
+
+    private List<AiChatMessage> priorMessages(List<AiChatMessage> history) {
+        if (history.isEmpty()) {
+            return List.of();
+        }
+        AiChatMessage last = history.get(history.size() - 1);
+        if ("user".equals(last.role())) {
+            return history.subList(0, history.size() - 1);
+        }
+        return history;
+    }
+
+    private String detectGenre(String message) {
+        return GENRE_TAGS.keySet().stream()
+                .filter(message::contains)
+                .sorted(Comparator.comparingInt(String::length).reversed())
+                .findFirst()
+                .orElse(null);
+    }
+
+    private Set<String> mentionedTitles(List<AiChatMessage> history) {
+        Set<String> titles = new HashSet<>();
+        for (AiChatMessage message : history) {
+            if (message.content() == null) {
+                continue;
+            }
+            Matcher matcher = TITLE_PATTERN.matcher(message.content());
+            while (matcher.find()) {
+                titles.add(matcher.group(1).trim());
+            }
+        }
+        return titles;
+    }
+
+    private String candidateAuthors(BookResponse book) {
+        return book.authors().isEmpty() ? "佚名" : String.join(" / ", book.authors());
+    }
+
+    private String reasonFor(Book book) {
+        String tag = book.getTags().stream()
+                .map(Tag::getName)
+                .sorted()
+                .findFirst()
+                .orElse("");
+        if (!tag.isEmpty()) {
+            return "，标签：" + tag + "。";
+        }
+        return "，" + descriptionSentence(book.getDescription(), 60);
+    }
+
+    private static Map<String, List<String>> createGenreTags() {
+        Map<String, List<String>> genres = new LinkedHashMap<>();
+        genres.put("科幻", List.of("science fiction", "science-fiction & fantasy"));
+        genres.put("奇幻", List.of("fantasy", "fantasy fiction", "science-fiction & fantasy"));
+        genres.put("悬疑", List.of("crime, thrillers and mystery"));
+        genres.put("推理", List.of("crime, thrillers and mystery"));
+        genres.put("侦探", List.of("crime, thrillers and mystery"));
+        genres.put("犯罪", List.of("crime, thrillers and mystery"));
+        genres.put("言情", List.of("romance", "love stories"));
+        genres.put("爱情", List.of("romance", "love stories"));
+        genres.put("历史小说", List.of("historical novels", "historical fiction"));
+        genres.put("历史", List.of(
+                "historical novels", "historical fiction", "history - other",
+                "history - ancient", "history - modern (1750+)", "history - early modern (c. 1450-1750)",
+                "history - medieval/middle ages", "history - warfare", "history - american",
+                "history - royalty"));
+        genres.put("武侠", List.of());
+        genres.put("诗歌", List.of("poetry"));
+        genres.put("哲学", List.of("philosophy & ethics", "philosophy, chinese"));
+        genres.put("短篇", List.of("short stories", "short stories, chinese"));
+        genres.put("散文", List.of("essays, letters & speeches"));
+        genres.put("随笔", List.of("essays, letters & speeches"));
+        genres.put("童话", List.of("children's literature", "children & young adult reading"));
+        genres.put("儿童", List.of("children's literature", "children & young adult reading"));
+        genres.put("神话", List.of("mythology, legends & folklore"));
+        genres.put("传说", List.of("mythology, legends & folklore"));
+        genres.put("传记", List.of("biographies"));
+        genres.put("戏剧", List.of("plays/films/dramas"));
+        genres.put("冒险", List.of("adventure", "adventure stories"));
+        genres.put("宗教", List.of("religion/spirituality"));
+        genres.put("政治", List.of("politics"));
+        genres.put("军事", List.of("history - warfare"));
+        genres.put("战争", List.of("history - warfare"));
+        genres.put("游记", List.of("travel writing"));
+        genres.put("古典", List.of("classics of literature", "best books ever listings"));
+        genres.put("经典", List.of("classics of literature", "best books ever listings"));
+        genres.put("名著", List.of("classics of literature", "best books ever listings"));
+        genres.put("外国文学", List.of("british literature", "american literature"));
+        genres.put("西方文学", List.of("british literature", "american literature"));
+        genres.put("英国文学", List.of("british literature"));
+        genres.put("美国文学", List.of("american literature"));
+        genres.put("中国古典小说", List.of(
+                "chinese fiction", "chinese fiction -- qing dynasty, 1644-1912",
+                "chinese fiction -- ming dynasty, 1368-1644"));
+        genres.put("古典小说", List.of(
+                "chinese fiction", "chinese fiction -- qing dynasty, 1644-1912",
+                "chinese fiction -- ming dynasty, 1368-1644"));
+        genres.put("小说", List.of("novels", "chinese fiction", "historical novels", "short stories"));
+        genres.put("现代文学", List.of());
+        return genres;
     }
 
     private String fallbackForCandidate(BookResponse book) {
