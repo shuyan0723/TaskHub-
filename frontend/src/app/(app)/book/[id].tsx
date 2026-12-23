@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button, Card, Chip, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -21,6 +30,7 @@ export default function BookDetailScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const bookId = Number(params.id);
 
   const [book, setBook] = useState<Book | null>(null);
@@ -29,6 +39,8 @@ export default function BookDetailScreen() {
   const [shelfItem, setShelfItem] = useState<ShelfItem | null>(null);
   const [progress, setProgress] = useState<ReadingProgress | null>(null);
   const [changingShelf, setChangingShelf] = useState(false);
+  const [descriptionVisible, setDescriptionVisible] = useState(false);
+  const descriptionScrollHeight = Math.max(180, Math.min(height * 0.48, 420));
 
   const displayTags = useMemo(() => {
     if (!book) {
@@ -196,10 +208,26 @@ export default function BookDetailScreen() {
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
-                简介
-              </Text>
-              <Text variant="bodyMedium" style={styles.description}>
+              <View style={styles.descriptionHeader}>
+                <Text variant="titleMedium" style={styles.sectionTitle}>
+                  简介
+                </Text>
+                <Pressable
+                  onPress={() => setDescriptionVisible(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="查看完整简介"
+                  style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.moreText}>更多</Text>
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.primary} />
+                </Pressable>
+              </View>
+              <Text
+                variant="bodyMedium"
+                style={styles.description}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
                 {book.description || '这本书暂时没有简介。'}
               </Text>
             </Card.Content>
@@ -273,6 +301,71 @@ export default function BookDetailScreen() {
           </Card>
         </ScrollView>
       )}
+
+      {book ? (
+        <Modal
+          visible={descriptionVisible}
+          transparent
+          animationType="slide"
+          onRequestClose={() => setDescriptionVisible(false)}
+        >
+          <View style={styles.modalOverlay}>
+            <Pressable
+              style={StyleSheet.absoluteFill}
+              onPress={() => setDescriptionVisible(false)}
+              accessibilityLabel="关闭简介"
+            />
+            <View style={[styles.sheetWrap, { paddingBottom: insets.bottom + 16 }]}>
+              <Card style={styles.descriptionSheet} mode="elevated">
+                <Card.Content>
+                  <View style={styles.sheetHeader}>
+                    <View style={styles.sheetHeaderText}>
+                      <Text variant="titleLarge" style={styles.sheetTitle}>
+                        简介
+                      </Text>
+                      <Text
+                        variant="bodySmall"
+                        style={styles.sheetBookTitle}
+                        numberOfLines={1}
+                      >
+                        {book.title}
+                      </Text>
+                    </View>
+                    <Pressable
+                      onPress={() => setDescriptionVisible(false)}
+                      accessibilityRole="button"
+                      accessibilityLabel="关闭简介"
+                      style={styles.sheetClose}
+                    >
+                      <MaterialCommunityIcons name="close" size={24} color={COLORS.textMuted} />
+                    </Pressable>
+                  </View>
+                  <ScrollView
+                    style={{ maxHeight: descriptionScrollHeight }}
+                    showsVerticalScrollIndicator={false}
+                  >
+                    <Text style={styles.descriptionFull}>
+                      {book.description || '这本书暂时没有简介。'}
+                    </Text>
+                  </ScrollView>
+                </Card.Content>
+              </Card>
+              <Button
+                mode="contained"
+                icon="book-open-page-variant-outline"
+                onPress={() => {
+                  setDescriptionVisible(false);
+                  router.push(`/reader/${book.id}`);
+                }}
+                style={styles.sheetReadButton}
+                contentStyle={styles.sheetReadButtonContent}
+              >
+                {progress ? '继续阅读' : '开始阅读'}
+              </Button>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </>
   );
 }
@@ -347,6 +440,73 @@ const baseStyles = StyleSheet.create({
   description: {
     color: '#475569',
     lineHeight: 23,
+  },
+  descriptionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  moreButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 2,
+    paddingLeft: 8,
+  },
+  moreText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  sheetWrap: {
+    paddingHorizontal: 16,
+  },
+  descriptionSheet: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 12,
+  },
+  sheetHeaderText: {
+    flex: 1,
+  },
+  sheetTitle: {
+    color: COLORS.text,
+    fontWeight: '800',
+  },
+  sheetBookTitle: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+  },
+  sheetClose: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+  },
+  descriptionFull: {
+    color: '#334155',
+    fontSize: 15,
+    lineHeight: 25,
+  },
+  sheetReadButton: {
+    marginTop: 12,
+    borderRadius: 14,
+  },
+  sheetReadButtonContent: {
+    paddingVertical: 6,
   },
   hint: {
     color: COLORS.textMuted,
