@@ -1,0 +1,22 @@
+# 素材与授权
+
+## 背景音乐
+
+- **Horror Piano Theme - Dark Ambient Soundtrack**  
+  作者：Tommaso Motteran  
+  授权：CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）  
+  来源：https://freemusicarchive.org/music/tommaso-motteran/haunted-visions-horror-music-vol-1/horror-piano-theme-dark-ambient-soundtrack/  
+  用途：标题与开场。
+
+- **Dark Horror Ambient Piano Choir**（文件名 `dova_Eternal Terror_master_0.mp3`）  
+  作者：ISAo（https://airyluvs.com/）  
+  授权：OGA-BY 3.0  
+  来源：https://opengameart.org/content/dark-horror-ambient-piano-choir  
+  署名要求：SOUND AIRYLUVS by ISAo https://airyluvs.com/  
+  用途：巷子、偏院与结局。
+
+## 其他
+
+- 门轴声、结局低频提示音等交互音效由 Web Audio 现场合成，没有使用影视作品原声。
+- 人物配音为 MiniMax TTS 生成；没有复刻任何演员或影视作品原声。
+- 场景画面为 MiniMax 文生图生成的 Demo 概念图，后续正式版建议由画师统一重绘或精修。

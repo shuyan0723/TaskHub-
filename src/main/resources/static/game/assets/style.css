@@ -362,6 +362,14 @@ button:focus-visible {
   color: #5a4a41;
 }
 
+.intro-credit {
+  margin: 7px 0 0;
+  font-family: var(--font-sans);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  color: #4a3b35;
+}
+
 /* ---------- 开场动画 ---------- */
 
 .screen-intro {
