@@ -13,7 +13,7 @@ description: Use at the start of every BookHub coding task when multiple AI agen
 2. **一个 AI 会话 = 一个独立 worktree + 一个任务分支。** 绝不和其他 AI 共用同一个工作目录。
 3. **只改自己页面/模块的文件。** 跨页面共享文件由整合 AI 单独处理。
 4. **分支必须从 `origin/main` 创建，完成后推送分支，再按本规范合并到 main。**
-5. **禁止 force push main，禁止 reset/clean/stash 其他 AI 的改动。**
+5. **禁止 force push main，禁止 reset/clean/stash 其他 AI 的改动。** 也不要用 `git stash` 在 worktree 之间搬运改动：stash 是全仓库共享的，多个 AI 会互相串扰。
 6. 出现共享文件冲突、无法确认归属的改动，或无法确认自己 worktree 时，**停下来报告，不要自行解决。**
 
 > 如果两个 AI 同时修改同一个文件，Git 无法保证零冲突。本规范通过工作区隔离、文件所有权和串行合并把冲突限制在合并阶段，并禁止静默覆盖。
@@ -59,10 +59,12 @@ home, rewards, ai, game, shelf, profile, reader, auth, book, mall, infra
 ```powershell
 git fetch origin
 git worktree add "C:\Users\User\Desktop\bookhub-worktrees\rewards-mall" `
-  -b "feature/rewards-mall" origin/main
+  --no-track -b "feature/rewards-mall" origin/main
 ```
 
 之后所有文件读写、命令执行和测试都在这个 worktree 中进行。不要 `cd` 回 `backend` 主目录编辑，不要在别人的 worktree 里切换分支。
+
+建分支时加 `--no-track`，避免功能分支默认跟踪 `origin/main`；否则误执行无参数的 `git push` 可能更新 `main`。若发现自己的分支跟踪了 `origin/main`，先执行 `git branch --unset-upstream`。
 
 如果分支已经存在并且是分配给你的：
 
@@ -120,6 +122,14 @@ git worktree add "C:\Users\User\Desktop\bookhub-worktrees\<name>" <existing-bran
 - 只做与当前页面任务相关的最小改动；
 - 不重排整个文件，不改无关格式，不把其他页面的重构成批带进来；
 - 不提交 `.local/`、`target/`、`node_modules/`、日志、密钥、数据库文件；
+- 只显式暂存自己确认过的文件，并核对暂存区：
+
+```powershell
+git add -- <本任务的完整文件路径...>
+git diff --cached --name-only
+```
+
+  禁止 `git add -A`、`git add .`、`git commit -a` 和 IDE 的“全部暂存”；
 - 前端改动必须执行：
 
 ```powershell
@@ -157,6 +167,8 @@ git push -u origin HEAD
 ```
 
 不要推送 `main` 分支本身；不要 force push 任何共享分支。
+
+只推送自己的功能分支，禁止裸执行 `git push`（上游若仍指向 `origin/main` 会误推 main）。若本机直连 GitHub 超时，可用临时 `git -c http.proxy=http://127.0.0.1:7897 ...`（端口以本机代理为准）；不要修改 remote，不要把代理地址或凭据提交进仓库。
 
 ## 5. 合并到 main
 
