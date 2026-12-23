@@ -5,6 +5,7 @@ import {
   Modal,
   PanResponder,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native';
@@ -26,17 +27,143 @@ import { getErrorMessage } from '@/utils/error';
 import { paginateText } from '@/utils/paginateText';
 
 const PAPER_BACKGROUND = '#fbf7ee';
+const DEFAULT_FONT_SIZE = 18;
+const FONT_SIZE_MIN = 14;
+const FONT_SIZE_MAX = 26;
 const PAGE_LINE_HEIGHT = 31;
+const BRIGHTNESS_MIN = 0.55;
+const BRIGHTNESS_MAX = 1;
+const DEFAULT_BRIGHTNESS = 1;
+const DEFAULT_READER_TONE = 0.5;
 const AUTO_PLAY_MIN_SECONDS = 3;
 const AUTO_PLAY_MAX_SECONDS = 17;
 const DEFAULT_AUTO_PLAY_SECONDS = 10;
-const SPEED_THUMB_SIZE = 22;
+const SLIDER_THUMB_SIZE = 22;
 const CHAPTER_ROW_HEIGHT = 52;
+
+interface ReaderPalette {
+  background: string;
+  text: string;
+}
+
+const READER_PALETTES = {
+  dayCool: { background: '#f5f8fc', text: '#1f2937' },
+  dayNeutral: { background: PAPER_BACKGROUND, text: '#1f2937' },
+  dayWarm: { background: '#f5ead2', text: '#3b2f1f' },
+  nightCool: { background: '#111827', text: '#e2e8f0' },
+  nightNeutral: { background: '#18181b', text: '#f1f5f9' },
+  nightWarm: { background: '#1f1813', text: '#f0e6d2' },
+} as const;
+
+function mixHexColor(from: string, to: string, ratio: number): string {
+  const amount = Math.max(0, Math.min(1, ratio));
+  const fromHex = from.replace('#', '');
+  const toHex = to.replace('#', '');
+  const mixChannel = (start: number) => {
+    const fromChannel = parseInt(fromHex.slice(start, start + 2), 16);
+    const toChannel = parseInt(toHex.slice(start, start + 2), 16);
+    return Math.round(fromChannel + (toChannel - fromChannel) * amount)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${mixChannel(0)}${mixChannel(2)}${mixChannel(4)}`;
+}
+
+function getReaderPalette(isDark: boolean, tone: number): ReaderPalette {
+  const cool = isDark ? READER_PALETTES.nightCool : READER_PALETTES.dayCool;
+  const neutral = isDark ? READER_PALETTES.nightNeutral : READER_PALETTES.dayNeutral;
+  const warm = isDark ? READER_PALETTES.nightWarm : READER_PALETTES.dayWarm;
+  if (tone <= 0.5) {
+    const ratio = tone * 2;
+    return {
+      background: mixHexColor(cool.background, neutral.background, ratio),
+      text: mixHexColor(cool.text, neutral.text, ratio),
+    };
+  }
+  const ratio = (tone - 0.5) * 2;
+  return {
+    background: mixHexColor(neutral.background, warm.background, ratio),
+    text: mixHexColor(neutral.text, warm.text, ratio),
+  };
+}
+
+interface ReaderSliderProps {
+  value: number;
+  onChange: (value: number) => void;
+  leftLabel: string;
+  rightLabel: string;
+  label: string;
+}
+
+function ReaderSlider({
+  value,
+  onChange,
+  leftLabel,
+  rightLabel,
+  label,
+}: ReaderSliderProps) {
+  const styles = useThemedStyles(baseStyles);
+  const [width, setWidth] = useState(0);
+  const ratio = Math.max(0, Math.min(1, value));
+  const usableWidth = Math.max(1, width - SLIDER_THUMB_SIZE);
+  const thumbLeft = ratio * usableWidth;
+  const fillWidth = thumbLeft + SLIDER_THUMB_SIZE / 2;
+
+  const handleLocation = useCallback((locationX: number) => {
+    if (width <= 0) {
+      return;
+    }
+    const usable = Math.max(1, width - SLIDER_THUMB_SIZE);
+    const next = Math.max(
+      0,
+      Math.min(1, (locationX - SLIDER_THUMB_SIZE / 2) / usable),
+    );
+    onChange(next);
+  }, [onChange, width]);
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponder: () => true,
+        onPanResponderGrant: (event) => handleLocation(event.nativeEvent.locationX),
+        onPanResponderMove: (event) => handleLocation(event.nativeEvent.locationX),
+        onPanResponderTerminationRequest: () => false,
+      }),
+    [handleLocation],
+  );
+
+  return (
+    <View style={styles.sliderRow}>
+      <Text style={styles.sliderLabel}>{leftLabel}</Text>
+      <View
+        style={styles.slider}
+        accessibilityLabel={label}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        {...panResponder.panHandlers}
+      >
+        <View pointerEvents="none" style={styles.sliderTrack} />
+        <View pointerEvents="none" style={[styles.sliderFill, { width: fillWidth }]} />
+        <View
+          pointerEvents="none"
+          style={[
+            styles.sliderThumb,
+            {
+              left: thumbLeft,
+              backgroundColor: '#ffffff',
+              borderColor: COLORS.primary,
+            },
+          ]}
+        />
+      </View>
+      <Text style={styles.sliderLabel}>{rightLabel}</Text>
+    </View>
+  );
+}
 
 export default function ReaderScreen() {
   const styles = useThemedStyles(baseStyles);
   const { isDark, toggleMode } = useColorMode();
-  const paperBackground = isDark ? '#18181b' : PAPER_BACKGROUND;
   const params = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -59,7 +186,17 @@ export default function ReaderScreen() {
   const [menuMode, setMenuMode] = useState<'menu' | 'chapters'>('menu');
   const [autoPlay, setAutoPlay] = useState(false);
   const [autoPlaySeconds, setAutoPlaySeconds] = useState(DEFAULT_AUTO_PLAY_SECONDS);
-  const [speedSliderWidth, setSpeedSliderWidth] = useState(0);
+  const [readerFontSize, setReaderFontSize] = useState(DEFAULT_FONT_SIZE);
+  const [readerBrightness, setReaderBrightness] = useState(DEFAULT_BRIGHTNESS);
+  const [readerTone, setReaderTone] = useState(DEFAULT_READER_TONE);
+
+  const readerPalette = useMemo(
+    () => getReaderPalette(isDark, readerTone),
+    [isDark, readerTone],
+  );
+  const readerBackground = readerPalette.background;
+  const readerText = readerPalette.text;
+  const readerLineHeight = Math.round(readerFontSize * (PAGE_LINE_HEIGHT / DEFAULT_FONT_SIZE));
 
   const loadBook = useCallback(async () => {
     if (!Number.isInteger(bookId) || bookId <= 0) {
@@ -138,10 +275,12 @@ export default function ReaderScreen() {
 
   const isChinese = book?.language?.toLowerCase().startsWith('zh') ?? true;
   const charsPerLine = Math.max(
-    isChinese ? 14 : 24,
-    Math.floor((width - 44) / (isChinese ? 18 : 9.2)),
+    isChinese ? 8 : 14,
+    Math.floor(
+      (width - 44) / (isChinese ? readerFontSize : readerFontSize * 0.51),
+    ),
   );
-  const linesPerPage = Math.max(12, Math.floor((height - 320) / PAGE_LINE_HEIGHT));
+  const linesPerPage = Math.max(8, Math.floor((height - 320) / readerLineHeight));
   const pages = useMemo(
     () => (content ? paginateText(content.content, charsPerLine, linesPerPage) : []),
     [charsPerLine, content, linesPerPage],
@@ -290,39 +429,37 @@ export default function ReaderScreen() {
   );
 
   const currentChapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
-  const sheetListHeight = Math.max(220, Math.min(height * 0.55, 460));
+  const sheetListHeight = Math.max(240, Math.min(height * 0.66, 560));
   const autoPlaySpeedRatio =
     (AUTO_PLAY_MAX_SECONDS - autoPlaySeconds) / (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS);
-  const speedSliderUsableWidth = Math.max(1, speedSliderWidth - SPEED_THUMB_SIZE);
-  const speedThumbLeft = autoPlaySpeedRatio * speedSliderUsableWidth;
-  const speedFillWidth = speedThumbLeft + SPEED_THUMB_SIZE / 2;
+  const fontSizeRatio =
+    (readerFontSize - FONT_SIZE_MIN) / (FONT_SIZE_MAX - FONT_SIZE_MIN);
+  const brightnessRatio =
+    (readerBrightness - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN);
+  const readerToneLabel =
+    readerTone < 0.45 ? '偏冷' : readerTone > 0.55 ? '偏暖' : '适中';
 
-  const updateAutoPlaySpeed = useCallback((locationX: number) => {
-    if (speedSliderWidth <= 0) {
-      return;
-    }
-    const usableWidth = Math.max(1, speedSliderWidth - SPEED_THUMB_SIZE);
-    const ratio = Math.max(
-      0,
-      Math.min(1, (locationX - SPEED_THUMB_SIZE / 2) / usableWidth),
+  const handleAutoPlaySpeedChange = useCallback((ratio: number) => {
+    setAutoPlaySeconds(
+      Math.round(
+        AUTO_PLAY_MAX_SECONDS - ratio * (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS),
+      ),
     );
-    const seconds = Math.round(
-      AUTO_PLAY_MAX_SECONDS - ratio * (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS),
-    );
-    setAutoPlaySeconds(seconds);
-  }, [speedSliderWidth]);
+  }, []);
 
-  const speedSliderPanResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (event) => updateAutoPlaySpeed(event.nativeEvent.locationX),
-        onPanResponderMove: (event) => updateAutoPlaySpeed(event.nativeEvent.locationX),
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [updateAutoPlaySpeed],
-  );
+  const handleFontSizeChange = useCallback((ratio: number) => {
+    setReaderFontSize(
+      Math.round(FONT_SIZE_MIN + ratio * (FONT_SIZE_MAX - FONT_SIZE_MIN)),
+    );
+  }, []);
+
+  const handleBrightnessChange = useCallback((ratio: number) => {
+    setReaderBrightness(
+      Math.round(
+        (BRIGHTNESS_MIN + ratio * (BRIGHTNESS_MAX - BRIGHTNESS_MIN)) * 100,
+      ) / 100,
+    );
+  }, []);
 
   useEffect(() => {
     if (!autoPlay || menuVisible || contentLoading || loading || error || pages.length === 0) {
@@ -357,8 +494,8 @@ export default function ReaderScreen() {
         options={{
           headerShown: true,
           title: '阅读',
-          headerStyle: { backgroundColor: paperBackground },
-          headerTintColor: isDark ? '#f8fafc' : '#1f2937',
+          headerStyle: { backgroundColor: readerBackground },
+          headerTintColor: readerText,
         }}
       />
 
@@ -382,12 +519,15 @@ export default function ReaderScreen() {
           </Button>
         </View>
       ) : (
-        <View style={styles.screen}>
+        <View style={[styles.screen, { backgroundColor: readerBackground }]}>
           <View style={styles.topMeta}>
             <Text variant="labelLarge" style={styles.bookLabel} numberOfLines={1}>
               {book?.title ?? ''}
             </Text>
-            <Text variant="titleLarge" style={styles.chapterTitle}>
+            <Text
+              variant="titleLarge"
+              style={[styles.chapterTitle, { color: readerText }]}
+            >
               {currentChapterTitle}
             </Text>
             <Text variant="labelSmall" style={styles.chapterMeta}>
@@ -417,7 +557,18 @@ export default function ReaderScreen() {
                   keyExtractor={(_, index) => String(index)}
                   renderItem={({ item }) => (
                     <View style={[styles.page, { width }]}>
-                      <Text style={styles.text}>{item}</Text>
+                      <Text
+                        style={[
+                          styles.text,
+                          {
+                            color: readerText,
+                            fontSize: readerFontSize,
+                            lineHeight: readerLineHeight,
+                          },
+                        ]}
+                      >
+                        {item}
+                      </Text>
                     </View>
                   )}
                   horizontal
@@ -481,6 +632,16 @@ export default function ReaderScreen() {
               左右滑动或点击两侧翻页 · 点击中间打开菜单
             </Text>
           </View>
+
+          {readerBrightness < 1 ? (
+            <View
+              pointerEvents="none"
+              style={[
+                styles.brightnessOverlay,
+                { opacity: 1 - readerBrightness },
+              ]}
+            />
+          ) : null}
 
           <Modal
             visible={menuVisible}
@@ -624,105 +785,162 @@ export default function ReaderScreen() {
                             />
                           </Pressable>
                         </View>
-                        <Pressable
-                          onPress={toggleMode}
-                          accessibilityRole="button"
-                          accessibilityLabel="切换夜间模式"
-                          style={({ pressed }) => [
-                            styles.menuRow,
-                            pressed && styles.rowPressed,
-                          ]}
+                        <ScrollView
+                          style={{ maxHeight: sheetListHeight }}
+                          showsVerticalScrollIndicator={false}
                         >
-                          <View style={styles.menuIcon}>
-                            <MaterialCommunityIcons
-                              name={isDark ? 'weather-sunny' : 'weather-night'}
-                              size={22}
-                              color={COLORS.primary}
-                            />
-                          </View>
-                          <View style={styles.menuText}>
-                            <Text style={styles.menuLabel}>夜间模式</Text>
-                            <Text style={styles.menuDescription}>切换日间、夜间阅读主题</Text>
-                          </View>
-                          <Text style={styles.menuValue}>{isDark ? '已开启' : '未开启'}</Text>
-                        </Pressable>
-                        <Pressable
-                          onPress={() => {
-                            setAutoPlay((value) => !value);
-                            closeMenu();
-                          }}
-                          accessibilityRole="button"
-                          accessibilityLabel="切换自动播放下一页"
-                          style={({ pressed }) => [
-                            styles.menuRow,
-                            pressed && styles.rowPressed,
-                          ]}
-                        >
-                          <View style={styles.menuIcon}>
-                            <MaterialCommunityIcons
-                              name={autoPlay ? 'stop-circle-outline' : 'play-circle-outline'}
-                              size={22}
-                              color={COLORS.primary}
-                            />
-                          </View>
-                          <View style={styles.menuText}>
-                            <Text style={styles.menuLabel}>自动播放下一页</Text>
-                            <Text style={styles.menuDescription}>
-                              开启后每 {autoPlaySeconds} 秒自动翻页
-                            </Text>
-                          </View>
-                          <Text style={styles.menuValue}>{autoPlay ? '已开启' : '未开启'}</Text>
-                        </Pressable>
-                        <View style={styles.speedControl}>
-                          <View style={styles.speedSliderRow}>
-                            <Text style={styles.speedSliderLabel}>慢</Text>
-                            <View
-                              style={styles.speedSlider}
-                              onLayout={(event) => setSpeedSliderWidth(event.nativeEvent.layout.width)}
-                              {...speedSliderPanResponder.panHandlers}
-                            >
-                              <View pointerEvents="none" style={styles.speedTrack} />
-                              <View
-                                pointerEvents="none"
-                                style={[styles.speedFill, { width: speedFillWidth }]}
-                              />
-                              <View
-                                pointerEvents="none"
-                                style={[
-                                  styles.speedThumb,
-                                  {
-                                    left: speedThumbLeft,
-                                    backgroundColor: '#ffffff',
-                                    borderColor: COLORS.primary,
-                                  },
-                                ]}
+                          <Pressable
+                            onPress={toggleMode}
+                            accessibilityRole="button"
+                            accessibilityLabel="切换夜间模式"
+                            style={({ pressed }) => [
+                              styles.menuRow,
+                              pressed && styles.rowPressed,
+                            ]}
+                          >
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name={isDark ? 'weather-sunny' : 'weather-night'}
+                                size={22}
+                                color={COLORS.primary}
                               />
                             </View>
-                            <Text style={styles.speedSliderLabel}>快</Text>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>夜间模式</Text>
+                              <Text style={styles.menuDescription}>切换日间、夜间阅读主题</Text>
+                            </View>
+                            <Text style={styles.menuValue}>{isDark ? '已开启' : '未开启'}</Text>
+                          </Pressable>
+                          <View style={styles.menuRow}>
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name="format-size"
+                                size={22}
+                                color={COLORS.primary}
+                              />
+                            </View>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>字体大小</Text>
+                              <Text style={styles.menuDescription}>拖动滑块调整正文字号</Text>
+                            </View>
+                            <Text style={styles.menuValue}>{readerFontSize}</Text>
                           </View>
-                        </View>
-                        <Pressable
-                          onPress={() => setMenuMode('chapters')}
-                          accessibilityRole="button"
-                          accessibilityLabel="查看章节目录"
-                          style={({ pressed }) => [
-                            styles.menuRow,
-                            pressed && styles.rowPressed,
-                          ]}
-                        >
-                          <View style={styles.menuIcon}>
-                            <MaterialCommunityIcons
-                              name="format-list-bulleted"
-                              size={22}
-                              color={COLORS.primary}
+                          <View style={styles.sliderControl}>
+                            <ReaderSlider
+                              value={fontSizeRatio}
+                              onChange={handleFontSizeChange}
+                              leftLabel="小"
+                              rightLabel="大"
+                              label="字体大小"
                             />
                           </View>
-                          <View style={styles.menuText}>
-                            <Text style={styles.menuLabel}>查看章节目录</Text>
-                            <Text style={styles.menuDescription}>跳到指定章节</Text>
+                          <View style={styles.menuRow}>
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name="brightness-6"
+                                size={22}
+                                color={COLORS.primary}
+                              />
+                            </View>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>阅读亮度</Text>
+                              <Text style={styles.menuDescription}>调整阅读页亮度</Text>
+                            </View>
+                            <Text style={styles.menuValue}>
+                              {Math.round(readerBrightness * 100)}%
+                            </Text>
                           </View>
-                          <Text style={styles.menuValue}>{chapters.length} 章</Text>
-                        </Pressable>
+                          <View style={styles.sliderControl}>
+                            <ReaderSlider
+                              value={brightnessRatio}
+                              onChange={handleBrightnessChange}
+                              leftLabel="暗"
+                              rightLabel="亮"
+                              label="阅读亮度"
+                            />
+                          </View>
+                          <View style={styles.menuRow}>
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name="palette-outline"
+                                size={22}
+                                color={COLORS.primary}
+                              />
+                            </View>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>阅读颜色</Text>
+                              <Text style={styles.menuDescription}>调整背景冷暖色调</Text>
+                            </View>
+                            <Text style={styles.menuValue}>{readerToneLabel}</Text>
+                          </View>
+                          <View style={styles.sliderControl}>
+                            <ReaderSlider
+                              value={readerTone}
+                              onChange={setReaderTone}
+                              leftLabel="冷"
+                              rightLabel="暖"
+                              label="阅读颜色"
+                            />
+                          </View>
+                          <Pressable
+                            onPress={() => {
+                              setAutoPlay((value) => !value);
+                              closeMenu();
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel="切换自动播放下一页"
+                            style={({ pressed }) => [
+                              styles.menuRow,
+                              pressed && styles.rowPressed,
+                            ]}
+                          >
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name={autoPlay ? 'stop-circle-outline' : 'play-circle-outline'}
+                                size={22}
+                                color={COLORS.primary}
+                              />
+                            </View>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>自动播放下一页</Text>
+                              <Text style={styles.menuDescription}>
+                                开启后每 {autoPlaySeconds} 秒自动翻页
+                              </Text>
+                            </View>
+                            <Text style={styles.menuValue}>{autoPlay ? '已开启' : '未开启'}</Text>
+                          </Pressable>
+                          <View style={styles.sliderControl}>
+                            <ReaderSlider
+                              value={autoPlaySpeedRatio}
+                              onChange={handleAutoPlaySpeedChange}
+                              leftLabel="慢"
+                              rightLabel="快"
+                              label="自动播放速度"
+                            />
+                          </View>
+                          <Pressable
+                            onPress={() => setMenuMode('chapters')}
+                            accessibilityRole="button"
+                            accessibilityLabel="查看章节目录"
+                            style={({ pressed }) => [
+                              styles.menuRow,
+                              pressed && styles.rowPressed,
+                            ]}
+                          >
+                            <View style={styles.menuIcon}>
+                              <MaterialCommunityIcons
+                                name="format-list-bulleted"
+                                size={22}
+                                color={COLORS.primary}
+                              />
+                            </View>
+                            <View style={styles.menuText}>
+                              <Text style={styles.menuLabel}>查看章节目录</Text>
+                              <Text style={styles.menuDescription}>跳到指定章节</Text>
+                            </View>
+                            <Text style={styles.menuValue}>{chapters.length} 章</Text>
+                          </Pressable>
+                        </ScrollView>
                       </>
                     )}
                   </Card.Content>
@@ -785,6 +1003,15 @@ const baseStyles = StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 1,
+  },
+  brightnessOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 4,
+    backgroundColor: '#000000',
   },
   page: {
     paddingHorizontal: 22,
@@ -911,29 +1138,29 @@ const baseStyles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
   },
-  speedControl: {
+  sliderControl: {
     marginTop: -4,
     paddingLeft: 50,
     paddingRight: 10,
     paddingBottom: 6,
   },
-  speedSliderRow: {
+  sliderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
   },
-  speedSliderLabel: {
+  sliderLabel: {
     width: 16,
     color: COLORS.textMuted,
     fontSize: 12,
     textAlign: 'center',
   },
-  speedSlider: {
+  slider: {
     flex: 1,
     height: 32,
     justifyContent: 'center',
   },
-  speedTrack: {
+  sliderTrack: {
     position: 'absolute',
     left: 0,
     right: 0,
@@ -942,7 +1169,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: COLORS.border,
   },
-  speedFill: {
+  sliderFill: {
     position: 'absolute',
     left: 0,
     top: 14,
@@ -950,12 +1177,12 @@ const baseStyles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: COLORS.primary,
   },
-  speedThumb: {
+  sliderThumb: {
     position: 'absolute',
     top: 5,
-    width: SPEED_THUMB_SIZE,
-    height: SPEED_THUMB_SIZE,
-    borderRadius: SPEED_THUMB_SIZE / 2,
+    width: SLIDER_THUMB_SIZE,
+    height: SLIDER_THUMB_SIZE,
+    borderRadius: SLIDER_THUMB_SIZE / 2,
     borderWidth: 3,
     shadowColor: '#000000',
     shadowOpacity: 0.15,
