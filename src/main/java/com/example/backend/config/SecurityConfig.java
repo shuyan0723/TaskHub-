@@ -55,18 +55,11 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                  @Value("${app.cors.allowed-origin-patterns}") String allowedOriginPatterns) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Web 端用 iframe 内嵌 /game/**。默认的 X-Frame-Options: DENY 会拦截嵌入，
-                // 因此改用 CSP 的 frame-ancestors，只允许配置过的前端来源（同 CORS 来源）嵌入。
-                .headers(headers -> headers
-                        .frameOptions(frameOptions -> frameOptions.disable())
-                        .contentSecurityPolicy(csp -> csp.policyDirectives(
-                                "frame-ancestors 'self' " + frameAncestors(allowedOriginPatterns))))
                 .authorizeHttpRequests(auth -> auth
                         // SSE 完成时会触发 ASYNC 派发；初始请求已经通过 JWT 鉴权，
                         // 异步派发阶段不能再次被授权过滤器拦截。
@@ -74,7 +67,6 @@ public class SecurityConfig {
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/api/ping",
-                                "/api/game/status",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/v3/api-docs",
@@ -84,7 +76,7 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/game/**", "/api/files/avatars/**", "/api/files/covers/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/files/avatars/**", "/api/files/covers/**").permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(restAuthenticationEntryPoint)
@@ -93,13 +85,6 @@ public class SecurityConfig {
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
-    }
-
-    private static String frameAncestors(String allowedOriginPatterns) {
-        return String.join(" ", Arrays.stream(allowedOriginPatterns.split(","))
-                .map(String::trim)
-                .filter(pattern -> !pattern.isEmpty())
-                .toList());
     }
 
     @Bean
