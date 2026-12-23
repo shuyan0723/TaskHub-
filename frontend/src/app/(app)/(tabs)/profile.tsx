@@ -266,7 +266,7 @@ export default function ProfileScreen() {
         accessibilityLabel="发帖子"
         style={({ pressed }) => [
           styles.postFab,
-          { bottom: Math.max(insets.bottom, 8) + 66 },
+          { bottom: insets.bottom + 25 },
           pressed && styles.postFabPressed,
         ]}
       >
@@ -424,7 +424,7 @@ const baseStyles = StyleSheet.create({
   },
   postFab: {
     position: 'absolute',
-    right: 18,
+    right: 5,
     width: 50,
     height: 50,
     borderRadius: 25,
