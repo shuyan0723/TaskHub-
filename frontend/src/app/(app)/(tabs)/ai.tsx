@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { aiApi } from '@/api/ai';
 import { AiConversationHistory } from '@/components/AiConversationHistory';
+import { AiMessageContent } from '@/components/AiMessageContent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { AiChatMessage, AiConversationSummary } from '@/types/ai';
@@ -307,10 +308,14 @@ export default function AiScreen() {
           </View>
         ) : null}
         <View style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}>
-          <Text style={[styles.messageText, isUser && styles.userMessageText]}>
-            {message.content}
-            {isStreaming ? '▍' : ''}
-          </Text>
+          {isUser ? (
+            <Text style={[styles.messageText, styles.userMessageText]}>{message.content}</Text>
+          ) : (
+            <AiMessageContent
+              content={`${message.content}${isStreaming ? '▍' : ''}`}
+              textStyle={styles.messageText}
+            />
+          )}
         </View>
       </View>
     );
