@@ -17,6 +17,7 @@ import { RewardMall } from '@/components/RewardMall';
 import { RewardOrders } from '@/components/RewardOrders';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
+import { useColorMode } from '@/themeMode';
 import type { RewardSummary, RewardTransaction } from '@/types/reward';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
@@ -59,6 +60,7 @@ const REWARD_TABS: { key: RewardTab; label: string }[] = [
 
 export default function RewardsScreen() {
   const styles = useThemedStyles(baseStyles);
+  const { isDark } = useColorMode();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [summary, setSummary] = useState<RewardSummary | null>(null);
@@ -225,40 +227,82 @@ export default function RewardsScreen() {
             accessibilityLabel="查看签到和其他赚钱方法"
             style={({ pressed }) => [styles.balanceCard, pressed && styles.balancePressed]}
           >
-            <View style={styles.balanceOrbOne} />
-            <View style={styles.balanceOrbTwo} />
+            <View style={styles.balanceGlow} />
             <View style={styles.balanceHeader}>
-              <Text style={styles.balanceLabel}>金币余额</Text>
-              <MaterialCommunityIcons name="hand-coin-outline" size={24} color="#fde68a" />
+              <View style={styles.balanceTitleGroup}>
+                <View style={styles.balanceIconWrap}>
+                  <MaterialCommunityIcons
+                    name="hand-coin-outline"
+                    size={18}
+                    color={isDark ? '#fbbf24' : '#b45309'}
+                  />
+                </View>
+                <Text style={styles.balanceLabel}>金币余额</Text>
+              </View>
+              <View style={styles.balanceCashPill}>
+                <Text style={styles.balanceCash}>≈ ¥{summary.estimatedCashYuan.toFixed(2)}</Text>
+              </View>
             </View>
-            <Text style={styles.balanceValue}>{summary.coinBalance.toLocaleString()}</Text>
-            <Text style={styles.balanceCash}>约 ¥{summary.estimatedCashYuan.toFixed(2)}</Text>
+            <View style={styles.balanceValueRow}>
+              <Text style={styles.balanceValue}>{summary.coinBalance.toLocaleString()}</Text>
+              <Text style={styles.balanceUnit}>金币</Text>
+            </View>
             <View style={styles.balanceFooter}>
-              <Text style={styles.balanceMore}>查看赚钱方法</Text>
-              <MaterialCommunityIcons name="chevron-right" size={18} color="#dbeafe" />
+              <Text style={styles.balanceToday}>
+                今日已赚 {summary.todayCoins} 金币
+              </Text>
+              <View style={styles.balanceMoreRow}>
+                <Text style={styles.balanceMore}>查看赚钱方法</Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.primary} />
+              </View>
             </View>
           </Pressable>
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
               <View style={styles.rowBetween}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>
-                  今日阅读
-                </Text>
-                <Text style={styles.readingTime}>{formatDuration(summary.todayReadingSeconds)}</Text>
+                <View style={styles.sectionHeading}>
+                  <View style={styles.sectionIcon}>
+                    <MaterialCommunityIcons
+                      name="book-open-page-variant-outline"
+                      size={17}
+                      color={COLORS.primary}
+                    />
+                  </View>
+                  <Text
+                    variant="titleMedium"
+                    style={[styles.sectionTitle, styles.sectionTitleInline]}
+                  >
+                    今日阅读
+                  </Text>
+                </View>
+                <View style={styles.readingTimePill}>
+                  <Text style={styles.readingTime}>
+                    {formatDuration(summary.todayReadingSeconds)}
+                  </Text>
+                </View>
               </View>
               <ProgressBar
                 progress={progress}
                 color="#2563eb"
                 style={styles.progressBar}
               />
-              <View style={styles.rowBetween}>
-                <Text variant="bodySmall" style={styles.mutedText}>
-                  今日 {summary.todayCoins} / {summary.dailyCoinLimit} 金币
-                </Text>
-                <Text variant="bodySmall" style={styles.mutedText}>
-                  上限 {summary.dailyReadingMinutes} 分钟
-                </Text>
+              <View style={styles.readingStats}>
+                <View style={styles.readingStat}>
+                  <Text style={styles.readingStatLabel}>今日金币</Text>
+                  <Text style={styles.readingStatValue}>
+                    {summary.todayCoins}
+                    <Text style={styles.readingStatMuted}> / {summary.dailyCoinLimit}</Text>
+                  </Text>
+                </View>
+                <View style={styles.readingStatDivider} />
+                <View style={styles.readingStat}>
+                  <Text style={styles.readingStatLabel}>每日上限</Text>
+                  <Text style={styles.readingStatValue}>
+                    {summary.dailyReadingMinutes}
+                    <Text style={styles.readingStatMuted}> 分钟</Text>
+                  </Text>
+                </View>
               </View>
 
               <View style={styles.actionRow}>
@@ -481,63 +525,99 @@ const baseStyles = StyleSheet.create({
     fontSize: 12,
   },
   balanceCard: {
-    backgroundColor: '#1d4ed8',
-    borderRadius: 22,
-    padding: 20,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     overflow: 'hidden',
     marginBottom: 14,
   },
   balancePressed: {
-    opacity: 0.9,
+    opacity: 0.85,
   },
-  balanceOrbOne: {
+  balanceGlow: {
     position: 'absolute',
-    width: 170,
-    height: 170,
-    borderRadius: 85,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    right: -50,
-    top: -70,
-  },
-  balanceOrbTwo: {
-    position: 'absolute',
-    width: 110,
-    height: 110,
-    borderRadius: 55,
-    backgroundColor: 'rgba(253,230,138,0.16)',
-    left: -26,
-    bottom: -40,
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: '#eff6ff',
+    right: -70,
+    top: -90,
   },
   balanceHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  balanceLabel: {
-    color: '#dbeafe',
-    fontSize: 14,
+  balanceTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
-  balanceValue: {
-    marginTop: 8,
-    color: '#ffffff',
-    fontSize: 38,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  balanceIconWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#fef3c7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  balanceLabel: {
+    color: COLORS.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  balanceCashPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#fef3c7',
   },
   balanceCash: {
-    marginTop: 2,
-    color: '#fde68a',
-    fontSize: 15,
-    fontWeight: '600',
+    color: '#b45309',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  balanceValueRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 10,
+  },
+  balanceValue: {
+    color: COLORS.text,
+    fontSize: 40,
+    fontWeight: '800',
+    letterSpacing: -0.5,
+  },
+  balanceUnit: {
+    marginLeft: 6,
+    marginBottom: 7,
+    color: COLORS.textMuted,
+    fontSize: 13,
   },
   balanceFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
+    justifyContent: 'space-between',
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  balanceToday: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  balanceMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   balanceMore: {
-    color: '#dbeafe',
+    color: COLORS.primary,
     fontSize: 12,
+    fontWeight: '600',
   },
   card: {
     marginBottom: 14,
@@ -555,19 +635,73 @@ const baseStyles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 8,
   },
+  sectionHeading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 8,
+  },
+  sectionTitleInline: {
+    marginBottom: 0,
+  },
+  sectionIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  readingTimePill: {
+    marginBottom: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#eff6ff',
+  },
   readingTime: {
-    color: COLORS.primary,
+    color: '#1d4ed8',
+    fontSize: 12,
     fontWeight: '700',
   },
   progressBar: {
-    height: 8,
-    borderRadius: 8,
-    marginTop: 6,
-    marginBottom: 8,
+    height: 9,
+    borderRadius: 9,
+    marginTop: 2,
+    marginBottom: 12,
     backgroundColor: '#e2e8f0',
   },
-  mutedText: {
+  readingStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+  },
+  readingStat: {
+    flex: 1,
+  },
+  readingStatDivider: {
+    width: 1,
+    alignSelf: 'stretch',
+    marginHorizontal: 12,
+    backgroundColor: '#e2e8f0',
+  },
+  readingStatLabel: {
     color: COLORS.textMuted,
+    fontSize: 11,
+  },
+  readingStatValue: {
+    marginTop: 3,
+    color: COLORS.text,
+    fontSize: 17,
+    fontWeight: '700',
+  },
+  readingStatMuted: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+    fontWeight: '500',
   },
   actionRow: {
     flexDirection: 'row',
