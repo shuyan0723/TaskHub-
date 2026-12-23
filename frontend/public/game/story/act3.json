@@ -1,0 +1,216 @@
+{
+  "id": "act3",
+  "title": "第三幕 · 见龙",
+  "nodes": [
+    {
+      "id": "act3_01",
+      "title": "严府夜宴",
+      "background": "banquet",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "严世蕃",
+      "portrait": "yanshifan",
+      "text": [
+        "严府的红漆大门在夜里开了半扇。请帖上只写了你的名字，宴席上却摆了三副杯箸。",
+        "“沈百户查案辛苦。”严世蕃亲自斟酒，酒面映着灯，“查到不该查的人，可就不好收场了。”",
+        "他身后的屏风后，有甲片轻碰的声音。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "入席周旋，先听听他怎么说",
+          "result": "酒过三巡，严世蕃指着窗外西苑的方向笑了：“这火，烧得好。烧掉一个死人，能换活人几年太平。”",
+          "next": "act3_02",
+          "effects": {
+            "clues": ["yan_toast"],
+            "flags": { "attendedBanquet": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "拒宴，夜探严府书房",
+          "result": "你从后墙翻进书房，在炭盆里抢出半封没烧完的信：“西苑之火，可成大事。”",
+          "next": "act3_02",
+          "effects": {
+            "clues": ["yan_letter"],
+            "flags": { "searchedYanHouse": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "当众揭穿严世蕃是纵火主使",
+          "death": "D5"
+        }
+      ]
+    },
+    {
+      "id": "act3_02",
+      "title": "徐阶的价码",
+      "background": "study",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "徐阶",
+      "portrait": "xujie",
+      "text": [
+        "徐府书房只点了一盏灯。徐阶把一封没封口的信推到你面前，信里是半张空白的名帖。",
+        "“沈百户，你手里的东西，一个人保不住。”他端起茶，吹了吹浮叶，“进我这张网，或把它交给我。”",
+        "他没有说是哪张网，也没有说交给他的会是什么下场。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "暂且结盟，借徐家的势",
+          "result": "徐阶把名帖收回袖中，像是早就知道你会点头。“午时之前，我的人会替你挡住严府的手。”",
+          "next": "act3_03",
+          "effects": {
+            "flags": { "alliedXu": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "试探来意，不表态",
+          "result": "你只问他：丹房里的那位，到底还算不算活着。徐阶笑了一下：“沈百户心里，不是已经有答案了？”",
+          "next": "act3_03",
+          "effects": {
+            "flags": { "testedXu": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "把密诏交给徐阶",
+          "result": "徐阶接过密诏，就着灯火看了一眼，随即收入抽屉。“聪明。”他说。你袖中却空了。",
+          "next": "act3_03",
+          "effects": {
+            "flags": { "gaveXuEdict": true },
+            "stats": { "danger": 1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act3_03",
+      "title": "丹房传召",
+      "background": "alchemy",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "小太监",
+      "portrait": "xiaotaijian",
+      "text": [
+        "丹房的铜炉烧得通红，一个没有了胡子的老太监出来传话：“陛下要见沈百户。”",
+        "“陛下”两个字，他说得很轻，舌头却打了个结。",
+        "丹房后头有一扇不起眼的暗门；你怀里，还有吕芳当初塞给你的一张旧符。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "入内面圣",
+          "result": "你推开丹房的门。热浪扑面而来，铜炉后有一道目光落在你脸上。",
+          "next": "act3_04",
+          "effects": {
+            "flags": { "enteredDanfang": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "先进丹房，把后手布置好",
+          "result": "你把吕芳的旧符按在香炉下，又记清了那扇暗门的位置。无论里面是谁，你都得有一条退路。",
+          "next": "act3_04",
+          "effects": {
+            "clues": ["safe_pass"],
+            "flags": { "safePass": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "抗召，转身离开",
+          "result": "你刚转过身，两侧的廊柱后便走出十几个内侍。“沈百户，”老太监叹了口气，“这不是你能抗的召。”",
+          "next": "act3_04",
+          "effects": {
+            "flags": { "resistedSummons": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act3_04",
+      "title": "龙袍之下",
+      "background": "cgDanfang",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "嘉靖",
+      "portrait": "jiajing",
+      "text": [
+        "帷幔掀开。嘉靖穿着一身暗金色的道袍坐在炉前，脸颊消瘦，眼睛却亮得吓人。",
+        "“你在火场里看见的，是个替身。”他说得很平静，“朕若不死，那些人怎么肯把尾巴露出来？”",
+        "铜炉里的火“噼啪”一响，映得他的影子在墙上晃了晃。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "只报火情，不问真假",
+          "result": "你把西苑的火情从头到尾说了一遍，只字不提丹房。嘉靖听完，点了点头：“你比他们懂事。”",
+          "next": "act3_05",
+          "effects": {
+            "flags": { "reportedFireOnly": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "试探“替身”二字的真假",
+          "result": "“替身”二字一出口，炉火便矮了半寸。嘉靖盯着你看了很久，忽然笑了：“聪明人，总是活不长。”",
+          "next": "act3_05",
+          "effects": {
+            "clues": ["daoist_truth"],
+            "flags": { "probedDouble": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "直说：陛下根本没死",
+          "death": "D6"
+        }
+      ]
+    },
+    {
+      "id": "act3_05",
+      "title": "君臣一局",
+      "background": "alchemy",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "嘉靖",
+      "portrait": "jiajing",
+      "text": [
+        "嘉靖把一盘残棋推到你面前。棋盘上黑白子绞成一团，看不出谁占上风。",
+        "“朕给你一条路。”他拈起一枚黑子，“把东西留下，替朕把这场丧事办完。往后，你就是朕的新刀。”",
+        "丹房外传来三更的梆子声。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "交出一部分证据，留一半在手",
+          "result": "你把两份无关紧要的供词推过去，把密诏仍按在怀里。嘉靖看了一眼，笑意淡了些：“你倒谨慎。”",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "gavePartialEvidence": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "以密诏换一道手谕",
+          "result": "嘉靖提笔写下“着沈砚即日离京，永不叙用”。墨迹未干，密诏已被内侍收走。",
+          "next": "__chapter_end__",
+          "effects": {
+            "clues": ["royal_order"],
+            "flags": { "tradedEdict": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "当面指斥他弑君",
+          "death": "D7"
+        }
+      ]
+    }
+  ]
+}

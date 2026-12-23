@@ -1,0 +1,226 @@
+{
+  "id": "act2",
+  "title": "第二幕 · 地火",
+  "nodes": [
+    {
+      "id": "act2_01",
+      "title": "诏狱来客",
+      "background": "alley",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "西苑外的长街上，缇骑提着灯笼等你。灯笼上写着“诏狱”两个字，墨迹被夜露打湿。",
+        "“沈百户，有人要见你。”为首的缇骑没有拔刀，也没有笑。",
+        "去，还是不去？"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "随缇骑入诏狱",
+          "result": "你跟着灯笼走进诏狱。铁门在身后合上时，声音像一口棺材落了盖。",
+          "next": "act2_02",
+          "effects": {
+            "flags": { "wentPrison": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "命手下先打探消息",
+          "result": "你让两个心腹绕去诏狱后门。半个时辰后，消息传回：狱里关着一个瞎眼的老太监。",
+          "next": "act2_02",
+          "effects": {
+            "clues": ["prison_rumor"],
+            "flags": { "sentScout": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "抗旨逃走",
+          "result": "你转身没入暗巷，却被另一队缇骑堵了回来。他们没有杀你，只把你押进了诏狱。",
+          "next": "act2_02",
+          "effects": {
+            "flags": { "triedFlee": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act2_02",
+      "title": "狱中证人",
+      "background": "prison",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "诏狱最深处，稻草上蜷着一个瞎眼的老太监。狱卒说，永寿宫起火那夜，他在丹房外当值。",
+        "“火不是从正殿烧起来的……”他听见你的脚步声，嘴唇先抖了起来，“抬进去的，也不是——”",
+        "鞭子抽在铁栏上，他不敢再说。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "救下证人，替他挡下这一鞭",
+          "result": "你反手扣住狱卒的鞭柄。老太监攥住你的袖子，用气声说完：那夜进丹房的“陛下”，是被人抬进去的。",
+          "next": "act2_03",
+          "effects": {
+            "clues": ["witness_tongue"],
+            "flags": { "witnessSaved": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "用刑逼供，逼他开口",
+          "result": "烙铁还没按下去，老太监就招了。他招得太快，像早有人教过他怎么死。",
+          "next": "act2_03",
+          "effects": {
+            "clues": ["witness_confession"],
+            "flags": { "witnessBroken": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "亮出锦衣卫腰牌，压他开口",
+          "result": "老太监看着腰牌，惨笑了一声：“北镇抚司……你们来晚了。”他再不肯多说一个字。",
+          "next": "act2_03",
+          "effects": {
+            "flags": { "witnessPressed": true },
+            "stats": { "danger": 1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act2_03",
+      "title": "暗渠入口",
+      "background": "tunnel",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "地牢尽头，一道铁栅栏后传来水声。栅栏上的锁是新的，钥匙孔里还沾着灯油。",
+        "暗渠一直通到西苑外。有人说，诏狱里消失的人，都是从这里被水冲走的。",
+        "铁栅栏只开了一半。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "点灯，慢慢摸进去",
+          "result": "油灯把砖壁上的水渍照得发亮。你走得很慢，慢到能听见身后每一滴回声。",
+          "next": "act2_04",
+          "effects": {
+            "flags": { "tunnelLamp": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "不点灯，循着水声走",
+          "result": "黑暗里，你辨出水的流向。它往东——丹房就在东边。水面上还漂着没化开的香灰。",
+          "next": "act2_04",
+          "effects": {
+            "clues": ["tunnel_current"],
+            "flags": { "tunnelWater": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "原路返回，另寻他路",
+          "result": "你退回地牢，来路却已被一道铁闸封死。唯一的出口，只剩暗渠深处。",
+          "next": "act2_04",
+          "effects": {
+            "flags": { "tunnelBack": true },
+            "stats": { "danger": 1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act2_04",
+      "title": "地火追兵",
+      "background": "cgChase",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "暗渠深处亮起一排火把。脚步声踩在水里，越来越近。",
+        "“沈砚！把东西留下，还能留你全尸！”",
+        "墙边有一盏壁灯，暗渠中间有一道铁闸，追兵已经封了来路。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "吹熄油灯，贴壁屏息",
+          "result": "火把从你面前经过，照出几张涂了黑泥的脸。他们骂了一句，继续追向前面的岔路。",
+          "next": "act2_05",
+          "effects": {
+            "flags": { "hidInDark": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "拉下铁闸，把他们挡在后面",
+          "result": "铁闸轰然落下，火星四溅。闸门那头的叫骂声被水声吞没，你能听见的只剩自己的心跳。",
+          "next": "act2_05",
+          "effects": {
+            "flags": { "pulledGate": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "回身硬拼",
+          "death": "D4"
+        }
+      ]
+    },
+    {
+      "id": "act2_05",
+      "title": "半封密诏",
+      "background": "cgEdict",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "暗渠尽头藏着一间石室。石台上压着半封烧焦的密诏，火漆上的龙纹还辨得清。",
+        "“……朕以丹事遁形，密诏留予后手……”后面的字被火舌舔去，只留下半截朱印。",
+        "这半封密诏，足以让整个西苑再死一次人。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "收好原诏",
+          "result": "你把密诏贴身收进怀里。纸上的焦味，和这一夜的血味混在一起。",
+          "next": "__chapter_end__",
+          "effects": {
+            "clues": ["half_edict"],
+            "flags": { "hasEdict": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "抄录副本，原件留在暗处",
+          "result": "你就着油灯抄下原文，把原件塞回石台暗格。副本上的字干净得刺眼。",
+          "next": "__chapter_end__",
+          "effects": {
+            "clues": ["half_edict_copy"],
+            "flags": { "hasEdictCopy": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "当场宣读，试探暗处的人",
+          "result": "“朕以丹事遁形——”你的声音在暗渠里传得很远。石室外的火把突然灭了一支。",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "readEdictAloud": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    }
+  ]
+}

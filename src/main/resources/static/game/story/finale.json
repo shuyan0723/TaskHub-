@@ -1,0 +1,178 @@
+{
+  "id": "finale",
+  "title": "终幕 · 午时",
+  "final": true,
+  "nodes": [
+    {
+      "id": "finale_01",
+      "title": "午时将至",
+      "background": "courtyard",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "天色发白。午时的丧钟，还有两个时辰就要敲响。",
+        "西苑的灰落在肩上，像昨夜没有散尽的一场雪。你怀里揣着的东西，沉得像一块铁。",
+        "是先取回藏证，还是直接去午门，或者趁乱出城？"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "先绕回藏证之处",
+          "result": "你从砖缝里取出油纸包，里面的东西还在。你把它贴身收好，才觉出这一夜有多冷。",
+          "next": "finale_02",
+          "effects": {
+            "clues": ["hidden_evidence"],
+            "flags": { "retrievedEvidence": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "不再耽搁，直奔午门",
+          "result": "你穿过尚在沉睡的宫道。每过一道门，守卫的目光都像在替你数剩下的时辰。",
+          "next": "finale_02",
+          "effects": {
+            "flags": { "rushedGate": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "趁乱连夜出城",
+          "result": "你换了身旧衣走到城门口，却被裕王的人拦下：“沈百户，有些事躲不过去。”",
+          "next": "finale_02",
+          "effects": {
+            "flags": { "triedFleeAgain": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "finale_02",
+      "title": "午时发丧",
+      "background": "meridian",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "午门外，白幡已经排到了石桥尽头。百官缟素，裕王站在最前面，脸色比孝服还白。",
+        "发丧的队伍后头，严府的人按着刀；宫墙下，禁军的甲片在日光里泛着冷光。",
+        "“陛下驾崩——”司礼监的唱礼声拖得很长。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "把证据交到裕王手里",
+          "result": "裕王接过东西，手抖了一下。他压低声音：“午时，我的人会站在你身后。”",
+          "next": "finale_03",
+          "effects": {
+            "clues": ["royal_support"],
+            "flags": { "gaveYuwangEvidence": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "当众喊冤，把事情闹大",
+          "result": "你喊了一声“冤枉”，人群齐齐回头。禁军的刀立刻出鞘了半寸。",
+          "next": "finale_03",
+          "effects": {
+            "flags": { "publicCry": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "拔刀闯宫，逼嘉靖出来",
+          "death": "D8"
+        }
+      ]
+    },
+    {
+      "id": "finale_03",
+      "title": "锦衣夜行",
+      "background": "alley",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "如果一定要走，京城只剩几条路可走。",
+        "城南的密道通向码头；吕芳的人在西华门外备了一辆无牌马车；严府的角门，也还为她留着一条缝。",
+        "丧钟又响了一遍。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "走密道去码头",
+          "result": "你顺着潮湿的砖阶往下走，水声在前头引路。身后，午门的鼓声越来越远。",
+          "next": "finale_04",
+          "effects": {
+            "flags": { "routeDock": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "登上吕芳安排的无牌马车",
+          "result": "车帘落下，吕芳的影子在帘外一闪。“沈百户，”他说，“活着，比真相难。”",
+          "next": "finale_04",
+          "effects": {
+            "flags": { "routeLv": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "转投严府",
+          "result": "严府的角门开了半扇。门里等着你的，不是酒，是一纸早已写好的投名状。",
+          "next": "finale_04",
+          "effects": {
+            "flags": { "routeYan": true },
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "finale_04",
+      "title": "终局 · 烬夜",
+      "background": "cgDawn",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "午时三刻，丧钟响过最后一声。你站在人群里，怀里或袖中的东西沉得像一块铁。",
+        "嘉靖的灵柩已经抬起。严世蕃在百官前列，徐阶闭着眼，裕王的手指一直在袖中发抖。",
+        "所有目光都在等一个人开口。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "公开证据，逼嘉靖认罪",
+          "result": "你走出人群，把那半封密诏高高举起。风吹开纸角，火漆上的龙纹在日光下亮了一瞬。",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "publicEvidence": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "沉默换命，转身退隐",
+          "result": "你退了半步，把怀里的东西按得更紧。灵柩从面前经过，谁也没有再看你一眼。",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "choseSilence": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "献出证据，投效新君",
+          "result": "你跪下，把那半封密诏举过头顶。灵柩后头，帷幔微微动了一下。",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "choseKnife": true }
+          }
+        }
+      ]
+    }
+  ]
+}

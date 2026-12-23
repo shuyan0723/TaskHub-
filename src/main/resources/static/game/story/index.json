@@ -3,7 +3,10 @@
   "title": "烬夜西苑",
   "chapters": [
     { "id": "prologue", "file": "prologue.json" },
-    { "id": "act1", "file": "act1.json" }
+    { "id": "act1", "file": "act1.json" },
+    { "id": "act2", "file": "act2.json" },
+    { "id": "act3", "file": "act3.json" },
+    { "id": "finale", "file": "finale.json", "final": true }
   ],
   "cluesFile": "clues.json",
   "endingsFile": "endings.json"

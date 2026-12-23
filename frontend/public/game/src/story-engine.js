@@ -7,6 +7,7 @@
   var STORY_BASE = './story/';
   var IMAGE_BASE = './assets/art/';
   var SAVE_KEY = 'jinye.story.v1';
+  var SEEN_KEY = 'jinye.endings.v1';
   var CHAPTER_END = '__chapter_end__';
 
   var els = {
@@ -44,6 +45,7 @@
   var storyNodes = {};
   var chapterByNode = {};
   var chapters = {};
+  var chapterOrder = [];
   var firstNodeId = null;
   var clues = {};
   var endings = { main: [], death: [], chapterEnds: {} };
@@ -51,6 +53,7 @@
   var state = createState();
   var currentNodeId = null;
   var pendingNext = null;
+  var pendingNextChapter = null;
   var busy = false;
 
   function createState() {
@@ -61,6 +64,38 @@
       favor: 0,
       timeLeft: 3,
     };
+  }
+
+  function readSeen() {
+    try {
+      var raw = localStorage.getItem(SEEN_KEY);
+      var seen = raw ? JSON.parse(raw) : null;
+      if (!seen || typeof seen !== 'object') {
+        return { main: [], death: [] };
+      }
+      return {
+        main: Array.isArray(seen.main) ? seen.main : [],
+        death: Array.isArray(seen.death) ? seen.death : [],
+      };
+    } catch (error) {
+      return { main: [], death: [] };
+    }
+  }
+
+  function markSeen(kind, id) {
+    var seen = readSeen();
+    if (!seen[kind]) {
+      seen[kind] = [];
+    }
+    if (id && seen[kind].indexOf(id) === -1) {
+      seen[kind].push(id);
+    }
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(seen));
+    } catch (error) {
+      /* 禁用本地存储时仍可继续单次游玩 */
+    }
+    return seen;
   }
 
   function clone(value) {
@@ -123,6 +158,9 @@
           endings.main = Array.isArray(endings.main) ? endings.main : [];
           endings.death = Array.isArray(endings.death) ? endings.death : [];
           endings.chapterEnds = endings.chapterEnds || {};
+          chapterOrder = results[2].map(function (entry) {
+            return entry.info.id || entry.chapter.id;
+          });
 
           results[2].forEach(function (entry) {
             var chapter = entry.chapter;
@@ -131,6 +169,7 @@
               id: chapterId,
               title: chapter.title || chapterId,
               nodes: Array.isArray(chapter.nodes) ? chapter.nodes : [],
+              final: Boolean(entry.info.final || chapter.final),
             };
             if (!firstNodeId && chapters[chapterId].nodes.length) {
               firstNodeId = chapters[chapterId].nodes[0].id;
@@ -186,8 +225,8 @@
           if (!choice.next) {
             errors.push(id + '：第 ' + (index + 1) + ' 个选项缺少 next');
           } else if (choice.next === CHAPTER_END) {
-            var chapterEnd = endings.chapterEnds[chapterByNode[id]];
-            if (!chapterEnd) {
+            var chapter = chapters[chapterByNode[id]];
+            if (!(chapter && chapter.final) && !endings.chapterEnds[chapterByNode[id]]) {
               errors.push(id + '：缺少章节收束 ' + chapterByNode[id]);
             }
           } else if (!storyNodes[choice.next]) {
@@ -205,6 +244,16 @@
         }
       });
     });
+
+    if (!endings.main.length) {
+      errors.push('缺少主线结局定义');
+    }
+    var finalChapters = Object.keys(chapters).filter(function (chapterId) {
+      return chapters[chapterId].final;
+    });
+    if (finalChapters.length !== 1) {
+      errors.push('必须有且只有一个终章，当前为 ' + finalChapters.length);
+    }
 
     if (errors.length) {
       throw new Error('剧情数据校验失败：' + errors.slice(0, 8).join('；'));
@@ -460,6 +509,7 @@
         text: '你倒在了西苑的夜里。',
       };
     }
+    markSeen('death', death.id || deathId);
     els.deathTag.textContent = death.tag || '死局';
     els.deathTitle.textContent = death.title || '';
     els.deathText.textContent = death.text || '';
@@ -471,6 +521,11 @@
 
   function finishChapter() {
     var chapterId = chapterByNode[currentNodeId];
+    var chapter = chapters[chapterId];
+    if (chapter && chapter.final) {
+      finishStory();
+      return;
+    }
     var chapterEnd = endings.chapterEnds[chapterId];
     if (!chapterEnd) {
       console.error('[JinYe] missing chapter end for ' + chapterId);
@@ -478,10 +533,88 @@
     }
     clearSave();
     currentNodeId = null;
+    var orderIndex = chapterOrder.indexOf(chapterId);
+    var nextChapterId = orderIndex >= 0 ? chapterOrder[orderIndex + 1] : null;
+    pendingNextChapter =
+      nextChapterId && chapters[nextChapterId] && chapters[nextChapterId].nodes.length
+        ? nextChapterId
+        : null;
+    if (els.endRestart) {
+      els.endRestart.textContent = pendingNextChapter ? '继续下一幕' : '再走一遍';
+    }
     els.endTag.textContent = chapterEnd.tag || '';
     els.endTitle.textContent = chapterEnd.title || '';
     setParagraphs(els.endSummary, chapterEnd.text || []);
     els.endNote.textContent = chapterEnd.note || '';
+    if (window.JinYe) {
+      window.JinYe.showScreen('storyEnd');
+    }
+  }
+
+  function continueToNextChapter() {
+    var nextChapterId = pendingNextChapter;
+    pendingNextChapter = null;
+    if (!nextChapterId || !chapters[nextChapterId] || !chapters[nextChapterId].nodes.length) {
+      return;
+    }
+    if (els.endRestart) {
+      els.endRestart.textContent = '再走一遍';
+    }
+    var nextNodeId = chapters[nextChapterId].nodes[0].id;
+    if (window.JinYe && window.JinYe.fadeTransition) {
+      window.JinYe.fadeTransition(function () {
+        showNode(nextNodeId);
+      });
+    } else {
+      showNode(nextNodeId);
+    }
+  }
+
+  function hasFullProof() {
+    return Boolean(
+      (state.flags.hasEdict || state.flags.hasEdictCopy) &&
+      state.flags.witnessSaved &&
+      state.flags.safePass &&
+      !state.flags.gaveXuEdict &&
+      !state.flags.tradedEdict &&
+      state.favor >= 2 &&
+      state.danger <= 4
+    );
+  }
+
+  function resolveMainEnding() {
+    if (state.flags.choseSilence) {
+      return 'night';
+    }
+    if (state.flags.choseKnife) {
+      return 'knife';
+    }
+    if (state.flags.publicEvidence && hasFullProof()) {
+      return 'true';
+    }
+    return 'embers';
+  }
+
+  function finishStory() {
+    var endingId = resolveMainEnding();
+    var ending = endings.main.find(function (item) { return item.id === endingId; });
+    if (!ending) {
+      console.error('[JinYe] missing main ending ' + endingId);
+      return;
+    }
+    clearSave();
+    currentNodeId = null;
+    pendingNextChapter = null;
+    if (els.endRestart) {
+      els.endRestart.textContent = '再走一遍';
+    }
+    els.endTag.textContent = ending.tag || '主线结局';
+    els.endTitle.textContent = ending.title || '';
+    setParagraphs(els.endSummary, [ending.text || '']);
+    var seen = markSeen('main', ending.id);
+    els.endNote.textContent =
+      '主线结局 · 已收集 ' + seen.main.length + ' / ' + endings.main.length +
+      ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length;
     if (window.JinYe) {
       window.JinYe.showScreen('storyEnd');
     }
@@ -565,6 +698,10 @@
       state = createState();
       currentNodeId = null;
       pendingNext = null;
+      pendingNextChapter = null;
+      if (els.endRestart) {
+        els.endRestart.textContent = '再走一遍';
+      }
       busy = false;
       if (els.buttonContinue) {
         els.buttonContinue.classList.add('hidden');
@@ -585,6 +722,7 @@
       }
       state = normalizeState(save.state);
       pendingNext = null;
+      pendingNextChapter = null;
       busy = false;
       resumeMusic();
       if (els.buttonContinue) {
@@ -606,6 +744,10 @@
     state = createState();
     currentNodeId = null;
     pendingNext = null;
+    pendingNextChapter = null;
+    if (els.endRestart) {
+      els.endRestart.textContent = '再走一遍';
+    }
     busy = false;
     if (!window.JinYe) {
       return;
@@ -623,6 +765,7 @@
     if (!window.JinYe) {
       return;
     }
+    pendingNextChapter = null;
     window.JinYe.prepareNewRun();
     var go = function () {
       window.JinYe.showTitle();
@@ -675,7 +818,13 @@
       els.deathTitleBtn.addEventListener('click', returnToTitle);
     }
     if (els.endRestart) {
-      els.endRestart.addEventListener('click', restartStory);
+      els.endRestart.addEventListener('click', function () {
+        if (pendingNextChapter) {
+          continueToNextChapter();
+        } else {
+          restartStory();
+        }
+      });
     }
     if (els.endTitleBtn) {
       els.endTitleBtn.addEventListener('click', returnToTitle);

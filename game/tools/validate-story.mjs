@@ -11,12 +11,16 @@ const clues = readJson('clues.json');
 const endings = readJson('endings.json');
 const nodes = {};
 const chapterByNode = {};
+const finalChapters = [];
 const errors = [];
 const deathIds = new Set((endings.death || []).map((item) => item.id));
 const usedDeaths = new Set();
 
 for (const info of manifest.chapters || []) {
   const chapter = readJson(info.file);
+  if (info.final || chapter.final) {
+    finalChapters.push(info.id || chapter.id);
+  }
   for (const node of chapter.nodes || []) {
     if (nodes[node.id]) {
       errors.push(`${node.id}: duplicate node id in ${info.file}`);
@@ -44,7 +48,8 @@ for (const [id, node] of Object.entries(nodes)) {
         errors.push(`${id}#${index + 1}: unknown death ending ${choice.death}`);
       }
     } else if (choice.next === '__chapter_end__') {
-      if (!endings.chapterEnds || !endings.chapterEnds[chapterByNode[id]]) {
+      const isFinal = finalChapters.includes(chapterByNode[id]);
+      if (!isFinal && (!endings.chapterEnds || !endings.chapterEnds[chapterByNode[id]])) {
         errors.push(`${id}#${index + 1}: missing chapter end ${chapterByNode[id]}`);
       }
     } else if (!choice.next || !nodes[choice.next]) {
@@ -58,11 +63,19 @@ for (const [id, node] of Object.entries(nodes)) {
   }
 }
 
+if (finalChapters.length !== 1) {
+  errors.push(`expected exactly one final chapter, got ${finalChapters.length}`);
+}
+if (!Array.isArray(endings.main) || endings.main.length === 0) {
+  errors.push('missing main endings');
+}
+
 const choiceCount = Object.values(nodes).reduce((sum, node) => sum + (node.choices?.length || 0), 0);
 console.log(
   `chapters=${manifest.chapters.length} nodes=${Object.keys(nodes).length} ` +
   `choices=${choiceCount} deathDefs=${deathIds.size} deathNodes=${usedDeaths.size} ` +
-  `mainEndings=${(endings.main || []).length} clues=${Object.keys(clues).length}`
+  `mainEndings=${(endings.main || []).length} clues=${Object.keys(clues).length} ` +
+  `finalChapter=${finalChapters.join(',')}`
 );
 
 if (errors.length) {

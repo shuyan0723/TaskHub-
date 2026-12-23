@@ -18,6 +18,16 @@
     tree: './assets/art/tree.jpg',
     autopsy: './assets/art/autopsy.jpg',
     sealedOrder: './assets/art/sealed-order.jpg',
+    prison: './assets/art/prison.jpg',
+    tunnel: './assets/art/tunnel.jpg',
+    banquet: './assets/art/banquet.jpg',
+    study: './assets/art/study.jpg',
+    alchemy: './assets/art/alchemy.jpg',
+    meridian: './assets/art/meridian.jpg',
+    cgChase: './assets/art/cg-chase.jpg',
+    cgEdict: './assets/art/cg-edict.jpg',
+    cgDanfang: './assets/art/cg-danfang.jpg',
+    cgDawn: './assets/art/cg-dawn.jpg',
   };
 
   var VOICE_BASE = './assets/audio/voice/';
