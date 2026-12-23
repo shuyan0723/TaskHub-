@@ -13,6 +13,11 @@
     jinyiwei: './assets/art/jinyiwei.jpg',
     alley: './assets/art/alley.jpg',
     courtyard: './assets/art/courtyard-wide.jpg',
+    gate: './assets/art/gate.jpg',
+    well: './assets/art/well.jpg',
+    tree: './assets/art/tree.jpg',
+    autopsy: './assets/art/autopsy.jpg',
+    sealedOrder: './assets/art/sealed-order.jpg',
   };
 
   var VOICE_BASE = './assets/audio/voice/';
@@ -131,6 +136,9 @@
       alley: document.getElementById('screen-alley'),
       courtyard: document.getElementById('screen-courtyard'),
       end: document.getElementById('screen-end'),
+      story: document.getElementById('screen-story'),
+      death: document.getElementById('screen-death'),
+      storyEnd: document.getElementById('screen-story-end'),
     },
     enterBtn: document.getElementById('enter-btn'),
     soundBtn: document.getElementById('sound-btn'),
@@ -1226,6 +1234,13 @@
     els.introContinue.classList.add('hidden');
     els.skipIntro.classList.add('hidden');
     fadeTransition(function () {
+      if (window.JinYeStory && typeof window.JinYeStory.start === 'function') {
+        Promise.resolve(window.JinYeStory.start()).catch(function (error) {
+          console.error('[JinYe] story start failed', error);
+          enterAlley();
+        });
+        return;
+      }
       enterAlley();
     });
   }
@@ -1789,6 +1804,21 @@
         showLoaderError('故事素材加载失败，请刷新后重试。');
       });
   }
+
+  window.JinYe = {
+    showScreen: showScreen,
+    ensureBackground: ensureBackground,
+    enableDrift: enableDrift,
+    fadeTransition: fadeTransition,
+    openModal: openModal,
+    closeModal: closeModal,
+    showToast: showToast,
+    showTitle: showTitle,
+    prepareNewRun: prepareNewRun,
+    Music: Music,
+    AudioFX: AudioFX,
+    state: state,
+  };
 
   boot();
 })();

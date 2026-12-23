@@ -35,6 +35,7 @@
         <p class="game-title-sub">永寿宫的大火里，抬出了一具皇上的尸体。</p>
         <p class="game-title-sub dim">可你越看，越觉得不对劲。</p>
         <button id="enter-btn" class="btn btn-blood" type="button">点击入卷</button>
+        <button id="title-continue-btn" class="btn btn-ghost title-continue hidden" type="button">继续上次</button>
         <p class="intro-note">含惊悚氛围与音效，建议佩戴耳机</p>
         <p class="intro-foot">本故事纯属虚构</p>
         <p class="intro-credit">配乐：Tommaso Motteran（CC BY 4.0）· ISAo（OGA-BY 3.0）</p>
@@ -146,6 +147,63 @@
       </div>
     </section>
 
+    <!-- ========== 节点剧情 ========== -->
+    <section id="screen-story" class="screen hidden story-screen">
+      <header class="hud story-hud">
+        <span id="story-chapter" class="chapter"></span>
+        <span id="story-progress" class="hint"></span>
+      </header>
+      <div class="hud-task">任务 · 三日内查明永寿宫起火真相</div>
+      <button id="story-clue-btn" class="clue-chip story-clue-btn" type="button">卷宗 <span id="story-clue-count">0</span></button>
+
+      <div id="story-portrait-wrap" class="story-portrait-wrap hidden">
+        <img id="story-portrait" class="story-portrait" alt="">
+      </div>
+
+      <div class="story-panel">
+        <p id="story-speaker" class="story-speaker"></p>
+        <div id="story-text" class="story-text" aria-live="polite"></div>
+        <div id="story-result" class="story-result hidden">
+          <p id="story-result-text" class="story-result-text"></p>
+          <button id="story-continue-btn" class="btn btn-blood" type="button">继续</button>
+        </div>
+        <div id="story-choices" class="story-choices"></div>
+        <p id="story-hint" class="story-hint"></p>
+      </div>
+    </section>
+
+    <!-- ========== 死亡结局 ========== -->
+    <section id="screen-death" class="screen screen-death hidden">
+      <div class="end-bg" aria-hidden="true"></div>
+      <div class="end-content">
+        <p id="death-tag" class="eyebrow"></p>
+        <div class="end-seal" aria-hidden="true">殁</div>
+        <h2 id="death-title" class="end-title"></h2>
+        <p id="death-text" class="end-summary"></p>
+        <div class="end-actions">
+          <button id="death-retry-btn" class="btn btn-blood" type="button">回到上一个选择</button>
+          <button id="death-restart-btn" class="btn btn-ghost" type="button">从头再来</button>
+          <button id="death-title-btn" class="btn btn-ghost" type="button">回到扉页</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 第一幕结束 ========== -->
+    <section id="screen-story-end" class="screen screen-story-end hidden">
+      <div class="end-bg" aria-hidden="true"></div>
+      <div class="end-content">
+        <p id="story-end-tag" class="eyebrow"></p>
+        <div class="end-seal" aria-hidden="true">终</div>
+        <h2 id="story-end-title" class="end-title"></h2>
+        <div id="story-end-summary" class="end-summary"></div>
+        <p id="story-end-note" class="end-note"></p>
+        <div class="end-actions">
+          <button id="story-restart-btn" class="btn btn-blood" type="button">再走一遍</button>
+          <button id="story-title-btn" class="btn btn-ghost" type="button">回到扉页</button>
+        </div>
+      </div>
+    </section>
+
     <!-- ========== 通用弹层 ========== -->
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-backdrop"></div>
@@ -168,5 +226,6 @@
 
   <script src="./vendor/pixi.min.js"></script>
   <script src="./src/main.js"></script>
+  <script src="./src/story-engine.js"></script>
 </body>
 </html>

@@ -1,0 +1,217 @@
+{
+  "id": "act1",
+  "title": "第一幕 · 暗流",
+  "nodes": [
+    {
+      "id": "act1_01",
+      "title": "三口之物",
+      "background": "courtyard",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "偏院里只剩三口东西：一口石井，一棵枯树，一扇紧闭的正殿门。",
+        "天快亮了。你没有时间把所有地方都翻一遍。",
+        "先查哪一处？"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "先查石井",
+          "result": "你先走向石井。井沿的油味在夜里格外刺鼻。",
+          "next": "act1_02",
+          "effects": {
+            "flags": { "lookedWell": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "先查枯树",
+          "result": "你先走向枯树。白绢被风吹得猎猎作响，像有人站在枝头招手。",
+          "next": "act1_03",
+          "effects": {
+            "flags": { "lookedTree": true }
+          }
+        },
+        {
+          "id": "C",
+          "text": "先查正殿门",
+          "result": "你先走向正殿。门缝里没有一丝光，只有冷灰味。",
+          "next": "act1_04",
+          "effects": {
+            "flags": { "lookedDoor": true }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act1_02",
+      "title": "井绳之下",
+      "background": "well",
+      "camera": { "u": 0.5, "v": 0.52, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "井沿结着一圈发黑的油膏，绳子却是新换的，断口整齐。",
+        "井水深得看不见底。水面偶尔晃一下，像下面有什么东西在等你。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "提绳看水",
+          "result": "井水晃了一下，浮起一层油光。这口井不是用来喝水的。",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["well_rope"],
+            "flags": { "wellRope": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "找长竿探底",
+          "result": "长竿探到一半，碰到了什么柔软的东西。你挑上来半截衣服，井口的风一下子凉了。",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["well_object"],
+            "flags": { "wellObject": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "顺着井壁往下爬",
+          "death": "D2"
+        }
+      ]
+    },
+    {
+      "id": "act1_03",
+      "title": "树影里的药",
+      "background": "tree",
+      "camera": { "u": 0.5, "v": 0.45, "zoom": 1.05 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "枯枝上挂满白绢，树根下却有一层细白的粉末，被夜露打湿。",
+        "白绢上似乎写过字，被烟熏得只剩半行。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "验树皮与根土",
+          "result": "指尖捻开粉末，一股硝石味。有人在树根下埋过引火之物。",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["niter"],
+            "flags": { "treeNiter": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "点火照看白绢",
+          "result": "火折子刚亮，白绢上显出半行字：“……换……”。一阵风把火吹灭了。",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["cloth_script"],
+            "flags": { "treeScript": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "一刀砍倒枯树",
+          "result": "白绢和树根下的东西一起倒进泥里。你得到了什么？也许只是让那个人更放心。",
+          "next": "act1_05",
+          "effects": {
+            "flags": { "treeDestroyed": true }
+          }
+        }
+      ]
+    },
+    {
+      "id": "act1_04",
+      "title": "正殿未启",
+      "background": "gate",
+      "camera": { "u": 0.5, "v": 0.48, "zoom": 1.05 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "正殿的门从里面拴着。门缝里透不出一丝光，只有冷灰味。",
+        "门后是焦尸，也可能是别的东西。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "用令牌请守门太监开门",
+          "result": "守门太监接了令牌，却没有动。“钥匙在陈公公手里。”",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["door_locked"],
+            "flags": { "doorLocked": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "从门缝往里窥视",
+          "result": "门缝深处，有两点暗红的光一闪而过，像有人举着香。",
+          "next": "act1_05",
+          "effects": {
+            "clues": ["shadow_inside"],
+            "flags": { "shadowInside": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "强行破门",
+          "death": "D3"
+        }
+      ]
+    },
+    {
+      "id": "act1_05",
+      "title": "第二封密信",
+      "background": "alley",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.05 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "回到回廊时，一只没有署名的信压在灯下，纸角还是湿的。",
+        "信里只有一句话：“焦尸不是陛下。”",
+        "墨迹很新。写字的人，比你更早知道了答案。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "把信收好，天亮再查",
+          "result": "你把信贴身收好。火漆的气味混着血味，像一枚未爆的雷。",
+          "next": "__chapter_end__",
+          "effects": {
+            "clues": ["secret_letter"],
+            "flags": { "keptLetter": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "立刻去找吕芳对质",
+          "result": "你走到吕芳门前，却看见窗上映着另一个人的影子。你停住了。",
+          "next": "__chapter_end__",
+          "effects": {
+            "clues": ["secret_letter"],
+            "flags": { "wentToLv": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "把信凑到灯上烧掉",
+          "result": "纸角卷起，字迹发黑。“焦尸不是陛下”几个字最后一个消失。",
+          "next": "__chapter_end__",
+          "effects": {
+            "flags": { "burnedLetter": true }
+          }
+        }
+      ]
+    }
+  ]
+}

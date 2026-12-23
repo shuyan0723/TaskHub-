@@ -1,0 +1,72 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const storyDir = path.join(root, 'src', 'main', 'resources', 'static', 'game', 'story');
+const readJson = (name) => JSON.parse(fs.readFileSync(path.join(storyDir, name), 'utf8'));
+
+const manifest = readJson('index.json');
+const clues = readJson('clues.json');
+const endings = readJson('endings.json');
+const nodes = {};
+const chapterByNode = {};
+const errors = [];
+const deathIds = new Set((endings.death || []).map((item) => item.id));
+const usedDeaths = new Set();
+
+for (const info of manifest.chapters || []) {
+  const chapter = readJson(info.file);
+  for (const node of chapter.nodes || []) {
+    if (nodes[node.id]) {
+      errors.push(`${node.id}: duplicate node id in ${info.file}`);
+    }
+    nodes[node.id] = node;
+    chapterByNode[node.id] = info.id || chapter.id;
+  }
+}
+
+for (const [id, node] of Object.entries(nodes)) {
+  if (!Array.isArray(node.text) || node.text.length === 0) {
+    errors.push(`${id}: missing text`);
+  }
+  if (!Array.isArray(node.choices) || node.choices.length !== 3) {
+    errors.push(`${id}: must have exactly 3 choices`);
+    continue;
+  }
+  for (const [index, choice] of node.choices.entries()) {
+    if (!choice.text) {
+      errors.push(`${id}#${index + 1}: missing choice text`);
+    }
+    if (choice.death) {
+      usedDeaths.add(choice.death);
+      if (!deathIds.has(choice.death)) {
+        errors.push(`${id}#${index + 1}: unknown death ending ${choice.death}`);
+      }
+    } else if (choice.next === '__chapter_end__') {
+      if (!endings.chapterEnds || !endings.chapterEnds[chapterByNode[id]]) {
+        errors.push(`${id}#${index + 1}: missing chapter end ${chapterByNode[id]}`);
+      }
+    } else if (!choice.next || !nodes[choice.next]) {
+      errors.push(`${id}#${index + 1}: broken next ${choice.next}`);
+    }
+    for (const clueId of choice.effects?.clues || []) {
+      if (!clues[clueId]) {
+        errors.push(`${id}#${index + 1}: unknown clue ${clueId}`);
+      }
+    }
+  }
+}
+
+const choiceCount = Object.values(nodes).reduce((sum, node) => sum + (node.choices?.length || 0), 0);
+console.log(
+  `chapters=${manifest.chapters.length} nodes=${Object.keys(nodes).length} ` +
+  `choices=${choiceCount} deathDefs=${deathIds.size} deathNodes=${usedDeaths.size} ` +
+  `mainEndings=${(endings.main || []).length} clues=${Object.keys(clues).length}`
+);
+
+if (errors.length) {
+  console.error(errors.join('\n'));
+  process.exit(1);
+}
+console.log('story validation passed');

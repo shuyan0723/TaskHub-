@@ -1,0 +1,223 @@
+{
+  "id": "prologue",
+  "title": "序章 · 焦土",
+  "nodes": [
+    {
+      "id": "prologue_01",
+      "title": "火场初临",
+      "background": "fire",
+      "camera": { "u": 0.5, "v": 0.44, "zoom": 1.06 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "永寿宫的火被扑灭，焦味却压在西苑上空，像一层揭不开的灰。",
+        "你站在断墙外，手里攥着吕芳给的密令。三日、纵火者、活着走出去，每一个字都压得人喘不过气。",
+        "禁军、内侍、锦衣卫的人都在看你。第一步，怎么走？"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "亮出腰牌，命禁军封住火场",
+          "result": "腰牌一亮，救火的嘈杂声低了下去。你先把第一道口子扎在自己手里。",
+          "next": "prologue_02",
+          "effects": {
+            "flags": { "sceneSealed": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "混进救火队伍里，看看火是怎么烧的",
+          "result": "你借着水桶和满身灰，看清火舌最先是沿着偏院后的炭道爬出去的。",
+          "next": "prologue_02",
+          "effects": {
+            "clues": ["fire_path"],
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "当众呵斥禁军，命他们退开",
+          "result": "禁军统领记住了你的脸。案子还没开始查，你先得罪了一圈人。",
+          "next": "prologue_02",
+          "effects": {
+            "stats": { "danger": 1, "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "prologue_02",
+      "title": "焦尸初验",
+      "background": "autopsy",
+      "camera": { "u": 0.5, "v": 0.52, "zoom": 1.04 },
+      "speaker": "旁白",
+      "portrait": "",
+      "text": [
+        "焦尸停在正殿的炭灰里。龙袍烧得只剩半幅，内衬却比外头干净。",
+        "指甲缝里没有烟灰，口鼻也没有呛入的黑灰。一个活活烧死的人，不会这样。",
+        "你没有时间验完所有地方。先看哪儿？"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "先看指甲与口鼻",
+          "result": "你把那只焦黑的手翻过来。指甲缝干净得刺眼，像有人特意避开过火。",
+          "next": "prologue_03",
+          "effects": {
+            "clues": ["no_soot"]
+          }
+        },
+        {
+          "id": "B",
+          "text": "翻开衣襟与玉佩",
+          "result": "贴身内衬几乎没烧透，玉佩上只有烟痕。火没有烧到这个人的里面。",
+          "next": "prologue_03",
+          "effects": {
+            "clues": ["inner_clean"]
+          }
+        },
+        {
+          "id": "C",
+          "text": "直接以“驾崩”上报",
+          "result": "奏报先于真相传遍西苑。有人会替你把它坐实，也会有人因此记住你。",
+          "next": "prologue_03",
+          "effects": {
+            "flags": { "rashReport": true },
+            "stats": { "favor": 1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "prologue_03",
+      "title": "密令三更",
+      "background": "sealedOrder",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "吕芳",
+      "portrait": "lvfang",
+      "text": [
+        "三更，偏殿的灯还亮着。白日里的话已经被写成密令，吕芳把它推到你面前。",
+        "“三日内查明起火真相，找出纵火者，活着走出西苑。”",
+        "他垂着眼，又说了一遍：“你查的不只是一场火。”"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "接下密令，问清期限",
+          "result": "你接过密令，火漆上的余温烫着指腹。吕芳说：“三日。”",
+          "next": "prologue_04",
+          "effects": {
+            "clues": ["sealed_order"],
+            "flags": { "acceptedOrder": true },
+            "stats": { "favor": 1 }
+          }
+        },
+        {
+          "id": "B",
+          "text": "反问为何要用锦衣卫",
+          "result": "吕芳笑了一下，没有回答。门外有人悄悄退开，脚步声很快消失在回廊里。",
+          "next": "prologue_04",
+          "effects": {
+            "clues": ["sealed_order"],
+            "flags": { "questionedLv": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "把密令推回去",
+          "result": "吕芳没有动怒，只把密令留在案上。你知道，自己已经少了一张保命的牌。",
+          "next": "prologue_04",
+          "effects": {
+            "flags": { "refusedOrder": true },
+            "stats": { "favor": -1 }
+          }
+        }
+      ]
+    },
+    {
+      "id": "prologue_04",
+      "title": "陈洪封场",
+      "background": "gate",
+      "camera": { "u": 0.5, "v": 0.48, "zoom": 1.06 },
+      "speaker": "陈洪",
+      "portrait": "chenhong",
+      "text": [
+        "院门被十几盏灯笼照得发白。陈洪带人横在门前，刀鞘碰得叮当响。",
+        "“锦衣卫查案，查到司礼监头上来了？”",
+        "他往前半步，灯笼的光压在你脸上。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "亮出腰牌，请他让路",
+          "result": "陈洪盯着腰牌看了很久，才侧身让出半步。他的笑没有到眼睛里。",
+          "next": "prologue_05",
+          "effects": {
+            "flags": { "chenGate": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "退到暗处，看谁进出",
+          "result": "你退进阴影里。半炷香后，一个披着斗篷的小太监从偏门闪了进去。",
+          "next": "prologue_05",
+          "effects": {
+            "clues": ["cloaked_visitor"],
+            "flags": { "sawCloakedVisitor": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "强闯禁区",
+          "death": "D1"
+        }
+      ]
+    },
+    {
+      "id": "prologue_05",
+      "title": "偏院夜行",
+      "background": "courtyard",
+      "camera": { "u": 0.5, "v": 0.5, "zoom": 1.04 },
+      "speaker": "小太监",
+      "portrait": "xiaotaijian",
+      "text": [
+        "偏院门口，一个小太监提着灯等你，手抖得灯纸直响。",
+        "“大人……院子里的东西，奴才不敢碰。”",
+        "院墙里黑得像一口井。你把灯往前递了递。"
+      ],
+      "choices": [
+        {
+          "id": "A",
+          "text": "让他提灯带路",
+          "result": "小太监走在前头，脚步轻得像怕踩碎什么。他停在井边，不肯再往前。",
+          "next": "act1_01",
+          "effects": {
+            "flags": { "guidedByEunuch": true }
+          }
+        },
+        {
+          "id": "B",
+          "text": "接过灯，独自进去",
+          "result": "你接过灯。身后的小太监松了口气，又像是更怕了。",
+          "next": "act1_01",
+          "effects": {
+            "flags": { "aloneInYard": true },
+            "stats": { "danger": 1 }
+          }
+        },
+        {
+          "id": "C",
+          "text": "让他在门外守着，等天亮",
+          "result": "天光一点点亮起来。你知道，白天会让很多痕迹消失。",
+          "next": "act1_01",
+          "effects": {
+            "flags": { "waitedForDawn": true }
+          }
+        }
+      ]
+    }
+  ]
+}

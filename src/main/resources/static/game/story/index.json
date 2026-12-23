@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "title": "烬夜西苑",
+  "chapters": [
+    { "id": "prologue", "file": "prologue.json" },
+    { "id": "act1", "file": "act1.json" }
+  ],
+  "cluesFile": "clues.json",
+  "endingsFile": "endings.json"
+}

@@ -1,0 +1,700 @@
+/* 烬夜西苑 · 节点式剧情运行时
+ * 剧情数据按幕拆分在 story/ 目录，node 引擎负责三选一、状态、存档、死亡与章节收束。
+ */
+(function () {
+  'use strict';
+
+  var STORY_BASE = './story/';
+  var IMAGE_BASE = './assets/art/';
+  var SAVE_KEY = 'jinye.story.v1';
+  var CHAPTER_END = '__chapter_end__';
+
+  var els = {
+    buttonContinue: document.getElementById('title-continue-btn'),
+
+    chapter: document.getElementById('story-chapter'),
+    progress: document.getElementById('story-progress'),
+    clueBtn: document.getElementById('story-clue-btn'),
+    clueCount: document.getElementById('story-clue-count'),
+    portraitWrap: document.getElementById('story-portrait-wrap'),
+    portrait: document.getElementById('story-portrait'),
+    speaker: document.getElementById('story-speaker'),
+    text: document.getElementById('story-text'),
+    result: document.getElementById('story-result'),
+    resultText: document.getElementById('story-result-text'),
+    continueBtn: document.getElementById('story-continue-btn'),
+    choices: document.getElementById('story-choices'),
+    hint: document.getElementById('story-hint'),
+
+    deathTag: document.getElementById('death-tag'),
+    deathTitle: document.getElementById('death-title'),
+    deathText: document.getElementById('death-text'),
+    deathRetry: document.getElementById('death-retry-btn'),
+    deathRestart: document.getElementById('death-restart-btn'),
+    deathTitleBtn: document.getElementById('death-title-btn'),
+
+    endTag: document.getElementById('story-end-tag'),
+    endTitle: document.getElementById('story-end-title'),
+    endSummary: document.getElementById('story-end-summary'),
+    endNote: document.getElementById('story-end-note'),
+    endRestart: document.getElementById('story-restart-btn'),
+    endTitleBtn: document.getElementById('story-title-btn'),
+  };
+
+  var storyNodes = {};
+  var chapterByNode = {};
+  var chapters = {};
+  var firstNodeId = null;
+  var clues = {};
+  var endings = { main: [], death: [], chapterEnds: {} };
+  var loadPromise = null;
+  var state = createState();
+  var currentNodeId = null;
+  var pendingNext = null;
+  var busy = false;
+
+  function createState() {
+    return {
+      clues: [],
+      flags: {},
+      danger: 0,
+      favor: 0,
+      timeLeft: 3,
+    };
+  }
+
+  function clone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+
+  function normalizeState(raw) {
+    var next = createState();
+    if (!raw || typeof raw !== 'object') {
+      return next;
+    }
+    if (Array.isArray(raw.clues)) {
+      next.clues = raw.clues.filter(function (id) {
+        return Boolean(clues[id]);
+      });
+    }
+    if (raw.flags && typeof raw.flags === 'object') {
+      next.flags = clone(raw.flags);
+    }
+    ['danger', 'favor', 'timeLeft'].forEach(function (key) {
+      if (typeof raw[key] === 'number' && Number.isFinite(raw[key])) {
+        next[key] = raw[key];
+      }
+    });
+    return next;
+  }
+
+  function fetchJson(fileName) {
+    return fetch(STORY_BASE + fileName, { cache: 'no-store' }).then(function (response) {
+      if (!response.ok) {
+        throw new Error('加载剧情文件失败：' + fileName + '（HTTP ' + response.status + '）');
+      }
+      return response.json();
+    });
+  }
+
+  function loadStory() {
+    if (loadPromise) {
+      return loadPromise;
+    }
+
+    loadPromise = fetchJson('index.json')
+      .then(function (manifest) {
+        if (!manifest || !Array.isArray(manifest.chapters) || !manifest.chapters.length) {
+          throw new Error('剧情索引为空');
+        }
+        return Promise.all([
+          fetchJson(manifest.cluesFile || 'clues.json'),
+          fetchJson(manifest.endingsFile || 'endings.json'),
+          Promise.all(
+            manifest.chapters.map(function (info) {
+              return fetchJson(info.file).then(function (chapter) {
+                return { info: info, chapter: chapter };
+              });
+            })
+          ),
+        ]).then(function (results) {
+          clues = results[0] || {};
+          endings = results[1] || { main: [], death: [], chapterEnds: {} };
+          endings.main = Array.isArray(endings.main) ? endings.main : [];
+          endings.death = Array.isArray(endings.death) ? endings.death : [];
+          endings.chapterEnds = endings.chapterEnds || {};
+
+          results[2].forEach(function (entry) {
+            var chapter = entry.chapter;
+            var chapterId = entry.info.id || chapter.id;
+            chapters[chapterId] = {
+              id: chapterId,
+              title: chapter.title || chapterId,
+              nodes: Array.isArray(chapter.nodes) ? chapter.nodes : [],
+            };
+            if (!firstNodeId && chapters[chapterId].nodes.length) {
+              firstNodeId = chapters[chapterId].nodes[0].id;
+            }
+            chapters[chapterId].nodes.forEach(function (node) {
+              storyNodes[node.id] = node;
+              chapterByNode[node.id] = chapterId;
+            });
+          });
+
+          validateStory();
+          preloadPortraits();
+          refreshContinueButton();
+        });
+      })
+      .catch(function (error) {
+        loadPromise = null;
+        throw error;
+      });
+
+    return loadPromise;
+  }
+
+  function validateStory() {
+    var errors = [];
+    var ids = Object.keys(storyNodes);
+
+    ids.forEach(function (id) {
+      var node = storyNodes[id];
+      if (!node || id !== node.id) {
+        errors.push(id + '：节点 id 不一致');
+        return;
+      }
+      if (!Array.isArray(node.text) || !node.text.length) {
+        errors.push(id + '：缺少正文');
+      }
+      if (!Array.isArray(node.choices) || node.choices.length !== 3) {
+        errors.push(id + '：必须正好有 3 个选项');
+        return;
+      }
+      if (!node.background) {
+        errors.push(id + '：缺少背景图 key');
+      }
+      node.choices.forEach(function (choice, index) {
+        if (!choice || !choice.text) {
+          errors.push(id + '：第 ' + (index + 1) + ' 个选项缺少文本');
+        }
+        if (choice && choice.death) {
+          if (!endings.death.some(function (item) { return item.id === choice.death; })) {
+            errors.push(id + '：死亡结局 ' + choice.death + ' 不存在');
+          }
+        } else if (choice) {
+          if (!choice.next) {
+            errors.push(id + '：第 ' + (index + 1) + ' 个选项缺少 next');
+          } else if (choice.next === CHAPTER_END) {
+            var chapterEnd = endings.chapterEnds[chapterByNode[id]];
+            if (!chapterEnd) {
+              errors.push(id + '：缺少章节收束 ' + chapterByNode[id]);
+            }
+          } else if (!storyNodes[choice.next]) {
+            errors.push(id + '：next 指向不存在的节点 ' + choice.next);
+          }
+        }
+        if (choice && choice.effects) {
+          if (Array.isArray(choice.effects.clues)) {
+            choice.effects.clues.forEach(function (clueId) {
+              if (!clues[clueId]) {
+                errors.push(id + '：线索 ' + clueId + ' 不存在');
+              }
+            });
+          }
+        }
+      });
+    });
+
+    if (errors.length) {
+      throw new Error('剧情数据校验失败：' + errors.slice(0, 8).join('；'));
+    }
+
+    console.info(
+      '[JinYe] story validated: ' + ids.length + ' nodes, ' +
+      Object.keys(chapters).length + ' chapters'
+    );
+  }
+
+  function preloadPortraits() {
+    var loaded = {};
+    Object.keys(storyNodes).forEach(function (id) {
+      var portrait = storyNodes[id].portrait;
+      if (!portrait || loaded[portrait]) {
+        return;
+      }
+      loaded[portrait] = true;
+      var image = new Image();
+      image.src = IMAGE_BASE + portrait + '.jpg';
+    });
+  }
+
+  function readSave() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) {
+        return null;
+      }
+      var save = JSON.parse(raw);
+      if (!save || save.version !== 1 || !save.nodeId || !storyNodes[save.nodeId]) {
+        return null;
+      }
+      return save;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveGame() {
+    if (!currentNodeId) {
+      return;
+    }
+    try {
+      localStorage.setItem(
+        SAVE_KEY,
+        JSON.stringify({
+          version: 1,
+          nodeId: currentNodeId,
+          state: clone(state),
+          savedAt: Date.now(),
+        })
+      );
+    } catch (error) {
+      /* 禁用本地存储时仍可继续单次游玩 */
+    }
+    refreshContinueButton();
+  }
+
+  function clearSave() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (error) {
+      /* ignore */
+    }
+    refreshContinueButton();
+  }
+
+  function refreshContinueButton() {
+    if (!els.buttonContinue) {
+      return;
+    }
+    var save = readSave();
+    els.buttonContinue.classList.toggle('hidden', !save);
+  }
+
+  function applyEffects(effects) {
+    if (!effects) {
+      return 0;
+    }
+    var addedClues = 0;
+    if (Array.isArray(effects.clues)) {
+      effects.clues.forEach(function (clueId) {
+        if (clues[clueId] && state.clues.indexOf(clueId) === -1) {
+          state.clues.push(clueId);
+          addedClues += 1;
+        }
+      });
+    }
+    if (effects.flags && typeof effects.flags === 'object') {
+      Object.keys(effects.flags).forEach(function (key) {
+        state.flags[key] = effects.flags[key];
+      });
+    }
+    if (effects.stats && typeof effects.stats === 'object') {
+      Object.keys(effects.stats).forEach(function (key) {
+        var value = Number(effects.stats[key]) || 0;
+        if (key === 'danger' || key === 'favor' || key === 'timeLeft') {
+          state[key] = (Number(state[key]) || 0) + value;
+        }
+      });
+    }
+    return addedClues;
+  }
+
+  function setParagraphs(container, lines) {
+    if (!container) {
+      return;
+    }
+    container.innerHTML = '';
+    var list = Array.isArray(lines) ? lines : [lines];
+    list.forEach(function (line) {
+      if (line === undefined || line === null || line === '') {
+        return;
+      }
+      var p = document.createElement('p');
+      p.textContent = line;
+      container.appendChild(p);
+    });
+  }
+
+  function renderNode(node, chapter) {
+    els.chapter.textContent = chapter ? chapter.title : '';
+    els.progress.textContent = node.title || '';
+    els.clueCount.textContent = String(state.clues.length);
+    els.speaker.textContent = node.speaker || '旁白';
+
+    if (node.portrait) {
+      els.portrait.src = IMAGE_BASE + node.portrait + '.jpg';
+      els.portrait.alt = node.speaker || '';
+      els.portraitWrap.classList.remove('hidden');
+    } else {
+      els.portrait.removeAttribute('src');
+      els.portraitWrap.classList.add('hidden');
+    }
+
+    setParagraphs(els.text, node.text);
+    els.result.classList.add('hidden');
+    els.resultText.textContent = '';
+    els.choices.classList.remove('hidden');
+    els.choices.innerHTML = '';
+    els.hint.classList.remove('hidden');
+    els.hint.textContent = '每个选择都会改变后面的人。';
+
+    node.choices.forEach(function (choice, index) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice-btn story-choice';
+      button.setAttribute('data-story-choice', String(index));
+
+      var number = document.createElement('span');
+      number.className = 'choice-num';
+      number.textContent = choice.id || ['A', 'B', 'C'][index];
+
+      var content = document.createElement('span');
+      content.className = 'choice-text';
+      var main = document.createElement('span');
+      main.className = 'choice-main';
+      main.textContent = choice.text;
+
+      content.appendChild(main);
+      button.appendChild(number);
+      button.appendChild(content);
+      els.choices.appendChild(button);
+    });
+  }
+
+  function showNode(id) {
+    var node = storyNodes[id];
+    if (!node) {
+      throw new Error('找不到剧情节点：' + id);
+    }
+    currentNodeId = id;
+    pendingNext = null;
+    busy = false;
+
+    if (window.JinYe) {
+      window.JinYe.showScreen('story');
+      var target = node.camera || { u: 0.5, v: 0.5, zoom: 1.04 };
+      window.JinYe.ensureBackground(node.background, target);
+      window.JinYe.enableDrift(target, 0.0012, 0.0008, 0.018);
+      if (window.JinYe.Music) {
+        window.JinYe.Music.play('explore');
+      }
+    }
+
+    renderNode(node, chapters[chapterByNode[id]]);
+    saveGame();
+  }
+
+  function choose(index) {
+    if (busy || !currentNodeId) {
+      return;
+    }
+    var node = storyNodes[currentNodeId];
+    var choice = node && node.choices[index];
+    if (!choice) {
+      return;
+    }
+
+    if (choice.death) {
+      showDeath(choice.death);
+      return;
+    }
+
+    applyEffects(choice.effects);
+    pendingNext = choice.next || CHAPTER_END;
+    els.clueCount.textContent = String(state.clues.length);
+    els.choices.innerHTML = '';
+    els.choices.classList.add('hidden');
+    els.resultText.textContent = choice.result || '';
+    els.result.classList.remove('hidden');
+    els.hint.classList.add('hidden');
+
+    var addedClue = Array.isArray(choice.effects && choice.effects.clues);
+    if (addedClue) {
+      els.clueBtn.classList.remove('bump');
+      void els.clueBtn.offsetWidth;
+      els.clueBtn.classList.add('bump');
+    }
+  }
+
+  function continueAfterChoice() {
+    if (busy || pendingNext === null) {
+      return;
+    }
+    var next = pendingNext;
+    pendingNext = null;
+    els.result.classList.add('hidden');
+    busy = true;
+
+    if (next === CHAPTER_END) {
+      finishChapter();
+      busy = false;
+      return;
+    }
+
+    try {
+      showNode(next);
+    } catch (error) {
+      busy = false;
+      console.error('[JinYe] failed to advance story', error);
+    }
+  }
+
+  function showDeath(deathId) {
+    var death = endings.death.find(function (item) { return item.id === deathId; });
+    if (!death) {
+      death = {
+        tag: '死局',
+        title: '未竟之局',
+        text: '你倒在了西苑的夜里。',
+      };
+    }
+    els.deathTag.textContent = death.tag || '死局';
+    els.deathTitle.textContent = death.title || '';
+    els.deathText.textContent = death.text || '';
+    busy = false;
+    if (window.JinYe) {
+      window.JinYe.showScreen('death');
+    }
+  }
+
+  function finishChapter() {
+    var chapterId = chapterByNode[currentNodeId];
+    var chapterEnd = endings.chapterEnds[chapterId];
+    if (!chapterEnd) {
+      console.error('[JinYe] missing chapter end for ' + chapterId);
+      return;
+    }
+    clearSave();
+    currentNodeId = null;
+    els.endTag.textContent = chapterEnd.tag || '';
+    els.endTitle.textContent = chapterEnd.title || '';
+    setParagraphs(els.endSummary, chapterEnd.text || []);
+    els.endNote.textContent = chapterEnd.note || '';
+    if (window.JinYe) {
+      window.JinYe.showScreen('storyEnd');
+    }
+  }
+
+  function openJournal() {
+    if (!window.JinYe) {
+      return;
+    }
+    if (!state.clues.length) {
+      window.JinYe.openModal({
+        tag: '卷宗',
+        title: '还没有记下什么',
+        body: '这座院子还很安静。\n先去看看石井、枯树，或者那扇正殿的门。',
+        actions: [{ label: '合上卷宗', variant: 'btn-ghost', onClick: window.JinYe.closeModal }],
+      });
+      return;
+    }
+
+    var list = document.createElement('div');
+    list.className = 'hub-list';
+    state.clues.forEach(function (clueId) {
+      var clue = clues[clueId];
+      if (!clue) {
+        return;
+      }
+      var item = document.createElement('div');
+      item.className = 'hub-item';
+
+      var tag = document.createElement('p');
+      tag.className = 'hub-item-tag';
+      tag.textContent = clue.tag || '';
+
+      var title = document.createElement('p');
+      title.className = 'hub-item-title';
+      title.textContent = clue.title || '';
+
+      var text = document.createElement('p');
+      text.className = 'hub-item-text';
+      text.textContent = clue.text || '';
+
+      item.appendChild(tag);
+      item.appendChild(title);
+      item.appendChild(text);
+      list.appendChild(item);
+    });
+
+    window.JinYe.openModal({
+      tag: '卷宗',
+      title: '已录信息',
+      body: list,
+      actions: [{ label: '合上卷宗', variant: 'btn-ghost', onClick: window.JinYe.closeModal }],
+    });
+  }
+
+  function resumeMusic() {
+    if (!window.JinYe) {
+      return;
+    }
+    if (window.JinYe.AudioFX) {
+      window.JinYe.AudioFX.start();
+    }
+    if (window.JinYe.state) {
+      window.JinYe.state.started = true;
+    }
+    if (window.JinYe.Music) {
+      window.JinYe.Music.start();
+      window.JinYe.Music.play('explore');
+    }
+  }
+
+  function startStory() {
+    return loadStory().then(function () {
+      if (!firstNodeId) {
+        throw new Error('没有可用的剧情节点');
+      }
+      if (!window.JinYe) {
+        throw new Error('游戏宿主接口未就绪');
+      }
+      clearSave();
+      state = createState();
+      currentNodeId = null;
+      pendingNext = null;
+      busy = false;
+      if (els.buttonContinue) {
+        els.buttonContinue.classList.add('hidden');
+      }
+      resumeMusic();
+      showNode(firstNodeId);
+    });
+  }
+
+  function resumeStory() {
+    return loadStory().then(function () {
+      var save = readSave();
+      if (!save) {
+        return startStory();
+      }
+      if (!window.JinYe) {
+        throw new Error('游戏宿主接口未就绪');
+      }
+      state = normalizeState(save.state);
+      pendingNext = null;
+      busy = false;
+      resumeMusic();
+      if (els.buttonContinue) {
+        els.buttonContinue.classList.add('hidden');
+      }
+      if (window.JinYe.fadeTransition) {
+        window.JinYe.fadeTransition(function () {
+          showNode(save.nodeId);
+        });
+      } else {
+        showNode(save.nodeId);
+      }
+      return undefined;
+    });
+  }
+
+  function restartStory() {
+    clearSave();
+    state = createState();
+    currentNodeId = null;
+    pendingNext = null;
+    busy = false;
+    if (!window.JinYe) {
+      return;
+    }
+    if (window.JinYe.fadeTransition) {
+      window.JinYe.fadeTransition(function () {
+        showNode(firstNodeId);
+      });
+    } else {
+      showNode(firstNodeId);
+    }
+  }
+
+  function returnToTitle() {
+    if (!window.JinYe) {
+      return;
+    }
+    window.JinYe.prepareNewRun();
+    var go = function () {
+      window.JinYe.showTitle();
+      refreshContinueButton();
+    };
+    if (window.JinYe.fadeTransition) {
+      window.JinYe.fadeTransition(go);
+    } else {
+      go();
+    }
+  }
+
+  function bindEvents() {
+    if (els.buttonContinue) {
+      els.buttonContinue.addEventListener('click', function () {
+        resumeStory().catch(function (error) {
+          console.error('[JinYe] resume failed', error);
+        });
+      });
+    }
+
+    if (els.choices) {
+      els.choices.addEventListener('click', function (event) {
+        var target = event.target;
+        var button = target && target.closest ? target.closest('[data-story-choice]') : null;
+        if (!button) {
+          return;
+        }
+        choose(Number(button.getAttribute('data-story-choice')));
+      });
+    }
+
+    if (els.continueBtn) {
+      els.continueBtn.addEventListener('click', continueAfterChoice);
+    }
+    if (els.clueBtn) {
+      els.clueBtn.addEventListener('click', openJournal);
+    }
+    if (els.deathRetry) {
+      els.deathRetry.addEventListener('click', function () {
+        if (currentNodeId) {
+          showNode(currentNodeId);
+        }
+      });
+    }
+    if (els.deathRestart) {
+      els.deathRestart.addEventListener('click', restartStory);
+    }
+    if (els.deathTitleBtn) {
+      els.deathTitleBtn.addEventListener('click', returnToTitle);
+    }
+    if (els.endRestart) {
+      els.endRestart.addEventListener('click', restartStory);
+    }
+    if (els.endTitleBtn) {
+      els.endTitleBtn.addEventListener('click', returnToTitle);
+    }
+  }
+
+  function init() {
+    bindEvents();
+    loadStory().catch(function (error) {
+      console.error('[JinYe] story load failed', error);
+    });
+    window.JinYeStory = {
+      start: startStory,
+      resume: resumeStory,
+      hasSave: function () {
+        return Boolean(readSave());
+      },
+    };
+  }
+
+  init();
+})();
