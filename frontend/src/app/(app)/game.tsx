@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Stack } from 'expo-router';
+import { Stack, useFocusEffect } from 'expo-router';
 import { ActivityIndicator, Button, Card, Text } from 'react-native-paper';
 import { WebView } from 'react-native-webview';
 
@@ -20,6 +20,8 @@ export default function GameScreen() {
   const styles = useThemedStyles(baseStyles);
   const [status, setStatus] = useState<GameStatus>('checking');
   const [reloadKey, setReloadKey] = useState(0);
+  const [focused, setFocused] = useState(true);
+  const [appSuspended, setAppSuspended] = useState(false);
 
   const checkGame = useCallback(async () => {
     setStatus('checking');
@@ -36,7 +38,27 @@ export default function GameScreen() {
     void checkGame();
   }, [checkGame]);
 
+  // 离开游戏页面、切到后台时卸载 iframe / WebView，避免音频继续播放。
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, [])
+  );
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'background') {
+        setAppSuspended(true);
+      } else if (nextState === 'active') {
+        setAppSuspended(false);
+      }
+    });
+    return () => subscription.remove();
+  }, []);
+
   const isReady = status === 'ready';
+  const isActive = focused && !appSuspended;
 
   return (
     <>
@@ -91,6 +113,8 @@ export default function GameScreen() {
             重新检查
           </Button>
         </View>
+      ) : !isActive ? (
+        <View style={styles.gameContainer} />
       ) : Platform.OS === 'web' ? (
         <View style={styles.gameContainer}>
           {React.createElement('iframe', {

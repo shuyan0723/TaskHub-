@@ -499,7 +499,7 @@
         windSrc.connect(band);
         band.connect(windGain);
         windGain.connect(master);
-        windSrc.start();
+        // 旧版是程序合成的持续风声，听感嘈杂，已停用；背景音乐改为音频轨。
 
         var freqLfo = ctx.createOscillator();
         freqLfo.frequency.value = 0.08;
@@ -529,7 +529,7 @@
         airSrc.connect(airFilter);
         airFilter.connect(airGain);
         airGain.connect(master);
-        airSrc.start();
+        // 同上：不再启动持续空气噪声。
 
         [55, 82.5, 110].forEach(function (freq, index) {
           var osc = ctx.createOscillator();
@@ -539,7 +539,7 @@
           gain.gain.value = index === 0 ? 0.032 : index === 1 ? 0.022 : 0.01;
           osc.connect(gain);
           gain.connect(master);
-          osc.start();
+          // 不再启动持续低鸣；改由 Music 轨负责氛围。
         });
       } catch (error) {
         ctx = null;
@@ -724,6 +724,120 @@
   })();
 
   /* =========================================================
+   * 背景音乐（授权恐怖配乐）
+   * ======================================================= */
+
+  var BGM_BASE = './assets/audio/bgm/';
+
+  var Music = (function () {
+    var tracks = {
+      title: new Audio(BGM_BASE + 'horror-piano-theme.mp3'),
+      explore: new Audio(BGM_BASE + 'eternal-terror.mp3'),
+    };
+    var baseVolumes = { title: 0.32, explore: 0.3 };
+    var current = null;
+    var started = false;
+    var muted = false;
+    var fadeTimers = {};
+
+    Object.keys(tracks).forEach(function (name) {
+      var audio = tracks[name];
+      audio.loop = true;
+      audio.preload = 'auto';
+      audio.volume = 0;
+    });
+
+    function clearFade(name) {
+      if (fadeTimers[name]) {
+        clearInterval(fadeTimers[name]);
+        fadeTimers[name] = null;
+      }
+    }
+
+    function fadeTo(name, target, duration) {
+      var audio = tracks[name];
+      if (!audio) {
+        return;
+      }
+      clearFade(name);
+      var start = audio.volume;
+      var begin = performance.now();
+      fadeTimers[name] = setInterval(function () {
+        var progress = Math.min(1, (performance.now() - begin) / duration);
+        audio.volume = clamp(start + (target - start) * progress, 0, 1);
+        if (progress >= 1) {
+          clearFade(name);
+          if (target === 0) {
+            audio.pause();
+          }
+        }
+      }, 40);
+    }
+
+    function play(name) {
+      var audio = tracks[name];
+      if (!audio || current === name) {
+        return;
+      }
+      if (current && tracks[current]) {
+        var previous = tracks[current];
+        fadeTo(current, 0, 800);
+        setTimeout(function () {
+          if (current !== name) {
+            previous.pause();
+          }
+        }, 860);
+      }
+      current = name;
+      if (!muted && started) {
+        audio.currentTime = 0;
+        var promise = audio.play();
+        if (promise && promise.catch) {
+          promise.catch(function () {});
+        }
+        fadeTo(name, baseVolumes[name], 1000);
+      } else {
+        audio.volume = 0;
+      }
+    }
+
+    function resumeCurrent() {
+      if (!started || muted || !current) {
+        return;
+      }
+      var audio = tracks[current];
+      if (audio.paused) {
+        var promise = audio.play();
+        if (promise && promise.catch) {
+          promise.catch(function () {});
+        }
+      }
+      fadeTo(current, baseVolumes[current], 700);
+    }
+
+    return {
+      start: function () {
+        started = true;
+        resumeCurrent();
+      },
+      play: play,
+      setMuted: function (next) {
+        muted = !!next;
+        Object.keys(tracks).forEach(function (name) {
+          tracks[name].muted = muted;
+        });
+      },
+      pause: function () {
+        Object.keys(tracks).forEach(function (name) {
+          tracks[name].pause();
+          clearFade(name);
+        });
+      },
+      resume: resumeCurrent,
+    };
+  })();
+
+  /* =========================================================
    * 人物配音
    * ======================================================= */
 
@@ -731,7 +845,7 @@
   voiceAudio.preload = 'auto';
 
   function playVoice(file) {
-    if (!file) {
+    if (!file || document.hidden) {
       return;
     }
     voiceAudio.pause();
@@ -1023,7 +1137,7 @@
       showScreen('intro');
       ensureBackground('fire', { u: 0.5, v: 0.5, zoom: 1.06 });
       enableDrift({ u: 0.5, v: 0.5, zoom: 1.06 }, 0.0012, 0.0008, 0.028);
-      AudioFX.setScene('intro');
+      Music.play('title');
       scheduleIntroBeat(0);
     }
 
@@ -1124,7 +1238,7 @@
     showScreen('alley');
     ensureBackground('alley', { u: 0.5, v: 0.5, zoom: 1.05 });
     enableDrift({ u: 0.5, v: 0.5, zoom: 1.05 }, 0.0014, 0.0008, 0.022);
-    AudioFX.setScene('alley');
+    Music.play('explore');
     els.alleyHint.textContent = '风里有一股烧焦的味道';
     els.alleyChoices.classList.remove('hidden');
     updateSoundBtn();
@@ -1138,7 +1252,7 @@
     camera.v = 0.5;
     camera.zoom = 1;
     applyCamera();
-    AudioFX.setScene('courtyard');
+    Music.play('explore');
     updateClueUi(false);
     updateGateReady();
     els.panHint.classList.remove('hidden');
@@ -1397,7 +1511,6 @@
     showScreen('end');
     ensureBackground('courtyard', { u: 0.777, v: 0.46, zoom: 1.4 });
     enableDrift({ u: 0.777, v: 0.46, zoom: 1.38 }, 0.0012, 0.0008, 0.018);
-    AudioFX.setScene('end');
     AudioFX.boom();
     updateSoundBtn();
   }
@@ -1430,7 +1543,7 @@
     showScreen('title');
     ensureBackground('fire', { u: 0.5, v: 0.5, zoom: 1.045 });
     enableDrift({ u: 0.5, v: 0.5, zoom: 1.045 }, 0.0012, 0.0008, 0.022);
-    AudioFX.setScene('title');
+    Music.play('title');
     updateSoundBtn();
   }
 
@@ -1502,6 +1615,7 @@
         return;
       }
       AudioFX.start();
+      Music.start();
       state.started = true;
       updateSoundBtn();
       beginIntro(false);
@@ -1510,6 +1624,7 @@
     els.soundBtn.addEventListener('click', function () {
       state.muted = !state.muted;
       AudioFX.setMuted(state.muted);
+      Music.setMuted(state.muted);
       voiceAudio.muted = state.muted;
       updateSoundBtn();
     });
@@ -1559,6 +1674,7 @@
         return;
       }
       AudioFX.start();
+      Music.start();
       prepareNewRun();
       state.started = true;
       updateSoundBtn();
@@ -1604,6 +1720,20 @@
           panBy(1);
         }
       }
+    });
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopVoice();
+        Music.pause();
+      } else {
+        Music.resume();
+      }
+    });
+
+    window.addEventListener('pagehide', function () {
+      stopVoice();
+      Music.pause();
     });
 
     bindTouchPan();
