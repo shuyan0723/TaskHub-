@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050506">
+  <meta name="format-detection" content="telephone=no">
+  <title>烬夜西苑 · 互动剧情 Demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <div id="app">
+
+    <!-- ========== 标题 ========== -->
+    <section id="screen-intro" class="screen screen-intro">
+      <svg class="intro-art" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="in-sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#050506"/>
+            <stop offset="0.55" stop-color="#120507"/>
+            <stop offset="1" stop-color="#240708"/>
+          </linearGradient>
+          <radialGradient id="in-moon" cx="50%" cy="45%" r="55%">
+            <stop offset="0" stop-color="#cf2b30"/>
+            <stop offset="0.55" stop-color="#7d0d12"/>
+            <stop offset="1" stop-color="#2a0305" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="in-moon-core" cx="45%" cy="40%" r="62%">
+            <stop offset="0" stop-color="#e15a4a"/>
+            <stop offset="0.55" stop-color="#a01a1f"/>
+            <stop offset="1" stop-color="#4c080c"/>
+          </radialGradient>
+          <linearGradient id="in-fog" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#140607" stop-opacity="0"/>
+            <stop offset="0.55" stop-color="#120506" stop-opacity=".72"/>
+            <stop offset="1" stop-color="#040405"/>
+          </linearGradient>
+          <filter id="in-blur" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur stdDeviation="30"/>
+          </filter>
+          <radialGradient id="in-vignette" cx="50%" cy="45%" r="75%">
+            <stop offset="0" stop-color="#000" stop-opacity="0"/>
+            <stop offset="0.65" stop-color="#000" stop-opacity=".15"/>
+            <stop offset="1" stop-color="#000" stop-opacity=".85"/>
+          </radialGradient>
+        </defs>
+        <rect width="900" height="1600" fill="url(#in-sky)"/>
+        <circle cx="450" cy="560" r="330" fill="url(#in-moon)" filter="url(#in-blur)" opacity=".55"/>
+        <circle cx="450" cy="560" r="176" fill="url(#in-moon-core)" opacity=".95"/>
+        <circle cx="450" cy="560" r="176" fill="none" stroke="#cf2b30" stroke-opacity=".3"/>
+        <g fill="#060607" opacity=".72">
+          <path d="M-40 430 C120 390 240 460 370 430 C480 405 560 440 680 415 C790 395 860 410 960 390 L960 540 L-40 540 Z"/>
+        </g>
+        <g fill="#080708" opacity=".92">
+          <path d="M-20 620 C140 570 230 610 360 580 C470 555 560 600 680 570 C780 545 850 565 940 540 L940 720 L-20 720 Z"/>
+        </g>
+        <g fill="#050506">
+          <path d="M120 1190 C220 1120 330 1080 450 1060 C570 1080 680 1120 780 1190 L810 1220 L90 1220 Z"/>
+          <path d="M240 1090 C310 1045 380 1020 450 1010 C520 1020 590 1045 660 1090 L695 1120 L205 1120 Z"/>
+          <path d="M170 1220 L730 1220 L830 1600 L70 1600 Z" fill="#060607"/>
+        </g>
+        <g fill="none" stroke="#2a0b0d" stroke-width="3" opacity=".8">
+          <path d="M100 1190 C250 1120 650 1120 800 1190"/>
+          <path d="M210 1090 C310 1030 590 1030 690 1090"/>
+        </g>
+        <g fill="#5e0f13" opacity=".45">
+          <rect x="250" y="1320" width="42" height="150"/>
+          <rect x="335" y="1320" width="42" height="150"/>
+          <rect x="523" y="1320" width="42" height="150"/>
+          <rect x="608" y="1320" width="42" height="150"/>
+        </g>
+        <g fill="none" stroke="#050506" stroke-linecap="round" opacity=".9">
+          <path d="M0 1320 C90 1260 130 1240 190 1180" stroke-width="26"/>
+          <path d="M900 1360 C800 1300 760 1280 720 1220" stroke-width="22"/>
+          <path d="M110 1280 C160 1220 180 1190 206 1140" stroke-width="8"/>
+        </g>
+        <rect y="1250" width="900" height="350" fill="url(#in-fog)"/>
+        <rect x="0" y="0" width="900" height="1600" fill="url(#in-vignette)"/>
+      </svg>
+
+      <div class="intro-content">
+        <p class="eyebrow">北镇抚司 · 嘉靖四十年 · 冬</p>
+        <div class="title-wrap">
+          <span class="seal-stamp" aria-hidden="true">锦衣<br>卫</span>
+          <h1 class="game-title">烬夜西苑</h1>
+          <div class="blood-rule" aria-hidden="true"></div>
+        </div>
+        <p class="game-title-sub">永寿宫大火之后，皇上真的死了吗</p>
+        <p class="intro-meta">互动剧情 Demo · 序章</p>
+        <button id="enter-btn" class="btn btn-blood" type="button">点击入卷</button>
+        <p class="intro-note">含惊悚氛围与音效，建议佩戴耳机</p>
+        <p class="intro-foot">本故事纯属虚构</p>
+      </div>
+    </section>
+
+    <!-- ========== 序章 · 巷风 ========== -->
+    <section id="screen-alley" class="screen hidden">
+      <div id="alley-scene" class="scene alley-scene">
+        <svg class="alley-art" viewBox="0 0 900 1600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="al-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#050506"/>
+              <stop offset="0.52" stop-color="#120507"/>
+              <stop offset="1" stop-color="#240708"/>
+            </linearGradient>
+            <radialGradient id="al-moon" cx="50%" cy="45%" r="55%">
+              <stop offset="0" stop-color="#c9272c"/>
+              <stop offset="0.55" stop-color="#7d0d12"/>
+              <stop offset="1" stop-color="#2a0305" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="al-moon-core" cx="45%" cy="40%" r="62%">
+              <stop offset="0" stop-color="#dd5345"/>
+              <stop offset="0.55" stop-color="#9c191e"/>
+              <stop offset="1" stop-color="#43070a"/>
+            </radialGradient>
+            <linearGradient id="al-wall-left" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#050506"/>
+              <stop offset="1" stop-color="#1d0c0e"/>
+            </linearGradient>
+            <linearGradient id="al-wall-right" x1="1" y1="0" x2="0" y2="0">
+              <stop offset="0" stop-color="#050506"/>
+              <stop offset="1" stop-color="#1c0b0d"/>
+            </linearGradient>
+            <linearGradient id="al-ground" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#120a0b"/>
+              <stop offset="1" stop-color="#050506"/>
+            </linearGradient>
+            <linearGradient id="al-door-wood" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#2c0d0e"/>
+              <stop offset="0.5" stop-color="#451214"/>
+              <stop offset="1" stop-color="#1c0708"/>
+            </linearGradient>
+            <linearGradient id="al-bottom" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#000" stop-opacity="0"/>
+              <stop offset="1" stop-color="#000" stop-opacity=".92"/>
+            </linearGradient>
+            <filter id="al-blur" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="24"/>
+            </filter>
+            <clipPath id="al-door-clip">
+              <polygon points="68,650 258,614 258,1108 68,1142"/>
+            </clipPath>
+          </defs>
+
+          <rect width="900" height="1600" fill="url(#al-sky)"/>
+          <circle cx="690" cy="310" r="230" fill="url(#al-moon)" filter="url(#al-blur)" opacity=".55"/>
+          <circle cx="690" cy="310" r="112" fill="url(#al-moon-core)" opacity=".92"/>
+          <g fill="#050506" opacity=".9">
+            <path d="M-30 330 C120 290 220 340 360 310 C480 284 560 320 680 295 C770 275 840 290 930 270 L930 430 L-30 430 Z"/>
+            <path d="M-30 470 C100 430 200 475 330 450 C470 425 560 460 680 440 C780 420 850 440 930 420 L930 560 L-30 560 Z" opacity=".72"/>
+          </g>
+
+          <g>
+            <ellipse cx="450" cy="700" rx="260" ry="90" fill="#8a1814" opacity=".16" filter="url(#al-blur)"/>
+            <path d="M230 730 C300 665 370 640 450 630 C530 640 600 665 670 730 L730 762 L170 762 Z" fill="#070607"/>
+            <path d="M270 762 L630 762 L650 900 L250 900 Z" fill="#0a0808"/>
+            <path d="M300 640 C320 540 400 430 450 380 C500 430 580 540 600 640" fill="none" stroke="#141011" stroke-width="40" opacity=".35" filter="url(#al-blur)"/>
+            <g fill="#6b1114" opacity=".4">
+              <rect x="380" y="800" width="24" height="60"/>
+              <rect x="500" y="800" width="24" height="60"/>
+            </g>
+          </g>
+
+          <polygon points="0,1600 300,1180 600,1180 900,1600" fill="url(#al-ground)"/>
+          <g stroke="#2a1112" opacity=".5" fill="none">
+            <path d="M450 1180 L150 1600"/>
+            <path d="M450 1180 L300 1600"/>
+            <path d="M450 1180 L450 1600"/>
+            <path d="M450 1180 L600 1600"/>
+            <path d="M450 1180 L750 1600"/>
+          </g>
+          <ellipse cx="470" cy="1450" rx="180" ry="24" fill="#320c0e" opacity=".4"/>
+
+          <polygon points="0,0 300,300 300,1180 0,1600" fill="url(#al-wall-left)"/>
+          <polygon points="900,0 600,300 600,1180 900,1600" fill="url(#al-wall-right)"/>
+          <g stroke="#351214" opacity=".45" fill="none">
+            <path d="M300 300 L300 1180"/>
+            <path d="M600 300 L600 1180"/>
+          </g>
+          <g stroke="#2b1012" opacity=".35" fill="none">
+            <path d="M0 480 L300 470"/>
+            <path d="M0 760 L300 720"/>
+            <path d="M0 1040 L300 970"/>
+            <path d="M900 480 L600 470"/>
+            <path d="M900 760 L600 720"/>
+            <path d="M900 1040 L600 970"/>
+          </g>
+
+          <g fill="#040405">
+            <path d="M0 0 L430 0 L300 250 Z"/>
+            <path d="M900 0 L470 0 L600 250 Z"/>
+          </g>
+          <g fill="none" stroke="#1d0c0d" stroke-width="3" opacity=".8">
+            <path d="M0 360 Q160 330 320 240"/>
+            <path d="M900 360 Q740 330 580 240"/>
+          </g>
+
+          <g opacity=".92">
+            <rect x="650" y="640" width="130" height="210" fill="#0a0707" stroke="#2a0e10" stroke-width="4"/>
+            <rect x="662" y="654" width="106" height="182" fill="#080506"/>
+            <g stroke="#2a0e10" stroke-width="3">
+              <path d="M700 654 L700 836"/>
+              <path d="M740 654 L740 836"/>
+              <path d="M662 700 L768 700"/>
+              <path d="M662 760 L768 760"/>
+            </g>
+          </g>
+
+          <g fill="#8d1218" opacity=".3" transform="translate(735 930) rotate(10)">
+            <ellipse cx="0" cy="0" rx="26" ry="34"/>
+            <rect x="-34" y="-58" width="11" height="46" rx="5"/>
+            <rect x="-18" y="-68" width="11" height="54" rx="5"/>
+            <rect x="-2" y="-72" width="11" height="58" rx="5"/>
+            <rect x="14" y="-64" width="11" height="50" rx="5"/>
+          </g>
+
+          <polygon id="al-door-light" points="70,1140 258,1110 470,1520 120,1580" fill="#7a1713" opacity="0"/>
+
+          <g class="alley-door">
+            <polygon points="44,620 284,574 284,1136 44,1174" fill="#090707" stroke="#3a1113" stroke-width="6"/>
+            <g clip-path="url(#al-door-clip)">
+              <polygon points="68,650 258,614 258,1108 68,1142" fill="#070506"/>
+              <polygon id="al-door-gap" points="68,650 258,614 258,1108 68,1142" fill="#6d1511"/>
+              <g id="al-door-panel">
+                <polygon points="60,642 266,606 266,1116 60,1152" fill="url(#al-door-wood)" stroke="#3d1214" stroke-width="3"/>
+                <g fill="#1b0909" stroke="#5a1a1b" stroke-width="1.5">
+                  <circle cx="110" cy="720" r="7"/><circle cx="210" cy="702" r="7"/>
+                  <circle cx="110" cy="850" r="7"/><circle cx="210" cy="832" r="7"/>
+                  <circle cx="110" cy="980" r="7"/><circle cx="210" cy="962" r="7"/>
+                  <circle cx="110" cy="1080" r="7"/><circle cx="210" cy="1062" r="7"/>
+                </g>
+                <circle cx="242" cy="860" r="12" fill="none" stroke="#7e612f" stroke-width="4"/>
+                <g transform="rotate(-12 160 780)">
+                  <rect x="92" y="742" width="140" height="42" fill="#d8c7a8" opacity=".82"/>
+                  <text x="162" y="773" text-anchor="middle" font-family="KaiTi, STKaiti, serif" font-size="28" fill="#8f1118">封</text>
+                </g>
+              </g>
+            </g>
+            <polygon points="46,620 286,574 286,590 46,636" fill="#210a0b"/>
+          </g>
+
+          <g class="alley-lantern">
+            <path d="M330 470 L330 540" stroke="#2a0d0e" stroke-width="3"/>
+            <circle cx="330" cy="580" r="70" fill="#a51a1f" opacity=".18" filter="url(#al-blur)"/>
+            <ellipse cx="330" cy="590" rx="20" ry="30" fill="#8d171b"/>
+            <rect x="316" y="552" width="28" height="8" fill="#1c0a0b"/>
+            <rect x="316" y="620" width="28" height="8" fill="#1c0a0b"/>
+            <path d="M330 628 L330 660" stroke="#a33a2a" stroke-width="3"/>
+          </g>
+
+          <g filter="url(#al-blur)" opacity=".6">
+            <ellipse cx="420" cy="1300" rx="330" ry="80" fill="#1b0c0d"/>
+            <ellipse cx="760" cy="1180" rx="220" ry="60" fill="#150a0b"/>
+          </g>
+          <rect y="1460" width="900" height="140" fill="url(#al-bottom)"/>
+        </svg>
+
+        <div class="fog fog-a" aria-hidden="true"></div>
+        <div class="fog fog-b" aria-hidden="true"></div>
+        <div class="wind-streak" aria-hidden="true"></div>
+        <canvas id="alley-ash" class="fx-canvas" aria-hidden="true"></canvas>
+        <div class="vignette" aria-hidden="true"></div>
+
+        <header class="hud">
+          <span class="chapter">序章 · 巷风</span>
+          <span id="alley-hint" class="hint">风里有一股烧焦的味道</span>
+        </header>
+
+        <div id="alley-choices" class="alley-choices">
+          <button class="choice-btn" type="button" data-choice="push">
+            <span class="choice-num">1</span>
+            <span class="choice-text">
+              <span class="choice-main">推门进去</span>
+              <span class="choice-sub">门后，是谁在等你</span>
+            </span>
+          </button>
+          <button class="choice-btn" type="button" data-choice="listen">
+            <span class="choice-num">2</span>
+            <span class="choice-text">
+              <span class="choice-main">贴墙听一听</span>
+              <span class="choice-sub">有些话，不该听见</span>
+            </span>
+          </button>
+          <button class="choice-btn" type="button" data-choice="retreat">
+            <span class="choice-num">3</span>
+            <span class="choice-text">
+              <span class="choice-main">退到巷口</span>
+              <span class="choice-sub">先看看有没有人跟着</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 永寿宫 · 偏院 ========== -->
+    <section id="screen-courtyard" class="screen hidden">
+      <div id="courtyard-scene" class="scene courtyard-scene">
+        <div class="pan-viewport" id="pan-viewport">
+          <div class="pan-world" id="pan-world">
+            <svg class="court-art" viewBox="0 0 2400 1200" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="co-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#050506"/>
+                  <stop offset="0.55" stop-color="#120507"/>
+                  <stop offset="1" stop-color="#230708"/>
+                </linearGradient>
+                <radialGradient id="co-moon" cx="50%" cy="45%" r="55%">
+                  <stop offset="0" stop-color="#c9272c"/>
+                  <stop offset="0.55" stop-color="#7d0d12"/>
+                  <stop offset="1" stop-color="#2a0305" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="co-moon-core" cx="45%" cy="40%" r="62%">
+                  <stop offset="0" stop-color="#dd5345"/>
+                  <stop offset="0.55" stop-color="#9c191e"/>
+                  <stop offset="1" stop-color="#43070a"/>
+                </radialGradient>
+                <linearGradient id="co-wall" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#170b0c"/>
+                  <stop offset="1" stop-color="#0c0708"/>
+                </linearGradient>
+                <linearGradient id="co-ground" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#1a0f10"/>
+                  <stop offset="1" stop-color="#050506"/>
+                </linearGradient>
+                <linearGradient id="co-door-wood" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0" stop-color="#3a0c0f"/>
+                  <stop offset="0.5" stop-color="#6a1618"/>
+                  <stop offset="1" stop-color="#240708"/>
+                </linearGradient>
+                <linearGradient id="co-window" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#8e4a24"/>
+                  <stop offset="1" stop-color="#3a1310"/>
+                </linearGradient>
+                <linearGradient id="co-bottom" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#000" stop-opacity="0"/>
+                  <stop offset="1" stop-color="#000" stop-opacity=".9"/>
+                </linearGradient>
+                <filter id="co-blur" x="-50%" y="-50%" width="200%" height="200%">
+                  <feGaussianBlur stdDeviation="26"/>
+                </filter>
+                <filter id="co-glow" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="8" result="b"/>
+                  <feMerge>
+                    <feMergeNode in="b"/>
+                    <feMergeNode in="SourceGraphic"/>
+                  </feMerge>
+                </filter>
+              </defs>
+
+              <rect width="2400" height="1200" fill="url(#co-sky)"/>
+              <circle cx="1840" cy="230" r="320" fill="url(#co-moon)" filter="url(#co-blur)" opacity=".5"/>
+              <circle cx="1840" cy="230" r="128" fill="url(#co-moon-core)" opacity=".95"/>
+              <circle cx="1840" cy="230" r="128" fill="none" stroke="#cf2b30" stroke-opacity=".28"/>
+              <g fill="#050506" opacity=".82">
+                <path d="M-40 250 C300 200 520 280 820 240 C1080 205 1300 260 1580 220 C1840 185 2080 230 2440 190 L2440 360 L-40 360 Z"/>
+              </g>
+
+              <g>
+                <ellipse cx="1730" cy="560" rx="440" ry="120" fill="#7e1512" opacity=".18" filter="url(#co-blur)"/>
+                <path d="M1180 600 C1320 510 1480 460 1700 450 C1890 460 2020 500 2150 560 L2220 600 L2220 640 L1120 640 Z" fill="#060506"/>
+                <path d="M1450 590 C1500 500 1580 420 1680 360" fill="none" stroke="#141011" stroke-width="58" opacity=".45" filter="url(#co-blur)"/>
+                <path d="M1680 590 C1730 480 1810 400 1900 340" fill="none" stroke="#120e0f" stroke-width="70" opacity=".35" filter="url(#co-blur)"/>
+              </g>
+
+              <rect x="0" y="440" width="2400" height="470" fill="url(#co-wall)"/>
+              <rect x="0" y="408" width="2400" height="44" fill="#080607"/>
+              <g stroke="#2a0e10" opacity=".55">
+                <path d="M0 452 L2400 452"/>
+                <path d="M200 452 L200 900"/>
+                <path d="M420 452 L420 900"/>
+                <path d="M820 452 L820 900"/>
+                <path d="M900 452 L900 900"/>
+                <path d="M1900 452 L1900 900"/>
+                <path d="M2200 452 L2200 900"/>
+              </g>
+              <rect x="0" y="862" width="2400" height="38" fill="#080607"/>
+
+              <g class="main-house">
+                <path d="M860 500 C960 400 1080 340 1240 320 C1420 300 1620 330 1760 400 L1900 500 L1850 522 L910 522 Z" fill="#050506"/>
+                <path d="M960 470 C1120 390 1310 355 1500 350 C1670 350 1810 380 1880 450" fill="none" stroke="#2c0c0e" stroke-width="7" opacity=".9"/>
+                <path d="M905 500 L925 520 C1200 480 1550 480 1835 520 L1855 500" fill="none" stroke="#2a0a0c" stroke-width="5" opacity=".7"/>
+                <rect x="930" y="500" width="920" height="400" fill="#130a0b"/>
+                <rect x="930" y="500" width="920" height="18" fill="#090707"/>
+                <g fill="#090708">
+                  <rect x="940" y="500" width="26" height="400"/>
+                  <rect x="1198" y="500" width="26" height="400"/>
+                  <rect x="1460" y="500" width="26" height="400"/>
+                  <rect x="1812" y="500" width="26" height="400"/>
+                </g>
+
+                <g class="main-door">
+                  <rect x="1226" y="610" width="232" height="300" fill="#0a0707" stroke="#3a1113" stroke-width="6"/>
+                  <rect x="1242" y="626" width="200" height="280" fill="#070506"/>
+                  <g fill="url(#co-door-wood)" stroke="#3a1113" stroke-width="3">
+                    <rect x="1248" y="632" width="90" height="268"/>
+                    <rect x="1346" y="632" width="90" height="268"/>
+                  </g>
+                  <g fill="#1b0909" stroke="#5a1a1b" stroke-width="1.5">
+                    <circle cx="1276" cy="690" r="7"/><circle cx="1310" cy="690" r="7"/>
+                    <circle cx="1374" cy="690" r="7"/><circle cx="1408" cy="690" r="7"/>
+                    <circle cx="1276" cy="800" r="7"/><circle cx="1310" cy="800" r="7"/>
+                    <circle cx="1374" cy="800" r="7"/><circle cx="1408" cy="800" r="7"/>
+                    <circle cx="1276" cy="880" r="7"/><circle cx="1310" cy="880" r="7"/>
+                    <circle cx="1374" cy="880" r="7"/><circle cx="1408" cy="880" r="7"/>
+                  </g>
+                  <circle cx="1335" cy="760" r="13" fill="none" stroke="#8a6a34" stroke-width="4"/>
+                  <circle cx="1350" cy="760" r="13" fill="none" stroke="#8a6a34" stroke-width="4"/>
+                  <g transform="rotate(-6 1340 700)">
+                    <rect x="1256" y="674" width="170" height="40" fill="#d8c7a8" opacity=".78"/>
+                    <text x="1341" y="704" text-anchor="middle" font-family="KaiTi, STKaiti, serif" font-size="26" fill="#8f1118">封</text>
+                  </g>
+                </g>
+
+                <g class="main-window">
+                  <rect x="1536" y="566" width="200" height="200" fill="#0a0606" stroke="#3a1113" stroke-width="5"/>
+                  <rect x="1550" y="580" width="172" height="172" fill="url(#co-window)"/>
+                  <g fill="#0c0707" opacity=".9">
+                    <ellipse cx="1610" cy="662" rx="22" ry="26"/>
+                    <path d="M1584 760 C1584 706 1596 684 1610 684 C1624 684 1636 706 1636 760 Z"/>
+                    <ellipse cx="1688" cy="642" rx="18" ry="22"/>
+                    <path d="M1666 742 C1666 692 1675 672 1688 672 C1701 672 1710 692 1710 742 Z"/>
+                  </g>
+                  <g stroke="#1a0809" stroke-width="5" fill="none">
+                    <path d="M1636 580 L1636 752"/>
+                    <path d="M1550 666 L1722 666"/>
+                    <path d="M1600 580 L1600 752"/>
+                    <path d="M1672 580 L1672 752"/>
+                  </g>
+                </g>
+
+                <g class="court-lantern" transform="translate(1140 0)">
+                  <path d="M0 505 L0 545" stroke="#2a0d0e" stroke-width="3"/>
+                  <circle cx="0" cy="580" r="54" fill="#a51a1f" opacity=".16" filter="url(#co-blur)"/>
+                  <ellipse cx="0" cy="588" rx="16" ry="24" fill="#8d171b"/>
+                  <rect x="-13" y="558" width="26" height="7" fill="#1c0a0b"/>
+                  <rect x="-13" y="612" width="26" height="7" fill="#1c0a0b"/>
+                </g>
+                <g class="court-lantern" transform="translate(1512 0)">
+                  <path d="M0 505 L0 545" stroke="#2a0d0e" stroke-width="3"/>
+                  <circle cx="0" cy="580" r="54" fill="#a51a1f" opacity=".16" filter="url(#co-blur)"/>
+                  <ellipse cx="0" cy="588" rx="16" ry="24" fill="#8d171b"/>
+                  <rect x="-13" y="558" width="26" height="7" fill="#1c0a0b"/>
+                  <rect x="-13" y="612" width="26" height="7" fill="#1c0a0b"/>
+                </g>
+              </g>
+
+              <rect x="0" y="900" width="2400" height="300" fill="url(#co-ground)"/>
+              <g stroke="#2b1112" opacity=".5" fill="none">
+                <path d="M1260 900 L1100 1200"/>
+                <path d="M1300 900 L1240 1200"/>
+                <path d="M1340 900 L1400 1200"/>
+                <path d="M1380 900 L1580 1200"/>
+                <path d="M1200 1020 L2000 1020"/>
+                <path d="M900 1100 L2100 1100"/>
+              </g>
+              <ellipse cx="1250" cy="1080" rx="330" ry="40" fill="#310b0d" opacity=".35"/>
+
+              <g id="court-well">
+                <rect x="472" y="640" width="16" height="250" fill="#0a0807"/>
+                <rect x="552" y="640" width="16" height="250" fill="#0a0807"/>
+                <rect x="458" y="632" width="124" height="14" rx="4" fill="#100b0a"/>
+                <path d="M520 646 L520 856" stroke="#7d6a4f" stroke-width="4"/>
+                <ellipse cx="520" cy="892" rx="112" ry="36" fill="#1c1312"/>
+                <ellipse cx="520" cy="880" rx="112" ry="36" fill="#0a0807"/>
+                <ellipse cx="520" cy="880" rx="84" ry="24" fill="#030304"/>
+                <ellipse cx="520" cy="900" rx="110" ry="34" fill="none" stroke="#2a1a17" stroke-width="5"/>
+                <ellipse cx="552" cy="884" rx="28" ry="6" fill="#7c1314" opacity=".4"/>
+              </g>
+
+              <g fill="none" stroke="#060506" stroke-linecap="round">
+                <path d="M235 900 C230 760 245 650 220 540" stroke-width="24"/>
+                <path d="M228 700 C180 650 140 630 100 600" stroke-width="10"/>
+                <path d="M230 660 C280 600 320 580 370 560" stroke-width="9"/>
+                <path d="M222 560 C180 500 160 480 130 450" stroke-width="7"/>
+                <path d="M224 580 C270 520 310 500 345 480" stroke-width="7"/>
+                <path d="M2090 900 C2096 760 2080 650 2110 540" stroke-width="24"/>
+                <path d="M2096 700 C2140 650 2180 630 2220 600" stroke-width="10"/>
+                <path d="M2094 660 C2044 600 2004 580 1954 560" stroke-width="9"/>
+              </g>
+              <g fill="#d8c7a8" opacity=".55">
+                <path d="M180 640 C160 700 175 760 150 820 L168 825 C190 760 178 700 198 650 Z"/>
+                <path d="M320 560 C330 610 320 650 340 700 L352 695 C338 650 346 610 336 570 Z" opacity=".7"/>
+              </g>
+              <g fill="#8d1218" opacity=".25">
+                <path d="M300 900 C330 880 360 884 390 906 C360 924 330 920 300 900 Z"/>
+                <path d="M1420 1010 C1450 996 1490 1002 1520 1020 C1490 1036 1450 1030 1420 1010 Z"/>
+              </g>
+              <rect y="1120" width="2400" height="80" fill="url(#co-bottom)"/>
+            </svg>
+
+            <button class="hotspot" type="button" data-hotspot="well" data-label="水井" style="left:21.67%;top:72%" aria-label="查看水井">
+              <span class="hotspot-dot"></span>
+            </button>
+            <button class="hotspot" type="button" data-hotspot="tree" data-label="枯树" style="left:9.6%;top:58%" aria-label="查看枯树">
+              <span class="hotspot-dot"></span>
+            </button>
+            <button class="hotspot" type="button" data-hotspot="window" data-label="窗纸" style="left:68.3%;top:55%" aria-label="查看窗纸">
+              <span class="hotspot-dot"></span>
+            </button>
+            <button id="door-hotspot" class="hotspot" type="button" data-hotspot="door" data-label="正房" style="left:55.8%;top:63%" aria-label="查看正房的门">
+              <span class="hotspot-dot"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="gate-frame" aria-hidden="true">
+          <span class="gate-eave"></span>
+          <span class="gate-post left"></span>
+          <span class="gate-post right"></span>
+        </div>
+        <div class="fog fog-c" aria-hidden="true"></div>
+        <canvas id="court-ash" class="fx-canvas" aria-hidden="true"></canvas>
+        <div class="vignette" aria-hidden="true"></div>
+
+        <button class="pan-arrow left" id="pan-left" type="button" aria-label="向左看">‹</button>
+        <button class="pan-arrow right" id="pan-right" type="button" aria-label="向右看">›</button>
+
+        <header class="hud">
+          <span class="chapter">永寿宫 · 偏院</span>
+        </header>
+
+        <div class="clue-hud">
+          <button id="hub-btn" class="clue-chip" type="button">
+            卷宗 <span id="clue-count">0</span>
+          </button>
+        </div>
+
+        <div class="court-footer">
+          <p id="pan-hint" class="pan-hint">按住画面左右拖动 · 点击发光的红点</p>
+          <button id="back-alley" class="text-btn" type="button">回到巷子</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 结束 ========== -->
+    <section id="screen-end" class="screen hidden">
+      <div class="end-bg" aria-hidden="true"></div>
+      <div class="end-content">
+        <p class="eyebrow">序章 · 试玩结束</p>
+        <div class="end-seal" aria-hidden="true">终</div>
+        <h2 class="end-title">有些门，推开了就退不回去。</h2>
+        <p id="end-summary" class="end-summary"></p>
+        <p class="end-note">完整版将包含：更多场景 · 人物配音 · 恐怖音效 · 多结局</p>
+        <div class="end-actions">
+          <button id="restart-btn" class="btn btn-blood" type="button">再走一遍</button>
+          <button id="title-btn" class="btn btn-ghost" type="button">回到扉页</button>
+        </div>
+        <p class="end-foot">烬夜西苑 · Demo</p>
+      </div>
+    </section>
+
+    <!-- ========== 通用弹层 ========== -->
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" data-modal-close></div>
+      <div class="modal-card">
+        <p id="modal-tag" class="modal-tag"></p>
+        <h2 id="modal-title" class="modal-title"></h2>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="fade" class="fade" aria-hidden="true"></div>
+    <button id="sound-btn" class="sound-btn hidden" type="button" aria-label="音效开关" aria-pressed="true">声</button>
+  </div>
+
+  <script src="./src/main.js"></script>
+</body>
+</html>

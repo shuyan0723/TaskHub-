@@ -40,12 +40,12 @@ const GRID_ITEMS = [
     tint: '#d1fae5',
   },
   {
-    key: 'tasks',
-    label: '阅读任务',
-    icon: 'clipboard-check-outline',
-    route: '/earn',
-    color: '#c2410c',
-    tint: '#ffedd5',
+    key: 'game',
+    label: '游戏中心',
+    icon: 'gamepad-variant-outline',
+    route: '/game',
+    color: '#991b1b',
+    tint: '#fee2e2',
   },
   {
     key: 'ai',
