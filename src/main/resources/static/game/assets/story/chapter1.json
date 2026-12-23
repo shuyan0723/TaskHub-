@@ -1,0 +1,103 @@
+{
+  "id": "book-of-wonder",
+  "title": "书页奇旅",
+  "subtitle": "一本残缺的书，等一个愿意读下去的人。",
+  "version": 1,
+  "start": "scene_01",
+  "nodes": {
+    "scene_01": {
+      "type": "dialogue",
+      "act": 1,
+      "mood": "night",
+      "speaker": "旁白",
+      "text": "你翻开一本没有书名的旧书。指尖触到残页的一瞬，墨香漫过脚踝——你跌进了书里。",
+      "next": "scene_02"
+    },
+    "scene_02": {
+      "type": "dialogue",
+      "act": 1,
+      "mood": "wind",
+      "speaker": "旁白",
+      "text": "书页缺了一角。风从缺口灌进来，把后面的句子吹得七零八落，像一场还没下完的字雨。",
+      "next": "scene_03"
+    },
+    "scene_03": {
+      "type": "dialogue",
+      "act": 1,
+      "mood": "wind",
+      "speaker": "书灵",
+      "text": "「请帮我把故事读完。」声音从纸页深处传来，「缺口之外，还等着一个结局。」",
+      "next": "choice_01"
+    },
+    "choice_01": {
+      "type": "choice",
+      "act": 1,
+      "mood": "wind",
+      "speaker": "你的选择",
+      "text": "风还没有停。你要先做什么？",
+      "options": [
+        {
+          "text": "追上去，把被吹散的字句捡回来",
+          "next": "scene_04a",
+          "setFlag": "followed"
+        },
+        {
+          "text": "先读完手边还在的这一页",
+          "next": "scene_04b",
+          "setFlag": "read_first"
+        }
+      ]
+    },
+    "scene_04a": {
+      "type": "dialogue",
+      "act": 2,
+      "mood": "chase",
+      "speaker": "书灵",
+      "text": "你逆风跑过书脊般的山丘，把散落的字句一枚枚捡回掌心。它们微微发烫，像还没说出口的话。",
+      "next": "choice_02"
+    },
+    "scene_04b": {
+      "type": "dialogue",
+      "act": 2,
+      "mood": "still",
+      "speaker": "书灵",
+      "text": "你放慢呼吸，一字一句读下去。缺失的部分在朗读声里慢慢成形，像墨色重新洇回纸上。",
+      "next": "choice_02"
+    },
+    "choice_02": {
+      "type": "choice",
+      "act": 2,
+      "mood": "still",
+      "speaker": "你的选择",
+      "text": "最后一页在眼前展开。缺口的边缘泛着微光，像是在等你落笔。",
+      "options": [
+        {
+          "text": "把缺失的部分补回原处",
+          "next": "ending_01",
+          "setFlag": "repair"
+        },
+        {
+          "text": "留下新的结局，让故事自己写下去",
+          "next": "ending_02",
+          "setFlag": "rewrite"
+        }
+      ]
+    },
+    "ending_01": {
+      "type": "ending",
+      "act": 3,
+      "mood": "dawn",
+      "endingId": "ending_01",
+      "title": "结局 · 未完的书",
+      "text": "被补好的故事安静地合上。扉页多了一行小字：「谢谢你替我读完。」\n\n缺口还在，但这一次，它像一扇留给后来者的窗。"
+    },
+    "ending_02": {
+      "type": "ending",
+      "act": 3,
+      "mood": "dawn",
+      "endingId": "ending_02",
+      "title": "结局 · 新的一页",
+      "text": "你提笔写下最后一句。书页轻轻一颤，空白处长出新的句子。\n\n故事没有按照原来的样子结束——它决定自己继续写下去。"
+    }
+  }
+}
