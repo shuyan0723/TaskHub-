@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 
 import org.slf4j.Logger;
@@ -239,7 +241,30 @@ public class BookImportService {
         String body = parsed.chapters().isEmpty()
                 ? parsed.cleanText()
                 : parsed.chapters().get(0).content();
-        return parser.excerpt(body, 320);
+        String excerpt = parser.excerpt(body, 320);
+        if (source.getLanguage() != null && source.getLanguage().toLowerCase().startsWith("zh")) {
+            return cleanChineseDescription(excerpt);
+        }
+        return excerpt;
+    }
+
+    /**
+     * 中文书缺少专门简介时，章节开头常带 Gutenberg 的英文书名/作者/制作人员信息。
+     * 从第一段中文正文开始截取，避免详情页出现英文元数据；没有足够中文时使用中文兜底简介。
+     */
+    private String cleanChineseDescription(String text) {
+        Matcher matcher = Pattern.compile("[\\u4e00-\\u9fff]{2,}").matcher(text);
+        if (!matcher.find()) {
+            return "这是一部中文公版作品，可在书库中阅读。";
+        }
+        String candidate = text.substring(matcher.start())
+                .replaceAll("[A-Za-z]+", " ")
+                .replaceAll("\\s+", " ")
+                .replaceAll("^[:：,，.。;；\\-–—\\s]+", "");
+        if (candidate.replaceAll("[^\\u4e00-\\u9fff]", "").length() < 60) {
+            return "这是一部中文公版作品，可在书库中阅读。";
+        }
+        return limit(candidate.trim(), 600);
     }
 
     private Path resolveTextFile(Path importDir, String textFile) {

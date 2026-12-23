@@ -194,4 +194,37 @@ class BookImportServiceTest {
                 .contains("这是繁体中文的测试内容")
                 .doesNotContain("繁體");
     }
+
+    @Test
+    void chineseFallbackDescriptionDropsGutenbergMetadata() throws Exception {
+        String sourceId = "zh-fallback-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        Path texts = Files.createDirectories(tempDir.resolve("texts"));
+        String content = """
+                *** START OF THE PROJECT GUTENBERG EBOOK ZH FALLBACK ***
+                Title: Shi Yi Ji
+                Author: Wang Jia
+                这是中文正文内容，用来测试缺少专门简介时不会把英文元数据带进书籍简介。%s
+                *** END OF THE PROJECT GUTENBERG EBOOK ZH FALLBACK ***
+                """.formatted("中文正文内容 ".repeat(20));
+        Files.writeString(texts.resolve(sourceId + ".txt"), content, StandardCharsets.UTF_8);
+
+        ImportBookSource source = new ImportBookSource();
+        source.setSourceId(sourceId);
+        source.setTitle("拾遗记测试");
+        source.setAuthors(List.of("王嘉"));
+        source.setLanguage("zh");
+        source.setTextFile("texts/" + sourceId + ".txt");
+        Path catalog = tempDir.resolve("catalog.json");
+        objectMapper.writeValue(catalog.toFile(), List.of(source));
+
+        Path storageRoot = Paths.get("target/test-storage").toAbsolutePath().normalize();
+        ImportSummary summary = importService.importCatalog(tempDir, storageRoot);
+
+        assertThat(summary.imported()).isEqualTo(1);
+        Book book = bookRepository.findBySourceAndSourceId("GUTENBERG", sourceId).orElseThrow();
+        assertThat(book.getDescription())
+                .contains("这是中文正文内容")
+                .doesNotContain("Title:")
+                .doesNotContain("Author:");
+    }
 }
