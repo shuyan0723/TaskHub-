@@ -194,24 +194,6 @@ export default function ProfileScreen() {
             ) : null}
           </Card.Content>
         </Pressable>
-        <View style={styles.accountDivider} />
-        <Pressable
-          onPress={() => router.push('/account')}
-          accessibilityRole="button"
-          accessibilityLabel="切换账号"
-          style={({ pressed }) => [pressed && styles.pressed]}
-        >
-          <View style={styles.accountSwitchRow}>
-            <View style={styles.accountSwitchIcon}>
-              <MaterialCommunityIcons name="account-switch-outline" size={20} color={COLORS.primary} />
-            </View>
-            <View style={styles.accountSwitchText}>
-              <Text style={styles.accountSwitchTitle}>切换账号</Text>
-              <Text style={styles.accountSwitchHint}>修改密码、退出登录</Text>
-            </View>
-            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
-          </View>
-        </Pressable>
       </Card>
 
       <Card style={styles.card} mode="outlined">
@@ -342,39 +324,6 @@ const baseStyles = StyleSheet.create({
     position: 'absolute',
     right: 4,
     top: 18,
-  },
-  accountDivider: {
-    height: 1,
-    marginHorizontal: 18,
-    backgroundColor: COLORS.border,
-  },
-  accountSwitchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-  },
-  accountSwitchIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#eff6ff',
-    marginRight: 12,
-  },
-  accountSwitchText: {
-    flex: 1,
-  },
-  accountSwitchTitle: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  accountSwitchHint: {
-    marginTop: 2,
-    color: COLORS.textMuted,
-    fontSize: 11,
   },
   avatar: {
     backgroundColor: '#dbeafe',

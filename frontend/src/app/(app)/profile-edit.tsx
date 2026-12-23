@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Stack, useRouter } from 'expo-router';
@@ -182,6 +183,26 @@ export default function ProfileEditScreen() {
             </Button>
           </Card.Content>
         </Card>
+
+        <Pressable
+          onPress={() => router.push('/account')}
+          accessibilityRole="button"
+          accessibilityLabel="切换账号"
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Card style={styles.card} mode="outlined">
+            <Card.Content style={styles.switchRow}>
+              <View style={styles.switchIcon}>
+                <MaterialCommunityIcons name="account-switch-outline" size={20} color={COLORS.primary} />
+              </View>
+              <View style={styles.switchText}>
+                <Text style={styles.switchTitle}>切换账号</Text>
+                <Text style={styles.switchHint}>修改密码、退出登录</Text>
+              </View>
+              <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+            </Card.Content>
+          </Card>
+        </Pressable>
       </ScrollView>
     </>
   );
@@ -242,5 +263,34 @@ const baseStyles = StyleSheet.create({
   },
   saveButton: {
     marginTop: 18,
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  switchIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eff6ff',
+    marginRight: 12,
+  },
+  switchText: {
+    flex: 1,
+  },
+  switchTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  switchHint: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11,
   },
 });
