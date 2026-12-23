@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shelfApi } from '@/api/shelf';
 import { BookCover } from '@/components/BookCover';
 import { BookRecommendations } from '@/components/BookRecommendations';
+import { PostFab } from '@/components/PostFab';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { ShelfItem, ShelfStatus } from '@/types/shelf';
@@ -144,7 +145,7 @@ export default function BookshelfScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -238,6 +239,7 @@ export default function BookshelfScreen() {
           <BookRecommendations />
         </ScrollView>
       )}
+      <PostFab />
     </View>
   );
 }

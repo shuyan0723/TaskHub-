@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#050506">
+  <meta name="format-detection" content="telephone=no">
+  <title>烬夜西苑 · 互动剧情 Demo</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- PixiJS 2.5D 场景舞台 -->
+    <div id="stage" aria-hidden="true"></div>
+
+    <!-- 氛围层：雾、灰烬、暗角、颗粒 -->
+    <div class="fx" aria-hidden="true">
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <canvas id="ash-canvas"></canvas>
+      <div class="vignette"></div>
+      <div class="grain"></div>
+    </div>
+
+    <!-- ========== 标题 ========== -->
+    <section id="screen-title" class="screen screen-title">
+      <div class="title-content">
+        <p class="eyebrow">北镇抚司 · 嘉靖四十年 · 冬</p>
+        <div class="title-wrap">
+          <span class="seal-stamp" aria-hidden="true">锦衣<br>卫</span>
+          <h1 class="game-title">烬夜西苑</h1>
+          <div class="blood-rule" aria-hidden="true"></div>
+        </div>
+        <p class="game-title-sub">永寿宫的大火里，抬出了一具皇上的尸体。</p>
+        <p class="game-title-sub dim">可你越看，越觉得不对劲。</p>
+        <button id="enter-btn" class="btn btn-blood" type="button">点击入卷</button>
+        <p class="intro-note">含惊悚氛围与音效，建议佩戴耳机</p>
+        <p class="intro-foot">本故事纯属虚构</p>
+      </div>
+    </section>
+
+    <!-- ========== 开场动画 ========== -->
+    <section id="screen-intro" class="screen screen-intro hidden">
+      <div class="intro-progress" aria-hidden="true"><span id="intro-progress-fill"></span></div>
+      <div class="intro-controls">
+        <button id="skip-intro" class="text-btn" type="button">跳过</button>
+      </div>
+
+      <div id="intro-content" class="intro-content">
+        <p id="intro-kicker" class="eyebrow"></p>
+        <p id="intro-line" class="intro-line"></p>
+        <p id="intro-meta" class="intro-meta"></p>
+      </div>
+
+      <div id="intro-task" class="intro-task hidden">
+        <p class="intro-task-label">北镇抚司 · 密令</p>
+        <p class="intro-task-title">查明永寿宫起火真相</p>
+        <p class="intro-task-text">三日内结案 · 找出纵火者 · 活着走出西苑</p>
+      </div>
+
+      <button id="intro-continue" class="btn btn-blood hidden" type="button">进入西苑</button>
+    </section>
+
+    <!-- ========== 序章 · 巷风 ========== -->
+    <section id="screen-alley" class="screen hidden">
+      <header class="hud">
+        <span class="chapter">序章 · 巷风</span>
+        <span id="alley-hint" class="hint"></span>
+      </header>
+      <div class="hud-task">任务 · 三日内查明永寿宫起火真相</div>
+
+      <div id="alley-choices" class="alley-choices">
+        <button class="choice-btn" type="button" data-choice="push">
+          <span class="choice-num">1</span>
+          <span class="choice-text">
+            <span class="choice-main">推门进去</span>
+            <span class="choice-sub">门后，是谁在等你</span>
+          </span>
+        </button>
+        <button class="choice-btn" type="button" data-choice="listen">
+          <span class="choice-num">2</span>
+          <span class="choice-text">
+            <span class="choice-main">贴墙听一听</span>
+            <span class="choice-sub">有些话，不该听见</span>
+          </span>
+        </button>
+        <button class="choice-btn" type="button" data-choice="retreat">
+          <span class="choice-num">3</span>
+          <span class="choice-text">
+            <span class="choice-main">退到巷口</span>
+            <span class="choice-sub">先看看有没有人跟着</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== 永寿宫 · 偏院 ========== -->
+    <section id="screen-courtyard" class="screen hidden">
+      <div id="court-touch" class="court-touch" aria-hidden="true"></div>
+      <div id="court-hotspots" class="court-hotspots">
+        <button class="hotspot" type="button" data-hotspot="well" data-label="石井" data-u="0.078" data-v="0.78" aria-label="查看石井">
+          <span class="hotspot-dot"></span>
+        </button>
+        <button class="hotspot" type="button" data-hotspot="tree" data-label="枯树" data-u="0.10" data-v="0.31" aria-label="查看枯树">
+          <span class="hotspot-dot"></span>
+        </button>
+        <button class="hotspot" type="button" data-hotspot="gate" data-label="正殿门" data-u="0.777" data-v="0.46" aria-label="查看正殿的门">
+          <span class="hotspot-dot"></span>
+        </button>
+      </div>
+
+      <header class="hud">
+        <span class="chapter">永寿宫 · 偏院</span>
+      </header>
+      <div class="hud-task">任务 · 三日内查明永寿宫起火真相</div>
+
+      <button class="pan-arrow left" id="pan-left" type="button" aria-label="向左看">‹</button>
+      <button class="pan-arrow right" id="pan-right" type="button" aria-label="向右看">›</button>
+
+      <div class="clue-hud">
+        <button id="hub-btn" class="clue-chip" type="button">卷宗 <span id="clue-count">0</span></button>
+      </div>
+
+      <div class="court-footer">
+        <p id="pan-hint" class="pan-hint">按住画面左右拖动 · 点击发光的红点</p>
+        <button id="back-alley" class="text-btn" type="button">回到巷子</button>
+      </div>
+    </section>
+
+    <!-- ========== 结束 ========== -->
+    <section id="screen-end" class="screen hidden">
+      <div class="end-bg" aria-hidden="true"></div>
+      <div class="end-content">
+        <p class="eyebrow">序章 · 试玩结束</p>
+        <div class="end-seal" aria-hidden="true">终</div>
+        <h2 class="end-title">有些门，推开了就退不回去。</h2>
+        <p id="end-summary" class="end-summary"></p>
+        <p class="end-note">完整版将揭开：焦尸的身份、纵火者、以及嘉靖为何“死”一次。</p>
+        <div class="end-actions">
+          <button id="restart-btn" class="btn btn-blood" type="button">再走一遍</button>
+          <button id="title-btn" class="btn btn-ghost" type="button">回到扉页</button>
+        </div>
+        <p class="end-foot">烬夜西苑 · Demo</p>
+      </div>
+    </section>
+
+    <!-- ========== 通用弹层 ========== -->
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop"></div>
+      <div class="modal-card">
+        <p id="modal-tag" class="modal-tag"></p>
+        <h2 id="modal-title" class="modal-title"></h2>
+        <div id="modal-body" class="modal-body"></div>
+        <div id="modal-actions" class="modal-actions"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="fade" class="fade" aria-hidden="true"></div>
+    <button id="sound-btn" class="sound-btn hidden" type="button" aria-label="关闭音效" aria-pressed="true">声</button>
+
+    <div id="loader" class="loader">
+      <p>正在展开卷宗……</p>
+    </div>
+  </div>
+
+  <script src="./vendor/pixi.min.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>

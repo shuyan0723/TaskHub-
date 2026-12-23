@@ -2,13 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  Modal,
+  PanResponder,
+  Pressable,
   StyleSheet,
   View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
 } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { Button, Text } from 'react-native-paper';
+import { Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWindowDimensions } from 'react-native';
 
@@ -19,15 +21,18 @@ import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
 import { useThemedStyles } from '@/themedStyles';
 import type { Book, ChapterContent, ChapterSummary } from '@/types/book';
+import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 import { paginateText } from '@/utils/paginateText';
 
 const PAPER_BACKGROUND = '#fbf7ee';
 const PAGE_LINE_HEIGHT = 31;
+const AUTO_PLAY_INTERVAL_MS = 10000;
+const CHAPTER_ROW_HEIGHT = 52;
 
 export default function ReaderScreen() {
   const styles = useThemedStyles(baseStyles);
-  const { isDark } = useColorMode();
+  const { isDark, toggleMode } = useColorMode();
   const paperBackground = isDark ? '#18181b' : PAPER_BACKGROUND;
   const params = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
@@ -36,7 +41,6 @@ export default function ReaderScreen() {
   const contentRequestRef = useRef(0);
   const pageListRef = useRef<FlatList<string>>(null);
   const pendingPageRef = useRef<number | 'last' | null>(null);
-  const suppressPageScrollRef = useRef(false);
   const latestProgressRef = useRef<{ chapterId: number; pageIndex: number } | null>(null);
 
   const [book, setBook] = useState<Book | null>(null);
@@ -48,6 +52,9 @@ export default function ReaderScreen() {
   const [contentLoading, setContentLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [menuMode, setMenuMode] = useState<'menu' | 'chapters'>('menu');
+  const [autoPlay, setAutoPlay] = useState(false);
 
   const loadBook = useCallback(async () => {
     if (!Number.isInteger(bookId) || bookId <= 0) {
@@ -156,12 +163,8 @@ export default function ReaderScreen() {
       : Math.min(pendingPageRef.current, pages.length - 1);
     pendingPageRef.current = null;
     setPageIndex(target);
-    suppressPageScrollRef.current = true;
     requestAnimationFrame(() => {
       pageListRef.current?.scrollToIndex({ index: target, animated: false });
-      setTimeout(() => {
-        suppressPageScrollRef.current = false;
-      }, 350);
     });
   }, [content?.chapterId, contentLoading, error, loading, pages.length]);
 
@@ -198,50 +201,126 @@ export default function ReaderScreen() {
   const hasPrevChapter = chapterIndex > 0;
   const hasNextChapter = chapterIndex < chapters.length - 1;
 
-  function handlePageScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    if (suppressPageScrollRef.current) {
-      return;
-    }
-    const nextPage = Math.round(event.nativeEvent.contentOffset.x / Math.max(1, width));
-    const clamped = Math.max(0, Math.min(nextPage, Math.max(0, pages.length - 1)));
-    if (clamped !== pageIndex) {
-      setPageIndex(clamped);
-    }
-  }
-
-  function scrollToPage(index: number) {
-    suppressPageScrollRef.current = true;
+  const scrollToPage = useCallback((index: number) => {
     setPageIndex(index);
     pageListRef.current?.scrollToIndex({ index, animated: true });
-    setTimeout(() => {
-      suppressPageScrollRef.current = false;
-    }, 350);
-  }
+  }, []);
 
-  function changeChapter(delta: number, targetPage: number | 'last') {
+  const changeChapter = useCallback((delta: number, targetPage: number | 'last') => {
     if (contentLoading) {
       return;
     }
     setPageIndex(0);
     pendingPageRef.current = targetPage;
     setChapterIndex((index) => Math.max(0, Math.min(chapters.length - 1, index + delta)));
-  }
+  }, [chapters.length, contentLoading]);
 
-  function handlePrevPage() {
+  const handlePrevPage = useCallback(() => {
     if (pageIndex > 0) {
       scrollToPage(pageIndex - 1);
     } else if (chapterIndex > 0) {
       changeChapter(-1, 'last');
     }
-  }
+  }, [changeChapter, chapterIndex, pageIndex, scrollToPage]);
 
-  function handleNextPage() {
+  const handleNextPage = useCallback(() => {
     if (pageIndex < pages.length - 1) {
       scrollToPage(pageIndex + 1);
     } else if (chapterIndex < chapters.length - 1) {
       changeChapter(1, 0);
     }
-  }
+  }, [changeChapter, chapterIndex, chapters.length, pageIndex, pages.length, scrollToPage]);
+
+  const openMenu = useCallback(() => {
+    setMenuMode('menu');
+    setMenuVisible(true);
+  }, []);
+
+  const closeMenu = useCallback(() => {
+    setMenuVisible(false);
+  }, []);
+
+  const goToChapter = useCallback((index: number) => {
+    if (index < 0 || index >= chapters.length) {
+      return;
+    }
+    setMenuVisible(false);
+    if (index === chapterIndex) {
+      return;
+    }
+    setPageIndex(0);
+    pendingPageRef.current = 0;
+    setChapterIndex(index);
+  }, [chapterIndex, chapters.length]);
+
+  const showCurrentChapter = useCallback(() => {
+    setMenuVisible(false);
+    const chapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
+    showMessage(
+      '这是哪个章节',
+      `第 ${chapterIndex + 1} / ${chapters.length} 章 · ${chapterTitle}`,
+    );
+  }, [chapterIndex, chapters, content]);
+
+  const readerPanResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onStartShouldSetPanResponder: () => true,
+        onPanResponderRelease: (event, gesture) => {
+          const { dx, dy, vx } = gesture;
+          const horizontal = Math.abs(dx) > Math.abs(dy) * 1.2;
+          if (horizontal && (Math.abs(dx) > 40 || (Math.abs(dx) > 16 && Math.abs(vx) > 0.35))) {
+            if (dx < 0) {
+              handleNextPage();
+            } else {
+              handlePrevPage();
+            }
+            return;
+          }
+          if (Math.abs(dx) > 12 || Math.abs(dy) > 12) {
+            return;
+          }
+          const x = event.nativeEvent.locationX;
+          if (x < width / 3) {
+            handlePrevPage();
+          } else if (x > (width * 2) / 3) {
+            handleNextPage();
+          } else {
+            openMenu();
+          }
+        },
+      }),
+    [handleNextPage, handlePrevPage, openMenu, width],
+  );
+
+  const currentChapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
+  const sheetListHeight = Math.max(220, Math.min(height * 0.55, 460));
+
+  useEffect(() => {
+    if (!autoPlay || menuVisible || contentLoading || loading || error || pages.length === 0) {
+      return;
+    }
+    if (pageIndex >= pages.length - 1 && chapterIndex >= chapters.length - 1) {
+      setAutoPlay(false);
+      showMessage('已到最后一页', '自动播放已停止');
+      return;
+    }
+    const timer = setTimeout(() => {
+      handleNextPage();
+    }, AUTO_PLAY_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [
+    autoPlay,
+    chapterIndex,
+    chapters.length,
+    contentLoading,
+    error,
+    handleNextPage,
+    loading,
+    menuVisible,
+    pageIndex,
+    pages.length,
+  ]);
 
   return (
     <>
@@ -280,7 +359,7 @@ export default function ReaderScreen() {
               {book?.title ?? ''}
             </Text>
             <Text variant="titleLarge" style={styles.chapterTitle}>
-              {content?.title ?? chapters[chapterIndex]?.title ?? '正文'}
+              {currentChapterTitle}
             </Text>
             <Text variant="labelSmall" style={styles.chapterMeta}>
               第 {chapterIndex + 1} / {chapters.length} 章
@@ -301,37 +380,37 @@ export default function ReaderScreen() {
                 </Button>
               </View>
             ) : pages.length > 0 ? (
-              <FlatList
-                ref={pageListRef}
-                key={content?.chapterId ?? 'reader-pages'}
-                data={pages}
-                keyExtractor={(_, index) => String(index)}
-                renderItem={({ item }) => (
-                  <View style={[styles.page, { width }]}>
-                    <Text style={styles.text}>{item}</Text>
-                  </View>
-                )}
-                horizontal
-                pagingEnabled
-                bounces={false}
-                showsHorizontalScrollIndicator={false}
-                onScroll={handlePageScroll}
-                scrollEventThrottle={16}
-                onScrollBeginDrag={() => {
-                  suppressPageScrollRef.current = false;
-                }}
-                onMomentumScrollEnd={() => {
-                  suppressPageScrollRef.current = false;
-                }}
-                getItemLayout={(_, index) => ({
-                  length: width,
-                  offset: width * index,
-                  index,
-                })}
-                initialNumToRender={1}
-                windowSize={3}
-                style={styles.pageList}
-              />
+              <>
+                <FlatList
+                  ref={pageListRef}
+                  key={content?.chapterId ?? 'reader-pages'}
+                  data={pages}
+                  keyExtractor={(_, index) => String(index)}
+                  renderItem={({ item }) => (
+                    <View style={[styles.page, { width }]}>
+                      <Text style={styles.text}>{item}</Text>
+                    </View>
+                  )}
+                  horizontal
+                  pagingEnabled
+                  scrollEnabled={false}
+                  bounces={false}
+                  showsHorizontalScrollIndicator={false}
+                  getItemLayout={(_, index) => ({
+                    length: width,
+                    offset: width * index,
+                    index,
+                  })}
+                  initialNumToRender={1}
+                  windowSize={3}
+                  style={styles.pageList}
+                />
+                <View
+                  style={styles.gestureLayer}
+                  {...readerPanResponder.panHandlers}
+                  accessible={false}
+                />
+              </>
             ) : (
               <Text variant="bodySmall" style={styles.emptyText}>
                 这一章暂时没有正文。
@@ -369,8 +448,255 @@ export default function ReaderScreen() {
                 下一页
               </Button>
             </View>
-            <Text style={styles.rewardHint}>左右滑动翻页 · 阅读中金币会自动累计</Text>
+            <Text style={styles.rewardHint}>
+              左右滑动或点击两侧翻页 · 点击中间打开菜单
+            </Text>
           </View>
+
+          <Modal
+            visible={menuVisible}
+            transparent
+            animationType="slide"
+            onRequestClose={closeMenu}
+          >
+            <View style={styles.modalOverlay}>
+              <Pressable
+                style={StyleSheet.absoluteFill}
+                onPress={closeMenu}
+                accessibilityLabel="关闭阅读菜单"
+              />
+              <View style={[styles.sheetWrap, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+                <Card style={styles.menuSheet} mode="elevated">
+                  <Card.Content>
+                    {menuMode === 'chapters' ? (
+                      <>
+                        <View style={styles.sheetHeader}>
+                          <Pressable
+                            onPress={() => setMenuMode('menu')}
+                            accessibilityRole="button"
+                            accessibilityLabel="返回阅读菜单"
+                            style={styles.sheetClose}
+                          >
+                            <MaterialCommunityIcons
+                              name="arrow-left"
+                              size={24}
+                              color={COLORS.textMuted}
+                            />
+                          </Pressable>
+                          <View style={styles.sheetHeaderText}>
+                            <Text variant="titleLarge" style={styles.sheetTitle}>
+                              章节目录
+                            </Text>
+                            <Text
+                              variant="bodySmall"
+                              style={styles.sheetBookTitle}
+                              numberOfLines={1}
+                            >
+                              {book?.title ?? ''}
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={closeMenu}
+                            accessibilityRole="button"
+                            accessibilityLabel="关闭章节目录"
+                            style={styles.sheetClose}
+                          >
+                            <MaterialCommunityIcons
+                              name="close"
+                              size={24}
+                              color={COLORS.textMuted}
+                            />
+                          </Pressable>
+                        </View>
+                        <FlatList
+                          data={chapters}
+                          keyExtractor={(item) => String(item.id)}
+                          style={{ maxHeight: sheetListHeight }}
+                          showsVerticalScrollIndicator={false}
+                          initialScrollIndex={
+                            chapters.length > 0
+                              ? Math.max(0, Math.min(chapterIndex - 2, chapters.length - 1))
+                              : undefined
+                          }
+                          getItemLayout={(_, index) => ({
+                            length: CHAPTER_ROW_HEIGHT,
+                            offset: CHAPTER_ROW_HEIGHT * index,
+                            index,
+                          })}
+                          renderItem={({ item, index }) => {
+                            const active = index === chapterIndex;
+                            return (
+                              <Pressable
+                                onPress={() => goToChapter(index)}
+                                accessibilityRole="button"
+                                accessibilityState={{ selected: active }}
+                                style={[
+                                  styles.chapterRow,
+                                  active && styles.chapterRowActive,
+                                ]}
+                              >
+                                <Text
+                                  style={[
+                                    styles.chapterNumber,
+                                    active && styles.chapterTextActive,
+                                  ]}
+                                >
+                                  {index + 1}
+                                </Text>
+                                <Text
+                                  style={[
+                                    styles.chapterRowTitle,
+                                    active && styles.chapterTextActive,
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {item.title}
+                                </Text>
+                                {active ? (
+                                  <Text style={styles.chapterCurrent}>当前</Text>
+                                ) : null}
+                              </Pressable>
+                            );
+                          }}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <View style={styles.sheetHeader}>
+                          <View style={styles.sheetHeaderText}>
+                            <Text variant="titleLarge" style={styles.sheetTitle}>
+                              阅读菜单
+                            </Text>
+                            <Text
+                              variant="bodySmall"
+                              style={styles.sheetBookTitle}
+                              numberOfLines={1}
+                            >
+                              {book?.title ?? ''}
+                            </Text>
+                            <Text
+                              variant="bodySmall"
+                              style={styles.sheetChapterTitle}
+                              numberOfLines={1}
+                            >
+                              {currentChapterTitle} · 第 {chapterIndex + 1} / {chapters.length} 章
+                            </Text>
+                          </View>
+                          <Pressable
+                            onPress={closeMenu}
+                            accessibilityRole="button"
+                            accessibilityLabel="关闭阅读菜单"
+                            style={styles.sheetClose}
+                          >
+                            <MaterialCommunityIcons
+                              name="close"
+                              size={24}
+                              color={COLORS.textMuted}
+                            />
+                          </Pressable>
+                        </View>
+                        <Pressable
+                          onPress={toggleMode}
+                          accessibilityRole="button"
+                          accessibilityLabel="切换夜间模式"
+                          style={({ pressed }) => [
+                            styles.menuRow,
+                            pressed && styles.rowPressed,
+                          ]}
+                        >
+                          <View style={styles.menuIcon}>
+                            <MaterialCommunityIcons
+                              name={isDark ? 'weather-sunny' : 'weather-night'}
+                              size={22}
+                              color={COLORS.primary}
+                            />
+                          </View>
+                          <View style={styles.menuText}>
+                            <Text style={styles.menuLabel}>夜间模式</Text>
+                            <Text style={styles.menuDescription}>切换日间、夜间阅读主题</Text>
+                          </View>
+                          <Text style={styles.menuValue}>{isDark ? '已开启' : '未开启'}</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => {
+                            setAutoPlay((value) => !value);
+                            closeMenu();
+                          }}
+                          accessibilityRole="button"
+                          accessibilityLabel="切换自动播放下一页"
+                          style={({ pressed }) => [
+                            styles.menuRow,
+                            pressed && styles.rowPressed,
+                          ]}
+                        >
+                          <View style={styles.menuIcon}>
+                            <MaterialCommunityIcons
+                              name={autoPlay ? 'stop-circle-outline' : 'play-circle-outline'}
+                              size={22}
+                              color={COLORS.primary}
+                            />
+                          </View>
+                          <View style={styles.menuText}>
+                            <Text style={styles.menuLabel}>自动播放下一页</Text>
+                            <Text style={styles.menuDescription}>开启后每 10 秒自动翻页</Text>
+                          </View>
+                          <Text style={styles.menuValue}>{autoPlay ? '已开启' : '未开启'}</Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={showCurrentChapter}
+                          accessibilityRole="button"
+                          accessibilityLabel="查看当前章节"
+                          style={({ pressed }) => [
+                            styles.menuRow,
+                            pressed && styles.rowPressed,
+                          ]}
+                        >
+                          <View style={styles.menuIcon}>
+                            <MaterialCommunityIcons
+                              name="help-circle-outline"
+                              size={22}
+                              color={COLORS.primary}
+                            />
+                          </View>
+                          <View style={styles.menuText}>
+                            <Text style={styles.menuLabel}>这是哪个章节</Text>
+                            <Text style={styles.menuDescription} numberOfLines={1}>
+                              {currentChapterTitle}
+                            </Text>
+                          </View>
+                          <Text style={styles.menuValue}>
+                            {chapterIndex + 1}/{chapters.length}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={() => setMenuMode('chapters')}
+                          accessibilityRole="button"
+                          accessibilityLabel="查看章节目录"
+                          style={({ pressed }) => [
+                            styles.menuRow,
+                            pressed && styles.rowPressed,
+                          ]}
+                        >
+                          <View style={styles.menuIcon}>
+                            <MaterialCommunityIcons
+                              name="format-list-bulleted"
+                              size={22}
+                              color={COLORS.primary}
+                            />
+                          </View>
+                          <View style={styles.menuText}>
+                            <Text style={styles.menuLabel}>查看章节目录</Text>
+                            <Text style={styles.menuDescription}>跳到指定章节</Text>
+                          </View>
+                          <Text style={styles.menuValue}>{chapters.length} 章</Text>
+                        </Pressable>
+                      </>
+                    )}
+                  </Card.Content>
+                </Card>
+              </View>
+            </View>
+          </Modal>
         </View>
       )}
     </>
@@ -418,6 +744,14 @@ const baseStyles = StyleSheet.create({
   },
   pageList: {
     flex: 1,
+  },
+  gestureLayer: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    zIndex: 1,
   },
   page: {
     paddingHorizontal: 22,
@@ -467,5 +801,112 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
     color: '#b45309',
     fontSize: 12,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  sheetWrap: {
+    paddingHorizontal: 16,
+  },
+  menuSheet: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  sheetHeaderText: {
+    flex: 1,
+  },
+  sheetTitle: {
+    color: COLORS.text,
+    fontWeight: '800',
+  },
+  sheetBookTitle: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+  },
+  sheetChapterTitle: {
+    marginTop: 2,
+    color: '#b45309',
+  },
+  sheetClose: {
+    width: 36,
+    height: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 18,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: COLORS.border,
+  },
+  rowPressed: {
+    opacity: 0.65,
+  },
+  menuIcon: {
+    width: 38,
+    height: 38,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 12,
+    backgroundColor: '#eef2ff',
+  },
+  menuText: {
+    flex: 1,
+  },
+  menuLabel: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  menuDescription: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  menuValue: {
+    marginLeft: 8,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  chapterRow: {
+    height: CHAPTER_ROW_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+  },
+  chapterRowActive: {
+    backgroundColor: '#eef2ff',
+  },
+  chapterNumber: {
+    width: 26,
+    color: '#94a3b8',
+    fontSize: 12,
+    textAlign: 'right',
+  },
+  chapterRowTitle: {
+    flex: 1,
+    color: COLORS.text,
+    fontSize: 15,
+  },
+  chapterTextActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  chapterCurrent: {
+    color: COLORS.primary,
+    fontSize: 11,
+    fontWeight: '700',
   },
 });

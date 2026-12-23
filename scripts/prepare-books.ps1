@@ -29,6 +29,10 @@ if ($LASTEXITCODE -ne 0) { throw "下载中文书籍失败" }
 & $python (Join-Path $dataDir "apply_author_map.py")
 if ($LASTEXITCODE -ne 0) { throw "处理中文作者名失败" }
 
+# 应用中文书名映射，避免中文书以英文书名或拼音书名显示。
+& $python (Join-Path $dataDir "apply_title_map.py")
+if ($LASTEXITCODE -ne 0) { throw "处理中文书名失败" }
+
 # 应用中文简介映射，保证导入后的书籍简介为中文。
 & $python (Join-Path $dataDir "apply_description_map.py")
 if ($LASTEXITCODE -ne 0) { throw "处理中文简介失败" }

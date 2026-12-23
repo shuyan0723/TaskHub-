@@ -41,6 +41,7 @@ export default function BookDetailScreen() {
   const [changingShelf, setChangingShelf] = useState(false);
   const [descriptionVisible, setDescriptionVisible] = useState(false);
   const descriptionScrollHeight = Math.max(180, Math.min(height * 0.48, 420));
+  const coverHeight = Math.max(170, Math.min(220, height * 0.26));
 
   const displayTags = useMemo(() => {
     if (!book) {
@@ -53,6 +54,19 @@ export default function BookDetailScreen() {
           .filter((tag): tag is string => tag !== null),
       ),
     ).slice(0, 3);
+  }, [book]);
+
+  const metaItems = useMemo(() => {
+    if (!book) {
+      return [];
+    }
+    return [
+      book.language?.toLowerCase().startsWith('zh')
+        ? '中文'
+        : (book.language?.toUpperCase() ?? '—'),
+      book.wordCount ? `${book.wordCount.toLocaleString()} 字` : '字数未知',
+      `${book.chapterCount} 章`,
+    ];
   }, [book]);
 
   const load = useCallback(async () => {
@@ -169,74 +183,64 @@ export default function BookDetailScreen() {
       ) : (
         <ScrollView
           style={styles.screen}
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 12 }]}
         >
-          <BookCover book={book} height={260} radius={22} />
+          <BookCover book={book} height={coverHeight} radius={18} />
 
-          <Text variant="headlineSmall" style={styles.title}>
+          <Text variant="titleLarge" style={styles.title}>
             {book.title}
           </Text>
-          <Text variant="bodyMedium" style={styles.authors}>
+          <Text variant="bodySmall" style={styles.authors}>
             {book.authors.join(' · ') || '未知作者'}
           </Text>
 
           <View style={styles.metaRow}>
-            <Chip compact style={styles.metaChip}>
-              {book.language?.toLowerCase().startsWith('zh')
-                ? '中文'
-                : (book.language?.toUpperCase() ?? '—')}
-            </Chip>
-            <Chip compact style={styles.metaChip}>
-              {book.wordCount ? `${book.wordCount.toLocaleString()} 字` : '字数未知'}
-            </Chip>
-            <Chip compact style={styles.metaChip}>
-              {book.chapterCount} 章
-            </Chip>
+            {metaItems.map((item) => (
+              <View key={item} style={styles.metaPill}>
+                <Text variant="labelSmall" style={styles.metaPillText} numberOfLines={1}>
+                  {item}
+                </Text>
+              </View>
+            ))}
+            {displayTags.map((tag) => (
+              <View key={tag} style={styles.tagPill}>
+                <Text variant="labelSmall" style={styles.tagLabel} numberOfLines={1}>
+                  {tag}
+                </Text>
+              </View>
+            ))}
           </View>
 
-          {displayTags.length > 0 ? (
-            <View style={styles.tags}>
-              {displayTags.map((tag) => (
-                <View key={tag} style={styles.tagPill}>
-                  <Text variant="labelSmall" style={styles.tagLabel} numberOfLines={1}>
-                    {tag}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          ) : null}
-
           <Card style={styles.card} mode="outlined">
-            <Card.Content>
-              <View style={styles.descriptionHeader}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>
-                  简介
-                </Text>
-                <Pressable
-                  onPress={() => setDescriptionVisible(true)}
-                  accessibilityRole="button"
-                  accessibilityLabel="查看完整简介"
-                  style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
-                >
-                  <Text style={styles.moreText}>更多</Text>
-                  <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.primary} />
-                </Pressable>
-              </View>
+            <Card.Content style={[styles.cardContent, styles.descriptionRow]}>
+              <Text variant="labelLarge" style={styles.inlineLabel}>
+                简介
+              </Text>
               <Text
-                variant="bodyMedium"
+                variant="bodySmall"
                 style={styles.description}
                 numberOfLines={1}
                 ellipsizeMode="tail"
               >
                 {book.description || '这本书暂时没有简介。'}
               </Text>
+              <Pressable
+                onPress={() => setDescriptionVisible(true)}
+                accessibilityRole="button"
+                accessibilityLabel="查看完整简介"
+                style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.moreText}>更多</Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.primary} />
+              </Pressable>
             </Card.Content>
           </Card>
 
           <Card style={styles.card} mode="outlined">
-            <Card.Content>
+            <Card.Content style={styles.cardContent}>
               <View style={styles.shelfHeader}>
-                <Text variant="titleMedium" style={styles.sectionTitle}>
+                <Text variant="titleSmall" style={styles.sectionTitle}>
                   书架状态
                 </Text>
                 <Text variant="labelSmall" style={styles.shelfStatusText}>
@@ -281,13 +285,10 @@ export default function BookDetailScreen() {
             </Card.Content>
           </Card>
 
-          <Card style={styles.card} mode="outlined">
-            <Card.Content>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
-                开始阅读
-              </Text>
-              <Text variant="bodySmall" style={styles.hint}>
-                阅读时自动累计金币，并自动保存当前阅读章节。
+          <Card style={[styles.card, styles.readCard]} mode="outlined">
+            <Card.Content style={[styles.cardContent, styles.readRow]}>
+              <Text variant="bodySmall" style={styles.hint} numberOfLines={2}>
+                阅读时自动累计金币，并自动保存进度。
               </Text>
               <Button
                 mode="contained"
@@ -389,73 +390,85 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
+    flexGrow: 1,
+    paddingHorizontal: 18,
+    paddingTop: 12,
   },
   title: {
-    marginTop: 20,
+    marginTop: 14,
     fontWeight: '800',
     color: COLORS.text,
-    lineHeight: 32,
+    lineHeight: 28,
   },
   authors: {
-    marginTop: 8,
+    marginTop: 4,
     color: COLORS.textMuted,
   },
   metaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 16,
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
   },
-  metaChip: {
+  metaPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
     backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
   },
-  tags: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 12,
+  metaPillText: {
+    color: '#475569',
+    fontSize: 12,
   },
   tagPill: {
-    paddingHorizontal: 9,
+    paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
     backgroundColor: '#eef2ff',
   },
   tagLabel: {
     color: '#4338ca',
+    fontSize: 12,
   },
   card: {
-    marginTop: 18,
+    marginTop: 10,
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
-    borderRadius: 16,
+    borderRadius: 14,
+  },
+  cardContent: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
   sectionTitle: {
     fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 8,
   },
   description: {
+    flex: 1,
     color: '#475569',
-    lineHeight: 23,
+    lineHeight: 19,
   },
-  descriptionHeader: {
+  descriptionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 6,
+    gap: 8,
+  },
+  inlineLabel: {
+    color: COLORS.text,
+    fontWeight: '700',
   },
   moreButton: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 2,
-    paddingLeft: 8,
   },
   moreText: {
     color: COLORS.primary,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
   },
   pressed: {
@@ -509,8 +522,9 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 6,
   },
   hint: {
+    flex: 1,
     color: COLORS.textMuted,
-    lineHeight: 21,
+    lineHeight: 18,
   },
   shelfHeader: {
     flexDirection: 'row',
@@ -523,8 +537,8 @@ const baseStyles = StyleSheet.create({
   shelfStatusRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 8,
+    gap: 6,
+    marginTop: 6,
   },
   shelfChip: {
     backgroundColor: '#f8fafc',
@@ -533,15 +547,23 @@ const baseStyles = StyleSheet.create({
     backgroundColor: '#dbeafe',
   },
   shelfHint: {
-    marginTop: 10,
+    marginTop: 6,
     color: COLORS.textMuted,
-    lineHeight: 20,
+    lineHeight: 18,
   },
   removeShelfButton: {
     alignSelf: 'flex-start',
-    marginTop: 4,
+    marginTop: 0,
+  },
+  readCard: {
+    marginTop: 'auto',
+  },
+  readRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
   readButton: {
-    marginTop: 16,
+    borderRadius: 12,
   },
 });
