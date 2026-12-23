@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image } from 'expo-image';
 import { Text } from 'react-native-paper';
 
-import { resolveAssetUrl } from '@/api/http';
 import type { Book } from '@/types/book';
 import { getCoverTheme, type CoverTheme } from '@/utils/coverTheme';
 
@@ -24,6 +23,18 @@ const STAR_POINTS = [
   [105, 104],
   [58, 132],
 ] as const;
+
+const COVER_ICONS: Record<string, string> = {
+  knowledge: 'head-lightbulb-outline',
+  scifi: 'orbit',
+  mystery: 'fingerprint',
+  poetry: 'feather',
+  history: 'castle',
+  children: 'star-four-points',
+  romance: 'heart-outline',
+  adventure: 'compass-outline',
+  classic: 'book-open-page-variant-outline',
+};
 
 interface BookCoverProps {
   book: Pick<Book, 'id' | 'title' | 'authors' | 'coverUrl' | 'tags' | 'language'>;
@@ -795,16 +806,9 @@ function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
 }
 
 export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
-  const coverUrl = resolveAssetUrl(book.coverUrl);
   const theme = getCoverTheme(book);
   const monogram = coverMonogram(book.title, compact);
-  const [coverFailed, setCoverFailed] = useState(false);
-
-  useEffect(() => {
-    setCoverFailed(false);
-  }, [coverUrl]);
-
-  const showCoverImage = Boolean(coverUrl) && !coverFailed;
+  const icon = COVER_ICONS[theme.key] as keyof typeof MaterialCommunityIcons.glyphMap;
   const titleSize = compact ? 12 : height >= 240 ? 26 : 18;
   const titleLineHeight = compact ? 15 : height >= 240 ? 33 : 23;
   const hasShadow = theme.key !== 'poetry';
@@ -822,16 +826,6 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
         },
       ]}
     >
-      {showCoverImage ? (
-        <Image
-          source={{ uri: coverUrl }}
-          style={[styles.ambientImage, { opacity: compact ? 0.42 : 0.44 }]}
-          contentFit="cover"
-          blurRadius={compact ? 16 : 30}
-          transition={200}
-          onError={() => setCoverFailed(true)}
-        />
-      ) : null}
       <LinearGradient
         colors={theme.colors}
         start={{ x: 0, y: 0 }}
@@ -839,6 +833,18 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
         style={StyleSheet.absoluteFill}
       />
       <CoverArtwork theme={theme} height={height} compact={compact} />
+      <LinearGradient
+        pointerEvents="none"
+        colors={
+          theme.key === 'poetry'
+            ? ['rgba(255, 250, 240, 0)', 'rgba(239, 228, 207, 0.72)', 'rgba(239, 228, 207, 0.98)']
+            : ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.38)', 'rgba(0, 0, 0, 0.9)']
+        }
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.5, y: 0 }}
+        end={{ x: 0.5, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
       <Text
         pointerEvents="none"
         style={[
@@ -859,14 +865,29 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
       <View style={[styles.edge, { backgroundColor: theme.accent }]} />
 
       <View style={styles.content}>
-        {compact ? null : (
-          <View style={styles.kickerRow}>
-            <View style={[styles.kickerLine, { backgroundColor: theme.accent }]} />
-            <Text style={[styles.kicker, { color: theme.accent }]} numberOfLines={1}>
-              {theme.label}
-            </Text>
-          </View>
-        )}
+        <View style={styles.topRow}>
+          {compact ? null : (
+            <View style={styles.kickerRow}>
+              <View style={[styles.kickerLine, { backgroundColor: theme.accent }]} />
+              <Text style={[styles.kicker, { color: theme.accent }]} numberOfLines={1}>
+                {theme.label}
+              </Text>
+            </View>
+          )}
+          {compact ? null : (
+            <View
+              style={[
+                styles.iconBadge,
+                {
+                  borderColor: theme.accent,
+                  backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                },
+              ]}
+            >
+              <MaterialCommunityIcons name={icon} size={Math.max(15, height * 0.095)} color={theme.accent} />
+            </View>
+          )}
+        </View>
         <View style={styles.bottom}>
           <Text
             style={[
@@ -898,13 +919,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     justifyContent: 'space-between',
   },
-  ambientImage: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-  },
   edge: {
     position: 'absolute',
     left: 0,
@@ -917,6 +931,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'space-between',
     zIndex: 1,
+  },
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   monogram: {
     position: 'absolute',
@@ -939,6 +959,14 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '700',
     letterSpacing: 1,
+  },
+  iconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bottom: {
     paddingRight: 4,
