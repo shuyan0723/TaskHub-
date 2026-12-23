@@ -10,6 +10,7 @@ import { resolveAssetUrl } from '@/api/http';
 import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
 import { useAuth } from '@/auth/AuthContext';
+import { PostFab } from '@/components/PostFab';
 import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
 import { useThemedStyles } from '@/themedStyles';
@@ -137,7 +138,7 @@ export default function ProfileScreen() {
     <View style={styles.screen}>
       <ScrollView
         style={styles.scroll}
-        contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 32 }]}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 88 }]}
       >
       <View style={styles.titleRow}>
         <Text variant="headlineSmall" style={styles.title}>
@@ -260,18 +261,7 @@ export default function ProfileScreen() {
       </Card>
 
       </ScrollView>
-      <Pressable
-        onPress={() => router.push('/post-create')}
-        accessibilityRole="button"
-        accessibilityLabel="发帖子"
-        style={({ pressed }) => [
-          styles.postFab,
-          { bottom: insets.bottom + 25 },
-          pressed && styles.postFabPressed,
-        ]}
-      >
-        <MaterialCommunityIcons name="post-outline" size={22} color="#ffffff" />
-      </Pressable>
+      <PostFab />
     </View>
   );
 }
@@ -421,23 +411,5 @@ const baseStyles = StyleSheet.create({
     color: COLORS.text,
     fontSize: 12,
     fontWeight: '600',
-  },
-  postFab: {
-    position: 'absolute',
-    right: 5,
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    shadowColor: '#000000',
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  postFabPressed: {
-    opacity: 0.82,
   },
 });
