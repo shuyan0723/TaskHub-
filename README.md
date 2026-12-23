@@ -105,7 +105,7 @@ pnpm start
 - 福利商城：使用金币抵扣部分金额，支持模拟下单和兑换订单记录
 - AI 助手已接入 OpenAI 兼容大模型，支持 SSE 流式输出和历史对话
 - AI 服务不可用或 Key 失效时，自动给出正常的本地建议，不向用户展示故障文案
-- 后端自动化测试：52 个通过
+- 后端自动化测试：54 个通过
 
 ## 页面功能
 
@@ -120,7 +120,11 @@ pnpm start
 | 赚钱 | `/rewards` | 福利中心 / 福利商城 / 我的订单 三个 Tab；福利中心保留金币余额、阅读进度、签到、任务、规则和明细；福利商城支持金币抵扣购买；我的订单查看兑换记录 |
 | 赚钱中心 | `/earn` | 最近 7 天签到日历、立即签到、阅读任务领取、赚钱方式和金币规则 |
 | 书架 | `/bookshelf` | 全部/在读/想读/已读筛选；阅读进度；继续阅读；移出；底部双列瀑布流相似书推荐和「换一批」 |
-| 我的 | `/profile` | 头像、昵称、账号、简介；今日阅读/书架数/金币统计；3×3 常用功能九宫格；右上角日间/夜间模式切换；退出登录 |
+| 我的 | `/profile` | 头像、昵称、账号、简介；今日阅读/书架数/金币统计；卡片内「切换账号」；3×3 常用功能九宫格；右上角日间/夜间模式切换；右下角发帖小图标 |
+| 切换账号 | `/account` | 我的帖子、修改密码、退出登录 |
+| 修改密码 | `/change-password` | 校验当前密码，设置 8-72 位新密码 |
+| 发帖子 | `/post-create` | 输入标题和长文，发布后保存到后端 |
+| 我的帖子 | `/my-posts` | 查看自己发布的帖子 |
 | 历史记录 | `/history` | 最近阅读的书；显示章节、页码和最后阅读时间；点击继续阅读 |
 | 帮助中心 | `/help` | 常用功能使用说明和常见问题 |
 | 关于 BookHub | `/about` | 应用介绍、书籍数据和技术栈 |
@@ -516,12 +520,13 @@ AI 接口：
 | 模块 | 接口 |
 |---|---|
 | 认证 | `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/users/me` |
-| 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar` |
+| 个人资料 | `PUT /api/users/me`、`POST /api/users/me/avatar`、`PUT /api/users/me/password` |
 | 文件 | `GET /api/files/avatars/{filename}`、`GET /api/files/covers/{filename}` |
 | 首页/书籍 | `GET /api/home`、`GET /api/books`、`GET /api/books/{id}`、`GET /api/books/{id}/chapters`、`GET /api/books/{id}/chapters/{chapterId}` |
 | 书架/进度 | `GET /api/shelf`、`GET /api/shelf/{bookId}`、`PUT /api/shelf/{bookId}`、`DELETE /api/shelf/{bookId}`、`GET/PUT /api/books/{bookId}/progress`、`GET /api/reading-history` |
 | 阅读奖励 | `GET /api/rewards/summary`、`POST /api/rewards/reading`、`POST /api/rewards/checkin`、`POST /api/rewards/tasks/{code}/claim` |
 | 福利商城 | `GET /api/mall/products`、`GET /api/mall/orders`、`POST /api/mall/orders` |
+| 发帖 | `POST /api/posts`、`GET /api/posts/my` |
 | 重点推荐 | `GET /api/recommendations/books`，基于书架标签/作者/语言推荐相似书 |
 | AI 助手 | `POST /api/ai/chat`、`POST /api/ai/chat/stream`、`GET /api/ai/suggestions`、`GET /api/ai/conversations`、`GET /api/ai/conversations/{id}` |
 | 运维 | `GET /api/ping`、`GET /api/system/db`、`/actuator/health`、`/actuator/info`、`/swagger-ui.html` |
@@ -563,7 +568,7 @@ cd frontend
 pnpm typecheck
 ```
 
-当前后端 52 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
+当前后端 54 个自动化测试通过。测试使用 H2，不依赖本机 PostgreSQL，AI 调用使用 mock 客户端。
 
 ## 注意事项和常见问题
 
@@ -648,4 +653,5 @@ pnpm typecheck
 - Redis 尚未接入。
 - 阅读进度保存到章节和页码；不同屏幕尺寸下分页数量可能变化，恢复时会按新分页尽量定位到保存页码。
 - 金币和签到是演示积分系统；福利商城下单为演示支付，不接真实支付或提现接口。
+- 帖子目前支持发布、保存和查看“我的帖子”，尚未实现公开社区列表、点赞和评论。
 - 详细开发过程见 [docs/BOOKHUB_DEVELOPMENT_PLAN.md](docs/BOOKHUB_DEVELOPMENT_PLAN.md)。

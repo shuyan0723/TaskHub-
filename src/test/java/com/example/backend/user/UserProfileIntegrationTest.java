@@ -3,6 +3,7 @@ package com.example.backend.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -69,6 +70,27 @@ class UserProfileIntegrationTest extends ApiIntegrationTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, auth))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(40000));
+    }
+
+    @Test
+    void canChangePassword() throws Exception {
+        String username = uniqueUsername();
+        String token = registerAndGetToken(username);
+        String auth = "Bearer " + token;
+        String newPassword = "newPassword123";
+
+        mockMvc.perform(put("/api/users/me/password")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"" + DEFAULT_PASSWORD
+                                + "\",\"newPassword\":\"" + newPassword + "\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + DEFAULT_PASSWORD + "\"}"))
+                .andExpect(status().isUnauthorized());
+        loginAndGetToken(username, newPassword);
     }
 
     private byte[] tinyPng() throws Exception {

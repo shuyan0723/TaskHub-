@@ -4,6 +4,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -18,6 +19,7 @@ import com.example.backend.config.OpenApiConfig;
 import com.example.backend.security.LoginUser;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UpdateProfileRequest;
+import com.example.backend.user.dto.ChangePasswordRequest;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -60,6 +62,18 @@ public class UserController {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         return ApiResponse.ok(userService.updateProfile(loginUser.getUserId(), request));
+    }
+
+    @Operation(summary = "修改当前用户密码")
+    @PutMapping("/me/password")
+    public ApiResponse<Void> changePassword(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        if (loginUser == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        userService.changePassword(loginUser.getUserId(), request);
+        return ApiResponse.ok();
     }
 
     @Operation(summary = "上传当前用户头像")

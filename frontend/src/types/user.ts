@@ -32,3 +32,8 @@ export interface UpdateProfileInput {
   nickname?: string | null;
   bio?: string | null;
 }
+
+export interface ChangePasswordInput {
+  currentPassword: string;
+  newPassword: string;
+}

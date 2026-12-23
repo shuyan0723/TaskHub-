@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
-import { Avatar, Button, Card, Text } from 'react-native-paper';
+import { Avatar, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resolveAssetUrl } from '@/api/http';
@@ -13,7 +13,6 @@ import { useAuth } from '@/auth/AuthContext';
 import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
 import { useThemedStyles } from '@/themedStyles';
-import { confirmAction } from '@/utils/dialogs';
 
 const GRID_ITEMS = [
   {
@@ -95,7 +94,7 @@ export default function ProfileScreen() {
   const { isDark, colors, toggleMode } = useColorMode();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [stats, setStats] = useState<{
     shelfCount: number;
     todayReadingSeconds: number;
@@ -134,17 +133,12 @@ export default function ProfileScreen() {
     return `${seconds} 秒`;
   }
 
-  function handleLogout() {
-    confirmAction('退出登录', '确定退出当前账号吗？', '退出', async () => {
-      await logout();
-    });
-  }
-
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 32 }]}
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 32 }]}
+      >
       <View style={styles.titleRow}>
         <Text variant="headlineSmall" style={styles.title}>
           我的
@@ -163,13 +157,13 @@ export default function ProfileScreen() {
         </Pressable>
       </View>
 
-      <Pressable
-        onPress={() => router.push('/profile-edit')}
-        accessibilityRole="button"
-        accessibilityLabel="编辑个人资料和头像"
-        style={({ pressed }) => [pressed && styles.pressed]}
-      >
-        <Card style={styles.card} mode="outlined">
+      <Card style={styles.card} mode="outlined">
+        <Pressable
+          onPress={() => router.push('/profile-edit')}
+          accessibilityRole="button"
+          accessibilityLabel="编辑个人资料和头像"
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
           <Card.Content style={styles.profile}>
             <MaterialCommunityIcons
               name="chevron-right"
@@ -199,8 +193,26 @@ export default function ProfileScreen() {
               </Text>
             ) : null}
           </Card.Content>
-        </Card>
-      </Pressable>
+        </Pressable>
+        <View style={styles.accountDivider} />
+        <Pressable
+          onPress={() => router.push('/account')}
+          accessibilityRole="button"
+          accessibilityLabel="切换账号"
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <View style={styles.accountSwitchRow}>
+            <View style={styles.accountSwitchIcon}>
+              <MaterialCommunityIcons name="account-switch-outline" size={20} color={COLORS.primary} />
+            </View>
+            <View style={styles.accountSwitchText}>
+              <Text style={styles.accountSwitchTitle}>切换账号</Text>
+              <Text style={styles.accountSwitchHint}>修改密码、退出登录</Text>
+            </View>
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+          </View>
+        </Pressable>
+      </Card>
 
       <Card style={styles.card} mode="outlined">
         <Card.Content>
@@ -265,10 +277,20 @@ export default function ProfileScreen() {
         </Card.Content>
       </Card>
 
-      <Button mode="outlined" onPress={handleLogout} icon="logout" style={styles.logout}>
-        退出登录
-      </Button>
-    </ScrollView>
+      </ScrollView>
+      <Pressable
+        onPress={() => router.push('/post-create')}
+        accessibilityRole="button"
+        accessibilityLabel="发帖子"
+        style={({ pressed }) => [
+          styles.postFab,
+          { bottom: Math.max(insets.bottom, 8) + 66 },
+          pressed && styles.postFabPressed,
+        ]}
+      >
+        <MaterialCommunityIcons name="post-outline" size={22} color="#ffffff" />
+      </Pressable>
+    </View>
   );
 }
 
@@ -276,6 +298,9 @@ const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  scroll: {
+    flex: 1,
   },
   content: {
     paddingHorizontal: 20,
@@ -317,6 +342,39 @@ const baseStyles = StyleSheet.create({
     position: 'absolute',
     right: 4,
     top: 18,
+  },
+  accountDivider: {
+    height: 1,
+    marginHorizontal: 18,
+    backgroundColor: COLORS.border,
+  },
+  accountSwitchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+  },
+  accountSwitchIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eff6ff',
+    marginRight: 12,
+  },
+  accountSwitchText: {
+    flex: 1,
+  },
+  accountSwitchTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  accountSwitchHint: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11,
   },
   avatar: {
     backgroundColor: '#dbeafe',
@@ -415,7 +473,22 @@ const baseStyles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
-  logout: {
-    marginTop: 8,
+  postFab: {
+    position: 'absolute',
+    right: 18,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    shadowColor: '#000000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  postFabPressed: {
+    opacity: 0.82,
   },
 });
