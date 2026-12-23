@@ -122,7 +122,7 @@ pnpm start
 | 赚钱中心 | `/earn` | 最近 7 天签到日历、立即签到、阅读任务领取、赚钱方式和金币规则 |
 | 书架 | `/bookshelf` | 全部/在读/想读/已读筛选；阅读进度；继续阅读；移出；底部双列瀑布流相似书推荐和「换一批」 |
 | 我的 | `/profile` | 头像、昵称、账号、简介；今日阅读/书架数/金币统计；3×3 常用功能九宫格；右上角日间/夜间模式切换；右下角发帖小图标 |
-| 游戏中心 | `/game` | 暗黑血红风格互动剧情 Demo「烬夜西苑」；Web 端 iframe、Android/iOS 端 WebView 加载；静态产物在 `src/main/resources/static/game/` |
+| 游戏中心 | `/game` | 暗黑写实国风互动剧情 Demo「烬夜西苑」；PixiJS 2.5D 开场动画与人物配音；Web 端 iframe、Android/iOS 端 WebView 加载；静态产物在 `src/main/resources/static/game/`，Web 副本由 `scripts/sync-game.mjs` 同步到 `frontend/public/game/` |
 | 切换账号 | `/account` | 我的帖子、修改密码、退出登录 |
 | 修改密码 | `/change-password` | 校验当前密码，设置 8-72 位新密码 |
 | 发帖子 | `/post-create` | 输入标题和长文，发布后保存到后端 |

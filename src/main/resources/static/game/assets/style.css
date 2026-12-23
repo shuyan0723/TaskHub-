@@ -1,4 +1,4 @@
-/* 烬夜西苑 · Demo —— 暗黑、血红、烬火与旧宫墙 */
+/* 烬夜西苑 · 暗黑写实国风 Demo */
 
 :root {
   --bg: #050506;
@@ -9,7 +9,6 @@
   --bone-dim: #b8a688;
   --muted: #8f7d6a;
   --line: rgba(197, 23, 34, 0.3);
-  --panel: rgba(9, 6, 7, 0.92);
   --font-serif: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
   --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", sans-serif;
   --font-brush: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", "STSong", serif;
@@ -63,16 +62,96 @@ button:focus-visible {
   display: none !important;
 }
 
+/* ---------- 画面舞台与氛围 ---------- */
+
+#stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+#stage canvas {
+  display: block;
+}
+
+.fx {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#ash-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fog {
+  position: absolute;
+  width: 140%;
+  height: 42%;
+  filter: blur(9px);
+  opacity: 0.5;
+  background:
+    radial-gradient(ellipse at 30% 50%, rgba(115, 27, 29, 0.28), transparent 62%),
+    radial-gradient(ellipse at 70% 55%, rgba(38, 18, 18, 0.55), transparent 62%);
+}
+
+.fog-a {
+  left: -20%;
+  bottom: -8%;
+  animation: fog-drift 26s ease-in-out infinite alternate;
+}
+
+.fog-b {
+  right: -40%;
+  bottom: 14%;
+  height: 30%;
+  opacity: 0.36;
+  background: radial-gradient(ellipse at 55% 50%, rgba(60, 16, 18, 0.5), transparent 62%);
+  animation: fog-drift 34s ease-in-out -9s infinite alternate-reverse;
+}
+
+@keyframes fog-drift {
+  from {
+    transform: translate3d(-4%, 0, 0);
+  }
+  to {
+    transform: translate3d(5%, -2%, 0);
+  }
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 44%, transparent 30%, rgba(0, 0, 0, 0.5) 76%, rgba(0, 0, 0, 0.94) 100%);
+}
+
+.grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 160px 160px;
+}
+
 /* ---------- 通用屏幕 ---------- */
 
 .screen {
   position: absolute;
   inset: 0;
+  z-index: 10;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--bg);
-  animation: screen-in 0.5s ease both;
+  background: transparent;
+  animation: screen-in 0.55s ease both;
 }
 
 @keyframes screen-in {
@@ -84,13 +163,6 @@ button:focus-visible {
   }
 }
 
-.scene {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  background: var(--bg);
-}
-
 .eyebrow {
   margin: 0;
   font-family: var(--font-sans);
@@ -99,39 +171,74 @@ button:focus-visible {
   color: #b8533d;
 }
 
-/* ---------- 标题 ---------- */
-
-.screen-intro {
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+.btn {
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 13px 26px;
+  background: rgba(16, 8, 9, 0.62);
+  color: var(--bone);
+  font-family: var(--font-serif);
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
-.intro-art {
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-blood {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(211, 38, 47, 0.65);
+  background: linear-gradient(180deg, #8d1017, #53080c);
+  color: #f2e4c9;
+  box-shadow:
+    0 0 0 1px rgba(211, 38, 47, 0.2),
+    0 14px 40px -12px rgba(197, 23, 34, 0.65),
+    inset 0 1px 0 rgba(255, 190, 180, 0.15);
+}
+
+.btn-blood::before {
+  content: "";
   position: absolute;
   inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  animation: intro-zoom 24s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255, 120, 110, 0.18), transparent 60%);
+  pointer-events: none;
 }
 
-@keyframes intro-zoom {
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.06);
-  }
+.btn-ghost {
+  background: rgba(12, 8, 8, 0.45);
 }
 
-.intro-content {
+/* ---------- 标题 ---------- */
+
+.screen-title {
+  align-items: center;
+  justify-content: flex-end;
+  text-align: center;
+  background: linear-gradient(
+    180deg,
+    rgba(5, 5, 6, 0.06) 0%,
+    rgba(5, 5, 6, 0.1) 32%,
+    rgba(5, 5, 6, 0.62) 66%,
+    rgba(5, 5, 6, 0.96) 100%
+  );
+}
+
+.title-content {
   position: relative;
   z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 28px 26px;
+  width: 100%;
+  padding: 24px 26px calc(52px + env(safe-area-inset-bottom));
 }
 
 .title-wrap {
@@ -139,22 +246,22 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 24px;
+  margin-top: 18px;
 }
 
 .game-title {
   margin: 0;
   font-family: var(--font-brush);
-  font-size: clamp(58px, 18vw, 86px);
+  font-size: clamp(58px, 17vw, 82px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: 0.12em;
-  color: #e9d7b4;
+  color: #ead8b5;
   text-shadow:
-    0 0 22px rgba(197, 23, 34, 0.35),
-    0 0 60px rgba(197, 23, 34, 0.2),
+    0 0 22px rgba(197, 23, 34, 0.45),
+    0 0 70px rgba(197, 23, 34, 0.25),
     0 4px 0 #1a0304,
-    0 10px 30px rgba(0, 0, 0, 0.9);
+    0 10px 34px rgba(0, 0, 0, 0.95);
 }
 
 .blood-rule {
@@ -199,76 +306,27 @@ button:focus-visible {
   font-family: var(--font-serif);
   font-size: 12px;
   line-height: 1.25;
-  letter-spacing: 0;
   transform: rotate(6deg);
   box-shadow: 0 0 20px rgba(165, 18, 27, 0.25);
 }
 
 .game-title-sub {
-  max-width: 300px;
-  margin: 16px 0 0;
+  max-width: 320px;
+  margin: 14px 0 0;
   font-family: var(--font-serif);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--bone-dim);
 }
 
-.intro-meta {
-  margin: 20px 0 0;
-  font-family: var(--font-sans);
-  font-size: 11px;
-  letter-spacing: 0.24em;
-  color: #9b6a56;
+.game-title-sub.dim {
+  margin-top: 4px;
+  color: #9a7b6a;
 }
 
-.btn {
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 13px 26px;
-  background: rgba(16, 8, 9, 0.62);
-  color: var(--bone);
-  font-family: var(--font-serif);
-  font-size: 15px;
-  letter-spacing: 0.18em;
-  cursor: pointer;
-  transition:
-    transform 0.15s ease,
-    background 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
-}
-
-.btn:active {
-  transform: scale(0.97);
-}
-
-.btn-blood {
-  position: relative;
-  border-color: rgba(211, 38, 47, 0.65);
-  background: linear-gradient(180deg, #8d1017, #53080c);
-  color: #f2e4c9;
-  box-shadow:
-    0 0 0 1px rgba(211, 38, 47, 0.2),
-    0 14px 40px -12px rgba(197, 23, 34, 0.65),
-    inset 0 1px 0 rgba(255, 190, 180, 0.15);
-  overflow: hidden;
-}
-
-.btn-blood::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 0%, rgba(255, 120, 110, 0.18), transparent 60%);
-  pointer-events: none;
-}
-
-.btn-ghost {
-  background: rgba(12, 8, 8, 0.45);
-}
-
-.intro-content .btn-blood {
+.screen-title .btn-blood {
   min-width: 190px;
-  margin-top: 28px;
+  margin-top: 24px;
   animation: button-pulse 3.6s ease-in-out infinite;
 }
 
@@ -289,7 +347,7 @@ button:focus-visible {
 }
 
 .intro-note {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -297,11 +355,176 @@ button:focus-visible {
 }
 
 .intro-foot {
-  margin: 26px 0 0;
+  margin: 22px 0 0;
   font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.22em;
-  color: #4f4038;
+  color: #5a4a41;
+}
+
+/* ---------- 开场动画 ---------- */
+
+.screen-intro {
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.4) 0%,
+    rgba(0, 0, 0, 0.06) 26%,
+    rgba(0, 0, 0, 0.12) 55%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+}
+
+.intro-progress {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 30;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.intro-progress span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--blood-bright);
+  transition: width 0.6s ease;
+}
+
+.intro-controls {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top));
+  left: 18px;
+  z-index: 30;
+}
+
+.intro-controls .text-btn {
+  color: #bca88d;
+  background: rgba(5, 5, 6, 0.42);
+  padding: 5px 10px;
+  border: 1px solid rgba(197, 23, 34, 0.18);
+}
+
+.intro-content {
+  position: absolute;
+  right: 24px;
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  left: 24px;
+  z-index: 20;
+}
+
+.intro-content .eyebrow {
+  margin-bottom: 12px;
+  color: #c06a52;
+}
+
+.intro-line {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(23px, 6vw, 31px);
+  line-height: 1.68;
+  letter-spacing: 0.05em;
+  color: #f1e3c8;
+  white-space: pre-line;
+  text-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.95),
+    0 0 26px rgba(0, 0, 0, 0.9);
+  animation: line-in 0.75s ease both;
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+.intro-meta {
+  margin: 14px 0 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #b9967d;
+  text-shadow: 0 1px 4px #000;
+}
+
+.intro-content.is-identity .intro-line {
+  font-family: var(--font-brush);
+  font-size: clamp(48px, 15vw, 68px);
+  line-height: 1.25;
+  letter-spacing: 0.14em;
+  color: #ecd9b2;
+  text-shadow:
+    0 0 22px rgba(197, 23, 34, 0.35),
+    0 4px 0 #1a0304,
+    0 12px 36px rgba(0, 0, 0, 0.95);
+}
+
+.intro-content.is-identity .intro-meta {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: #cfb08d;
+}
+
+.intro-content.is-dialogue .intro-line {
+  font-size: clamp(19px, 5vw, 25px);
+  line-height: 1.75;
+  color: #ead5b3;
+}
+
+.intro-task {
+  position: absolute;
+  right: 32px;
+  bottom: calc(190px + env(safe-area-inset-bottom));
+  left: 32px;
+  z-index: 25;
+  padding: 18px 20px 17px;
+  border: 1px solid rgba(197, 23, 34, 0.45);
+  border-left: 2px solid var(--blood);
+  background: linear-gradient(180deg, rgba(20, 8, 9, 0.9), rgba(7, 5, 6, 0.92));
+  box-shadow: 0 26px 60px -22px rgba(0, 0, 0, 0.95);
+  animation: line-in 0.6s ease both;
+}
+
+.intro-task-label {
+  margin: 0 0 8px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #b8533d;
+}
+
+.intro-task-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  letter-spacing: 0.1em;
+  color: #ead8b5;
+}
+
+.intro-task-text {
+  margin: 10px 0 0;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.7;
+  letter-spacing: 0.08em;
+  color: #a68c75;
+}
+
+#intro-continue {
+  position: absolute;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 26;
+  width: min(240px, 72%);
+  transform: translateX(-50%);
 }
 
 /* ---------- HUD ---------- */
@@ -309,16 +532,16 @@ button:focus-visible {
 .hud {
   position: absolute;
   top: 0;
-  left: 0;
   right: 0;
+  left: 0;
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(14px + env(safe-area-inset-top)) 56px 10px 18px;
+  padding: calc(14px + env(safe-area-inset-top)) 58px 10px 18px;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.78), transparent);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.72), transparent);
 }
 
 .chapter {
@@ -327,6 +550,7 @@ button:focus-visible {
   font-size: 11px;
   letter-spacing: 0.22em;
   color: #c9b18c;
+  text-shadow: 0 1px 4px #000;
 }
 
 .hint {
@@ -334,8 +558,22 @@ button:focus-visible {
   font-size: 10px;
   line-height: 1.5;
   letter-spacing: 0.06em;
-  color: #a8685c;
+  color: #c48a7c;
   text-align: right;
+  text-shadow: 0 1px 4px #000;
+}
+
+.hud-task {
+  position: absolute;
+  top: calc(42px + env(safe-area-inset-top));
+  left: 18px;
+  z-index: 20;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: #a27862;
+  pointer-events: none;
+  text-shadow: 0 1px 4px #000;
 }
 
 .sound-btn {
@@ -351,7 +589,7 @@ button:focus-visible {
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgba(10, 7, 8, 0.72);
+  background: rgba(10, 7, 8, 0.62);
   color: #c9b18c;
   font-family: var(--font-serif);
   font-size: 14px;
@@ -363,168 +601,7 @@ button:focus-visible {
   border-color: rgba(143, 125, 106, 0.25);
 }
 
-/* ---------- 氛围层 ---------- */
-
-.fx-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-
-.fog {
-  position: absolute;
-  z-index: 3;
-  width: 130%;
-  height: 42%;
-  pointer-events: none;
-  filter: blur(7px);
-  opacity: 0.55;
-  background: radial-gradient(ellipse at 30% 50%, rgba(115, 27, 29, 0.28), transparent 62%),
-    radial-gradient(ellipse at 70% 55%, rgba(38, 18, 18, 0.55), transparent 62%);
-}
-
-.fog-a {
-  left: -15%;
-  bottom: -6%;
-  animation: fog-drift 24s ease-in-out infinite alternate;
-}
-
-.fog-b {
-  right: -35%;
-  bottom: 12%;
-  height: 30%;
-  opacity: 0.4;
-  background: radial-gradient(ellipse at 55% 50%, rgba(60, 16, 18, 0.5), transparent 62%);
-  animation: fog-drift 31s ease-in-out -8s infinite alternate-reverse;
-}
-
-.fog-c {
-  left: -15%;
-  bottom: 2%;
-  width: 150%;
-  height: 32%;
-  opacity: 0.45;
-  animation: fog-drift 28s ease-in-out infinite alternate;
-}
-
-@keyframes fog-drift {
-  from {
-    transform: translate3d(-4%, 0, 0);
-  }
-  to {
-    transform: translate3d(5%, -2%, 0);
-  }
-}
-
-.vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 45%, transparent 32%, rgba(0, 0, 0, 0.55) 78%, rgba(0, 0, 0, 0.94) 100%);
-}
-
-.wind-streak {
-  position: absolute;
-  top: 38%;
-  left: -45%;
-  z-index: 4;
-  width: 55%;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(210, 200, 180, 0.32), transparent);
-  filter: blur(1px);
-  opacity: 0;
-  animation: wind-gust 7s linear infinite;
-}
-
-@keyframes wind-gust {
-  0%,
-  52% {
-    transform: translateX(0);
-    opacity: 0;
-  }
-  66% {
-    opacity: 0.55;
-  }
-  100% {
-    transform: translateX(290vw);
-    opacity: 0;
-  }
-}
-
-/* ---------- 序章 · 巷子 ---------- */
-
-.alley-art {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.alley-door #al-door-panel {
-  transition:
-    transform 1.15s cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 0.7s ease;
-}
-
-#al-door-gap {
-  opacity: 0;
-  transition: opacity 0.9s ease;
-}
-
-.door-ajar #al-door-panel {
-  transform: translateX(-18px);
-}
-
-.door-open #al-door-panel {
-  transform: translateX(-88px);
-}
-
-.door-ajar #al-door-gap,
-.door-open #al-door-gap {
-  opacity: 1;
-}
-
-#al-door-light {
-  transition: opacity 0.9s ease;
-}
-
-.door-ajar #al-door-light {
-  opacity: 0.24;
-}
-
-.door-open #al-door-light {
-  opacity: 0.52;
-}
-
-.alley-lantern,
-.court-lantern {
-  animation: lantern-flicker 4.2s ease-in-out infinite;
-}
-
-@keyframes lantern-flicker {
-  0%,
-  100% {
-    opacity: 0.92;
-  }
-  42% {
-    opacity: 1;
-  }
-  47% {
-    opacity: 0.7;
-  }
-  52% {
-    opacity: 0.96;
-  }
-  70% {
-    opacity: 0.82;
-  }
-}
+/* ---------- 巷子 ---------- */
 
 .alley-choices {
   position: absolute;
@@ -535,9 +612,9 @@ button:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: 26px 18px calc(20px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.86) 28%);
-  animation: choices-in 0.7s ease 0.3s both;
+  padding: 32px 18px calc(20px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.84) 30%);
+  animation: choices-in 0.8s ease 0.4s both;
 }
 
 @keyframes choices-in {
@@ -559,10 +636,12 @@ button:focus-visible {
   padding: 12px 16px;
   border: 1px solid rgba(197, 23, 34, 0.34);
   border-left: 2px solid var(--blood);
-  background: rgba(12, 8, 9, 0.84);
+  background: rgba(8, 6, 7, 0.8);
   color: var(--bone);
   text-align: left;
   cursor: pointer;
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
   transition:
     background 0.2s ease,
     border-color 0.2s ease,
@@ -571,7 +650,7 @@ button:focus-visible {
 
 .choice-btn:hover {
   border-color: rgba(211, 38, 47, 0.8);
-  background: rgba(42, 12, 14, 0.92);
+  background: rgba(42, 12, 14, 0.88);
 }
 
 .choice-btn:active {
@@ -611,45 +690,34 @@ button:focus-visible {
   font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.06em;
-  color: #9b7e6c;
+  color: #a28777;
 }
 
 /* ---------- 院子 ---------- */
 
-.courtyard-scene {
-  background: var(--bg);
-}
-
-.pan-viewport {
+.court-touch {
   position: absolute;
   inset: 0;
-  z-index: 0;
-  overflow: hidden;
+  z-index: 1;
   touch-action: none;
   cursor: grab;
 }
 
-.pan-viewport.dragging {
+.court-touch.dragging {
   cursor: grabbing;
 }
 
-.pan-world {
+.court-hotspots {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 200vh;
-  height: 100%;
-  will-change: transform;
-}
-
-.court-art {
-  display: block;
-  width: 100%;
-  height: 100%;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
 }
 
 .hotspot {
   position: absolute;
+  top: 50%;
+  left: 50%;
   z-index: 5;
   width: 46px;
   height: 46px;
@@ -657,6 +725,7 @@ button:focus-visible {
   border: 0;
   background: transparent;
   cursor: pointer;
+  pointer-events: auto;
   transform: translate(-50%, -50%);
 }
 
@@ -678,8 +747,8 @@ button:focus-visible {
   border-radius: 50%;
   background: var(--blood-bright);
   box-shadow:
-    0 0 0 4px rgba(211, 38, 47, 0.15),
-    0 0 18px rgba(211, 38, 47, 0.85);
+    0 0 0 4px rgba(211, 38, 47, 0.16),
+    0 0 18px rgba(211, 38, 47, 0.9);
   animation: hotspot-pulse 2.2s ease-in-out infinite;
 }
 
@@ -692,7 +761,7 @@ button:focus-visible {
   padding: 3px 7px;
   border: 1px solid var(--line);
   background: rgba(5, 5, 6, 0.78);
-  color: #d9c9ad;
+  color: #e0cfb1;
   font-family: var(--font-sans);
   font-size: 10px;
   letter-spacing: 0.08em;
@@ -738,52 +807,18 @@ button:focus-visible {
   }
 }
 
-.gate-frame {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-}
-
-.gate-post {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 14px;
-  background: linear-gradient(90deg, #000, #170a0b 60%, #050506);
-  box-shadow: 0 0 24px rgba(0, 0, 0, 0.9);
-}
-
-.gate-post.left {
-  left: 0;
-}
-
-.gate-post.right {
-  right: 0;
-  background: linear-gradient(270deg, #000, #170a0b 60%, #050506);
-}
-
-.gate-eave {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 54px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.96), rgba(8, 5, 6, 0.5) 62%, transparent);
-}
-
 .pan-arrow {
   position: absolute;
-  top: 45%;
+  top: calc(86px + env(safe-area-inset-top));
   z-index: 12;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 38px;
-  height: 56px;
+  height: 48px;
   padding: 0;
   border: 1px solid var(--line);
-  background: rgba(8, 6, 7, 0.55);
+  background: rgba(8, 6, 7, 0.5);
   color: #d8c6a9;
   font-family: var(--font-serif);
   font-size: 30px;
@@ -853,7 +888,7 @@ button:focus-visible {
   justify-content: space-between;
   gap: 12px;
   padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72));
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.7));
 }
 
 .pan-hint {
@@ -862,7 +897,8 @@ button:focus-visible {
   font-size: 10px;
   line-height: 1.5;
   letter-spacing: 0.06em;
-  color: #a08b78;
+  color: #b09a84;
+  text-shadow: 0 1px 4px #000;
 }
 
 .text-btn {
@@ -870,7 +906,7 @@ button:focus-visible {
   padding: 8px 0;
   border: 0;
   background: transparent;
-  color: #b3645c;
+  color: #c07a6e;
   font-family: var(--font-sans);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -1007,8 +1043,8 @@ button:focus-visible {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 50% 34%, rgba(92, 15, 18, 0.35), transparent 55%),
-    linear-gradient(180deg, #050506, #140607 70%, #050506);
+    radial-gradient(ellipse at 50% 34%, rgba(92, 15, 18, 0.4), transparent 55%),
+    linear-gradient(180deg, rgba(5, 5, 6, 0.55), rgba(5, 5, 6, 0.9) 72%, #050506);
 }
 
 .end-content {
@@ -1086,7 +1122,7 @@ button:focus-visible {
   color: #5e4b40;
 }
 
-/* ---------- 提示、转场 ---------- */
+/* ---------- 提示、转场、加载 ---------- */
 
 .toast {
   position: absolute;
@@ -1112,12 +1148,47 @@ button:focus-visible {
   background: #000;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.45s ease;
+  transition: opacity 0.42s ease;
 }
 
 .fade.show {
   opacity: 1;
   pointer-events: auto;
+}
+
+.loader {
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #050506;
+  color: #b9a688;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  transition: opacity 0.5s ease;
+}
+
+.loader p {
+  margin: 0;
+  animation: loader-pulse 2.4s ease-in-out infinite;
+}
+
+.loader.is-hiding {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes loader-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 /* ---------- 桌面端 ---------- */
@@ -1142,15 +1213,15 @@ button:focus-visible {
 
 @media (max-height: 700px) {
   .game-title {
-    font-size: 52px;
+    font-size: 48px;
   }
 
-  .title-wrap {
-    margin-top: 14px;
+  .title-content {
+    padding-bottom: 30px;
   }
 
-  .intro-content .btn-blood {
-    margin-top: 18px;
+  .intro-line {
+    font-size: 21px;
   }
 
   .choice-btn {

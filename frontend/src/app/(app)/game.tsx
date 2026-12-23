@@ -9,7 +9,9 @@ import { API_BASE_URL } from '@/api/http';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 
-const GAME_URL = `${API_BASE_URL}/game/index.html`;
+// Web 端使用同源静态资源，避开跨域 iframe 在部分 Chrome 下的视口缩放问题；
+// 原生端仍由 WebView 加载后端 /game 静态目录。
+const GAME_URL = Platform.OS === 'web' ? '/game/index.html' : `${API_BASE_URL}/game/index.html`;
 const GAME_STATUS_URL = `${API_BASE_URL}/api/game/status`;
 
 type GameStatus = 'checking' | 'ready' | 'missing';
