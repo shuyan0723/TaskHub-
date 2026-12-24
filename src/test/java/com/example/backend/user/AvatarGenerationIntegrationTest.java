@@ -2,6 +2,7 @@ package com.example.backend.user;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -116,6 +117,39 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("AI 头像生成失败，请稍后重试"));
+    }
+
+    @Test
+    void usesUserPromptWhenProvided() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        when(avatarImageClient.generate(anyString())).thenReturn(tinyJpeg());
+        String customPrompt = "窗边看书的女孩，暖黄台灯，扁平插画";
+
+        mockMvc.perform(post("/api/users/me/avatar/ai")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\":\"" + customPrompt + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty());
+
+        ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
+        verify(avatarImageClient).generate(promptCaptor.capture());
+        assertTrue(promptCaptor.getValue().contains(customPrompt), "提示词应包含用户输入的描述");
+    }
+
+    @Test
+    void rejectsTooLongUserPrompt() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String longPrompt = "a".repeat(201);
+
+        mockMvc.perform(post("/api/users/me/avatar/ai")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\":\"" + longPrompt + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("prompt: 头像提示词不能超过 200 字"));
+
+        verify(avatarImageClient, never()).generate(anyString());
     }
 
     @Test

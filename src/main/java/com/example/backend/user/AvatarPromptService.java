@@ -11,6 +11,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.book.Book;
+import com.example.backend.common.BusinessException;
+import com.example.backend.common.ErrorCode;
 import com.example.backend.shelf.ShelfItem;
 import com.example.backend.shelf.ShelfItemRepository;
 import com.example.backend.shelf.ShelfStatus;
@@ -24,6 +26,7 @@ public class AvatarPromptService {
     private static final int MAX_TAGS = 5;
     private static final int MAX_AUTHORS = 2;
     private static final int MAX_NAME_LENGTH = 30;
+    private static final int MAX_CUSTOM_PROMPT_LENGTH = 200;
     private static final List<String> SCENE_MOTIFS = List.of(
             "窗边的暖黄台灯与摊开的书页",
             "洒满星光的夜空与远处的书塔",
@@ -44,9 +47,14 @@ public class AvatarPromptService {
     /**
      * 书架中正在读和已读完的书权重更高，想读的书权重较低。
      * 汇总高频标签和作者，拼成适合图片模型的提示词。
+     * 如果用户提供了自定义提示词，则优先使用用户描述，并补充头像构图要求。
      */
     @Transactional(readOnly = true)
-    public String buildPrompt(Long userId) {
+    public String buildPrompt(Long userId, String customPrompt) {
+        if (customPrompt != null && !customPrompt.isBlank()) {
+            return buildCustomPrompt(customPrompt.trim());
+        }
+
         List<ShelfItem> items = shelfItemRepository.findByUserIdOrderByUpdatedAtDesc(userId);
         Map<String, Integer> tagWeights = new LinkedHashMap<>();
         Map<String, Integer> authorWeights = new LinkedHashMap<>();
@@ -86,6 +94,14 @@ public class AvatarPromptService {
             prompt.append("把书籍元素与上述阅读偏好自然融合进头像主体，营造安静、治愈的氛围。");
         }
         return prompt.toString();
+    }
+
+    private String buildCustomPrompt(String customPrompt) {
+        if (customPrompt.length() > MAX_CUSTOM_PROMPT_LENGTH) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "头像提示词不能超过 200 字");
+        }
+        return "根据以下用户描述创作一张 1:1 的圆形个人头像，主体居中，背景简洁，画面适合裁切成圆形，"
+                + "画面精致，无文字，无水印。用户描述：" + customPrompt + "。";
     }
 
     private void addWeight(Map<String, Integer> weights, String rawName, int weight) {

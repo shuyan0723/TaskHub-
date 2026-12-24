@@ -17,6 +17,7 @@ import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.config.OpenApiConfig;
 import com.example.backend.security.LoginUser;
+import com.example.backend.user.dto.AvatarGenerateRequest;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UpdateProfileRequest;
 import com.example.backend.user.dto.ChangePasswordRequest;
@@ -91,13 +92,15 @@ public class UserController {
         return ApiResponse.ok(avatarStorageService.upload(loginUser.getUserId(), file));
     }
 
-    @Operation(summary = "根据阅读喜好生成 AI 头像")
+    @Operation(summary = "根据提示词或阅读喜好生成 AI 头像")
     @PostMapping("/me/avatar/ai")
     public ApiResponse<UserResponse> generateAvatar(
-            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+            @Valid @RequestBody(required = false) AvatarGenerateRequest request) {
         if (loginUser == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
-        return ApiResponse.ok(avatarGenerationService.generate(loginUser.getUserId()));
+        String prompt = request == null ? null : request.getPrompt();
+        return ApiResponse.ok(avatarGenerationService.generate(loginUser.getUserId(), prompt));
     }
 }
