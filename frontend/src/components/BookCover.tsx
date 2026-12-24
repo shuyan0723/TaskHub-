@@ -2,8 +2,10 @@ import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Image } from 'expo-image';
 import { Text } from 'react-native-paper';
 
+import { resolveAssetUrl } from '@/api/http';
 import type { Book } from '@/types/book';
 import { getCoverTheme, type CoverTheme } from '@/utils/coverTheme';
 
@@ -37,7 +39,7 @@ const COVER_ICONS: Record<string, string> = {
 };
 
 interface BookCoverProps {
-  book: Pick<Book, 'id' | 'title' | 'authors' | 'coverUrl' | 'tags' | 'language'>;
+  book: Pick<Book, 'id' | 'title' | 'authors' | 'coverUrl' | 'tags' | 'language' | 'source'>;
   height: number;
   radius?: number;
   width?: number;
@@ -807,6 +809,7 @@ function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
 
 export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
   const theme = getCoverTheme(book);
+  const customCoverUri = book.source === 'AI' ? resolveAssetUrl(book.coverUrl) : undefined;
   const monogram = coverMonogram(book.title, compact);
   const icon = COVER_ICONS[theme.key] as keyof typeof MaterialCommunityIcons.glyphMap;
   const titleSize = compact ? 12 : height >= 240 ? 26 : 18;
@@ -833,6 +836,14 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
         style={StyleSheet.absoluteFill}
       />
       <CoverArtwork theme={theme} height={height} compact={compact} />
+      {customCoverUri ? (
+        <Image
+          source={{ uri: customCoverUri }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={200}
+        />
+      ) : null}
       <LinearGradient
         pointerEvents="none"
         colors={
@@ -845,23 +856,25 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
         end={{ x: 0.5, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Text
-        pointerEvents="none"
-        style={[
-          styles.monogram,
-          {
-            color: theme.accent,
-            fontSize: height * (compact ? 0.38 : 0.36),
-            lineHeight: height * (compact ? 0.42 : 0.4),
-            opacity: compact ? 0.14 : 0.17,
-            right: compact ? -4 : 8,
-            top: compact ? 4 : height * 0.08,
-          },
-        ]}
-        numberOfLines={1}
-      >
-        {monogram}
-      </Text>
+      {customCoverUri ? null : (
+        <Text
+          pointerEvents="none"
+          style={[
+            styles.monogram,
+            {
+              color: theme.accent,
+              fontSize: height * (compact ? 0.38 : 0.36),
+              lineHeight: height * (compact ? 0.42 : 0.4),
+              opacity: compact ? 0.14 : 0.17,
+              right: compact ? -4 : 8,
+              top: compact ? 4 : height * 0.08,
+            },
+          ]}
+          numberOfLines={1}
+        >
+          {monogram}
+        </Text>
+      )}
       <View style={[styles.edge, { backgroundColor: theme.accent }]} />
 
       <View style={styles.content}>
@@ -870,11 +883,11 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
             <View style={styles.kickerRow}>
               <View style={[styles.kickerLine, { backgroundColor: theme.accent }]} />
               <Text style={[styles.kicker, { color: theme.accent }]} numberOfLines={1}>
-                {theme.label}
+                {customCoverUri ? 'AI 原创' : theme.label}
               </Text>
             </View>
           )}
-          {compact ? null : (
+          {compact || customCoverUri ? null : (
             <View
               style={[
                 styles.iconBadge,
