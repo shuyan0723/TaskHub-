@@ -8,7 +8,6 @@ import { Avatar, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resolveAssetUrl } from '@/api/http';
-import { postsApi } from '@/api/posts';
 import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
 import { useAuth } from '@/auth/AuthContext';
@@ -34,10 +33,10 @@ const GRID_ITEMS = [
     tint: '#fef3c7',
   },
   {
-    key: 'checkin',
-    label: '每日签到',
-    icon: 'calendar-check',
-    route: '/earn',
+    key: 'posts',
+    label: '我的帖子',
+    icon: 'post-outline',
+    route: '/my-posts',
     color: '#047857',
     tint: '#d1fae5',
   },
@@ -104,17 +103,15 @@ export default function ProfileScreen() {
     finishedCount: number;
     todayReadingSeconds: number;
     coinBalance: number;
-    postCount: number | null;
   } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadStats = useCallback(async () => {
-    const [shelf, reward, posts] = await Promise.all([
+    const [shelf, reward] = await Promise.all([
       shelfApi.list().catch(() => null),
       rewardsApi.summary().catch(() => null),
-      postsApi.myPosts().catch(() => null),
     ]);
-    if (!shelf && !reward && !posts) {
+    if (!shelf && !reward) {
       // 统计信息加载失败不阻塞个人资料页。
       return;
     }
@@ -131,7 +128,6 @@ export default function ProfileScreen() {
         : prev?.finishedCount ?? 0,
       todayReadingSeconds: reward ? reward.todayReadingSeconds : prev?.todayReadingSeconds ?? 0,
       coinBalance: reward ? reward.coinBalance : prev?.coinBalance ?? 0,
-      postCount: posts ? posts.length : prev?.postCount ?? null,
     }));
   }, []);
 
@@ -324,32 +320,6 @@ export default function ProfileScreen() {
             )}
           </View>
         </Card.Content>
-      </Card>
-
-      <Text variant="titleMedium" style={styles.sectionTitle}>
-        我的内容
-      </Text>
-      <Card style={styles.card} mode="outlined">
-        <Pressable
-          onPress={() => router.push('/my-posts')}
-          accessibilityRole="button"
-          accessibilityLabel="我的帖子"
-          style={({ pressed }) => [pressed && styles.pressed]}
-        >
-          <Card.Content style={styles.entryRow}>
-            <View style={styles.entryIcon}>
-              <MaterialCommunityIcons name="post-outline" size={21} color="#2563eb" />
-            </View>
-            <View style={styles.entryText}>
-              <Text style={styles.entryTitle}>我的帖子</Text>
-              <Text style={styles.entryHint}>查看已发布的读书随笔</Text>
-            </View>
-            {stats?.postCount != null ? (
-              <Text style={styles.entryCount}>{stats.postCount} 篇</Text>
-            ) : null}
-            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
-          </Card.Content>
-        </Pressable>
       </Card>
 
       <Text variant="titleMedium" style={styles.sectionTitle}>
@@ -606,37 +576,6 @@ const baseStyles = StyleSheet.create({
   },
   emptyShelfText: {
     flex: 1,
-    color: COLORS.textMuted,
-    fontSize: 12,
-  },
-  entryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  entryIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#eff6ff',
-    marginRight: 12,
-  },
-  entryText: {
-    flex: 1,
-  },
-  entryTitle: {
-    color: COLORS.text,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  entryHint: {
-    marginTop: 2,
-    color: COLORS.textMuted,
-    fontSize: 11,
-  },
-  entryCount: {
-    marginRight: 6,
     color: COLORS.textMuted,
     fontSize: 12,
   },
