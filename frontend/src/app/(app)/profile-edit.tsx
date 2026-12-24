@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -25,6 +33,8 @@ export default function ProfileEditScreen() {
   const [bio, setBio] = useState(user?.bio ?? '');
   const [saving, setSaving] = useState(false);
   const [savingError, setSavingError] = useState<string | null>(null);
+  const [avatarMenuVisible, setAvatarMenuVisible] = useState(false);
+  const [generatingAvatar, setGeneratingAvatar] = useState(false);
 
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
@@ -99,6 +109,30 @@ export default function ProfileEditScreen() {
     }
   }
 
+  function closeAvatarMenu() {
+    if (generatingAvatar) {
+      return;
+    }
+    setAvatarMenuVisible(false);
+  }
+
+  async function handleGenerateAvatar() {
+    if (generatingAvatar) {
+      return;
+    }
+    setGeneratingAvatar(true);
+    try {
+      await usersApi.generateAvatar();
+      await refreshUser();
+      setAvatarMenuVisible(false);
+      showMessage('头像已生成', '已根据你的阅读喜好更新头像');
+    } catch (err) {
+      showMessage('AI 头像生成失败', getErrorMessage(err, '请稍后重试'));
+    } finally {
+      setGeneratingAvatar(false);
+    }
+  }
+
   return (
     <>
       <Stack.Screen
@@ -133,11 +167,9 @@ export default function ProfileEditScreen() {
             <Button
               mode="outlined"
               icon="camera-outline"
-              onPress={() => {
-                void handleChooseAvatar();
-              }}
+              onPress={() => setAvatarMenuVisible(true)}
               loading={uploading}
-              disabled={uploading || saving}
+              disabled={uploading || saving || generatingAvatar}
             >
               更换头像
             </Button>
@@ -204,6 +236,106 @@ export default function ProfileEditScreen() {
           </Card>
         </Pressable>
       </ScrollView>
+
+      <Modal
+        visible={avatarMenuVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={closeAvatarMenu}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={closeAvatarMenu}
+            accessibilityLabel="关闭更换头像选项"
+          />
+          <Card style={styles.avatarMenuCard} mode="elevated">
+            <Card.Content>
+              <View style={styles.avatarMenuHeader}>
+                <View style={styles.avatarMenuHeaderText}>
+                  <Text variant="titleLarge" style={styles.avatarMenuTitle}>
+                    更换头像
+                  </Text>
+                  <Text style={styles.avatarMenuHint}>
+                    上传一张喜欢的照片，或让 AI 根据你的阅读喜好创作头像
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={closeAvatarMenu}
+                  accessibilityRole="button"
+                  accessibilityLabel="关闭更换头像选项"
+                  disabled={generatingAvatar}
+                  style={styles.avatarMenuClose}
+                >
+                  <MaterialCommunityIcons name="close" size={22} color={COLORS.textMuted} />
+                </Pressable>
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  setAvatarMenuVisible(false);
+                  void handleChooseAvatar();
+                }}
+                disabled={uploading || generatingAvatar}
+                accessibilityRole="button"
+                accessibilityLabel="上传头像"
+                style={({ pressed }) => [
+                  styles.avatarOption,
+                  pressed && styles.pressed,
+                  (uploading || generatingAvatar) && styles.avatarOptionDisabled,
+                ]}
+              >
+                <View style={styles.avatarOptionIcon}>
+                  <MaterialCommunityIcons name="image-outline" size={22} color="#2563eb" />
+                </View>
+                <View style={styles.avatarOptionText}>
+                  <Text style={styles.avatarOptionTitle}>上传头像</Text>
+                  <Text style={styles.avatarOptionHint}>从相册选择一张照片</Text>
+                </View>
+                <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+              </Pressable>
+
+              <View style={styles.avatarOptionDivider} />
+
+              <Pressable
+                onPress={() => {
+                  void handleGenerateAvatar();
+                }}
+                disabled={generatingAvatar}
+                accessibilityRole="button"
+                accessibilityLabel="AI 生成头像"
+                style={({ pressed }) => [
+                  styles.avatarOption,
+                  pressed && styles.pressed,
+                  generatingAvatar && styles.avatarOptionDisabled,
+                ]}
+              >
+                <View style={[styles.avatarOptionIcon, styles.avatarAiIcon]}>
+                  <MaterialCommunityIcons name="creation" size={22} color="#7c3aed" />
+                </View>
+                <View style={styles.avatarOptionText}>
+                  <Text style={styles.avatarOptionTitle}>AI 生成头像</Text>
+                  <Text style={styles.avatarOptionHint}>根据你书架上喜欢的书自动创作</Text>
+                </View>
+                {generatingAvatar ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+                )}
+              </Pressable>
+
+              {generatingAvatar ? (
+                <View style={styles.avatarGenerating}>
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                  <Text style={styles.avatarGeneratingText}>
+                    正在根据你的阅读喜好创作头像，请稍候…
+                  </Text>
+                </View>
+              ) : null}
+            </Card.Content>
+          </Card>
+        </View>
+      </Modal>
     </>
   );
 }
@@ -266,6 +398,96 @@ const baseStyles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+  modalOverlay: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  avatarMenuCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+  },
+  avatarMenuHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 8,
+  },
+  avatarMenuHeaderText: {
+    flex: 1,
+    paddingRight: 8,
+  },
+  avatarMenuTitle: {
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  avatarMenuHint: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  avatarMenuClose: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 12,
+  },
+  avatarOptionDisabled: {
+    opacity: 0.6,
+  },
+  avatarOptionIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eff6ff',
+    marginRight: 12,
+  },
+  avatarAiIcon: {
+    backgroundColor: '#f5f3ff',
+  },
+  avatarOptionText: {
+    flex: 1,
+  },
+  avatarOptionTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  avatarOptionHint: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  avatarOptionDivider: {
+    height: 1,
+    marginLeft: 52,
+    backgroundColor: COLORS.border,
+  },
+  avatarGenerating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  avatarGeneratingText: {
+    flex: 1,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
   },
   switchRow: {
     flexDirection: 'row',
