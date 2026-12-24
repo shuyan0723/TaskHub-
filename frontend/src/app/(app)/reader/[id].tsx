@@ -38,7 +38,7 @@ const DEFAULT_READER_TONE = 0.5;
 const AUTO_PLAY_MIN_SECONDS = 3;
 const AUTO_PLAY_MAX_SECONDS = 17;
 const DEFAULT_AUTO_PLAY_SECONDS = 10;
-const SLIDER_THUMB_SIZE = 22;
+const SLIDER_THUMB_SIZE = 20;
 const CHAPTER_ROW_HEIGHT = 52;
 
 interface ReaderPalette {
@@ -429,7 +429,7 @@ export default function ReaderScreen() {
   );
 
   const currentChapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
-  const sheetListHeight = Math.max(240, Math.min(height * 0.66, 560));
+  const sheetListHeight = Math.max(230, Math.min(height * 0.62, 520));
   const autoPlaySpeedRatio =
     (AUTO_PLAY_MAX_SECONDS - autoPlaySeconds) / (AUTO_PLAY_MAX_SECONDS - AUTO_PLAY_MIN_SECONDS);
   const fontSizeRatio =
@@ -754,22 +754,8 @@ export default function ReaderScreen() {
                       <>
                         <View style={styles.sheetHeader}>
                           <View style={styles.sheetHeaderText}>
-                            <Text variant="titleLarge" style={styles.sheetTitle}>
+                            <Text variant="titleMedium" style={styles.sheetTitle}>
                               阅读菜单
-                            </Text>
-                            <Text
-                              variant="bodySmall"
-                              style={styles.sheetBookTitle}
-                              numberOfLines={1}
-                            >
-                              {book?.title ?? ''}
-                            </Text>
-                            <Text
-                              variant="bodySmall"
-                              style={styles.sheetChapterTitle}
-                              numberOfLines={1}
-                            >
-                              {currentChapterTitle} · 第 {chapterIndex + 1} / {chapters.length} 章
                             </Text>
                           </View>
                           <Pressable
@@ -807,7 +793,6 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>夜间模式</Text>
-                              <Text style={styles.menuDescription}>切换日间、夜间阅读主题</Text>
                             </View>
                             <Text style={styles.menuValue}>{isDark ? '已开启' : '未开启'}</Text>
                           </Pressable>
@@ -821,7 +806,6 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>字体大小</Text>
-                              <Text style={styles.menuDescription}>拖动滑块调整正文字号</Text>
                             </View>
                             <Text style={styles.menuValue}>{readerFontSize}</Text>
                           </View>
@@ -844,7 +828,6 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>阅读亮度</Text>
-                              <Text style={styles.menuDescription}>调整阅读页亮度</Text>
                             </View>
                             <Text style={styles.menuValue}>
                               {Math.round(readerBrightness * 100)}%
@@ -869,7 +852,6 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>阅读颜色</Text>
-                              <Text style={styles.menuDescription}>调整背景冷暖色调</Text>
                             </View>
                             <Text style={styles.menuValue}>{readerToneLabel}</Text>
                           </View>
@@ -903,11 +885,10 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>自动播放下一页</Text>
-                              <Text style={styles.menuDescription}>
-                                开启后每 {autoPlaySeconds} 秒自动翻页
-                              </Text>
                             </View>
-                            <Text style={styles.menuValue}>{autoPlay ? '已开启' : '未开启'}</Text>
+                            <Text style={styles.menuValue}>
+                              {autoPlay ? '已开启' : '未开启'} · {autoPlaySeconds} 秒
+                            </Text>
                           </Pressable>
                           <View style={styles.sliderControl}>
                             <ReaderSlider
@@ -936,7 +917,6 @@ export default function ReaderScreen() {
                             </View>
                             <View style={styles.menuText}>
                               <Text style={styles.menuLabel}>查看章节目录</Text>
-                              <Text style={styles.menuDescription}>跳到指定章节</Text>
                             </View>
                             <Text style={styles.menuValue}>{chapters.length} 章</Text>
                           </Pressable>
@@ -1077,7 +1057,7 @@ const baseStyles = StyleSheet.create({
   sheetHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   sheetHeaderText: {
     flex: 1,
@@ -1090,22 +1070,18 @@ const baseStyles = StyleSheet.create({
     marginTop: 4,
     color: COLORS.textMuted,
   },
-  sheetChapterTitle: {
-    marginTop: 2,
-    color: '#b45309',
-  },
   sheetClose: {
-    width: 36,
-    height: 36,
+    width: 32,
+    height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: 16,
   },
   menuRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 12,
+    gap: 10,
+    paddingVertical: 8,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: COLORS.border,
   },
@@ -1113,11 +1089,11 @@ const baseStyles = StyleSheet.create({
     opacity: 0.65,
   },
   menuIcon: {
-    width: 38,
-    height: 38,
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 12,
+    borderRadius: 10,
     backgroundColor: '#eef2ff',
   },
   menuText: {
@@ -1125,46 +1101,41 @@ const baseStyles = StyleSheet.create({
   },
   menuLabel: {
     color: COLORS.text,
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
   },
-  menuDescription: {
-    marginTop: 2,
-    color: COLORS.textMuted,
-    fontSize: 12,
-  },
   menuValue: {
-    marginLeft: 8,
+    marginLeft: 6,
     color: COLORS.textMuted,
     fontSize: 12,
   },
   sliderControl: {
-    marginTop: -4,
-    paddingLeft: 50,
-    paddingRight: 10,
-    paddingBottom: 6,
+    marginTop: -2,
+    paddingLeft: 40,
+    paddingRight: 6,
+    paddingBottom: 2,
   },
   sliderRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   sliderLabel: {
-    width: 16,
+    width: 14,
     color: COLORS.textMuted,
-    fontSize: 12,
+    fontSize: 11,
     textAlign: 'center',
   },
   slider: {
     flex: 1,
-    height: 32,
+    height: 28,
     justifyContent: 'center',
   },
   sliderTrack: {
     position: 'absolute',
     left: 0,
     right: 0,
-    top: 14,
+    top: 12,
     height: 4,
     borderRadius: 2,
     backgroundColor: COLORS.border,
@@ -1172,14 +1143,14 @@ const baseStyles = StyleSheet.create({
   sliderFill: {
     position: 'absolute',
     left: 0,
-    top: 14,
+    top: 12,
     height: 4,
     borderRadius: 2,
     backgroundColor: COLORS.primary,
   },
   sliderThumb: {
     position: 'absolute',
-    top: 5,
+    top: 4,
     width: SLIDER_THUMB_SIZE,
     height: SLIDER_THUMB_SIZE,
     borderRadius: SLIDER_THUMB_SIZE / 2,
