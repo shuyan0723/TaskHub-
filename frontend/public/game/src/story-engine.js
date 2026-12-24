@@ -26,7 +26,6 @@
     resultText: document.getElementById('story-result-text'),
     continueBtn: document.getElementById('story-continue-btn'),
     choices: document.getElementById('story-choices'),
-    hint: document.getElementById('story-hint'),
     panel: document.getElementById('story-panel'),
     sceneFade: document.getElementById('story-scene-fade'),
     encounter: document.getElementById('story-encounter'),
@@ -67,11 +66,20 @@
   var busy = false;
   var typingTimer = null;
   var typingDelayTimer = null;
+  var choiceRevealTimer = null;
   var typingRun = 0;
+  var playbackRun = 0;
+  var typingComplete = false;
+  var voiceComplete = true;
   var flashTimer = null;
   var encounterOpen = false;
   var SCENE_REVEAL_DELAY = 520;
+  var CHOICE_REVEAL_DELAY = 450;
   var TYPE_SPEED = 42;
+  var TARGET_TYPE_RATIO = 0.95;
+  var SENTENCE_PAUSE = 3.5;
+  var COMMA_PAUSE = 1.5;
+  var LINE_GAP = 2.5;
 
   function createState() {
     return {
@@ -422,6 +430,7 @@
   }
 
   function stopNodePlayback() {
+    playbackRun += 1;
     if (typingTimer) {
       clearTimeout(typingTimer);
       typingTimer = null;
@@ -430,7 +439,13 @@
       clearTimeout(typingDelayTimer);
       typingDelayTimer = null;
     }
+    if (choiceRevealTimer) {
+      clearTimeout(choiceRevealTimer);
+      choiceRevealTimer = null;
+    }
     typingRun += 1;
+    typingComplete = false;
+    voiceComplete = true;
     if (els.text) {
       els.text.classList.remove('is-typing');
     }
@@ -441,13 +456,129 @@
 
   function playNodeVoice(node) {
     if (!node || !window.JinYe || !window.JinYe.playVoice) {
-      return;
+      return Promise.resolve(false);
     }
     var file = voices[node.id];
     if (typeof file !== 'string' || !file) {
+      return Promise.resolve(false);
+    }
+    var result = window.JinYe.playVoice(file);
+    if (result && typeof result.then === 'function') {
+      return result;
+    }
+    return Promise.resolve(true);
+  }
+
+  function getNodeVoiceDuration(node) {
+    var file = node && voices[node.id];
+    if (typeof file !== 'string' || !file || !window.JinYe || !window.JinYe.getVoiceDuration) {
+      return Promise.resolve(0);
+    }
+    return Promise.resolve(window.JinYe.getVoiceDuration(file)).catch(function () {
+      return 0;
+    });
+  }
+
+  function computeTypewriterTiming(node, voiceSeconds) {
+    var lines = Array.isArray(node.text) ? node.text : [String(node.text || '')];
+    var events = [];
+    var cumulativeUnits = 0;
+    lines.forEach(function (line, lineIndex) {
+      for (var index = 0; index < line.length; index += 1) {
+        var ch = line.charAt(index);
+        cumulativeUnits += 1;
+        events.push({
+          paragraph: lineIndex,
+          char: ch,
+          at: cumulativeUnits,
+        });
+        var isFinalChar = lineIndex === lines.length - 1 && index === line.length - 1;
+        if (isFinalChar) {
+          // The next timer tick finishes typing, so no trailing punctuation pause is needed.
+        } else if (ch === '。' || ch === '！' || ch === '？' || ch === '…') {
+          cumulativeUnits += SENTENCE_PAUSE;
+        } else if (ch === '，' || ch === '；' || ch === '：' || ch === '、') {
+          cumulativeUnits += COMMA_PAUSE;
+        }
+      }
+      if (lineIndex < lines.length - 1) {
+        cumulativeUnits += LINE_GAP;
+      }
+    });
+    var totalUnits = Math.max(1, cumulativeUnits);
+    var targetMs = voiceSeconds > 0 ? voiceSeconds * 1000 * TARGET_TYPE_RATIO : totalUnits * TYPE_SPEED;
+    return {
+      events: events,
+      unitMs: targetMs / totalUnits,
+      totalUnits: totalUnits,
+      targetMs: targetMs,
+    };
+  }
+
+  function maybeRevealChoices() {
+    if (!currentNode || !typingComplete || !voiceComplete) {
       return;
     }
-    window.JinYe.playVoice(file);
+    if (choiceRevealTimer) {
+      return;
+    }
+    var run = playbackRun;
+    var node = currentNode;
+    choiceRevealTimer = window.setTimeout(function () {
+      choiceRevealTimer = null;
+      if (run !== playbackRun || node !== currentNode || !typingComplete || !voiceComplete) {
+        return;
+      }
+      if (els.panel) {
+        els.panel.classList.remove('hidden');
+      }
+      buildChoices(node);
+      els.choices.classList.remove('hidden');
+    }, CHOICE_REVEAL_DELAY);
+  }
+
+  function beginNodePlayback(node) {
+    var run = ++playbackRun;
+    clearTyping();
+    typingComplete = false;
+    voiceComplete = false;
+    getNodeVoiceDuration(node).then(function (voiceSeconds) {
+      if (run !== playbackRun || node !== currentNode) {
+        return;
+      }
+      startTypewriter(node, computeTypewriterTiming(node, voiceSeconds));
+      Promise.resolve(playNodeVoice(node)).then(function () {
+        if (run !== playbackRun || node !== currentNode) {
+          return;
+        }
+        voiceComplete = true;
+        maybeRevealChoices();
+      }, function () {
+        if (run !== playbackRun || node !== currentNode) {
+          return;
+        }
+        voiceComplete = true;
+        maybeRevealChoices();
+      });
+    }).catch(function () {
+      if (run !== playbackRun || node !== currentNode) {
+        return;
+      }
+      startTypewriter(node, computeTypewriterTiming(node, 0));
+      Promise.resolve(playNodeVoice(node)).then(function () {
+        if (run !== playbackRun || node !== currentNode) {
+          return;
+        }
+        voiceComplete = true;
+        maybeRevealChoices();
+      }, function () {
+        if (run !== playbackRun || node !== currentNode) {
+          return;
+        }
+        voiceComplete = true;
+        maybeRevealChoices();
+      });
+    });
   }
 
   function playSceneFade() {
@@ -498,6 +629,11 @@
       clearTimeout(typingTimer);
       typingTimer = null;
     }
+    if (choiceRevealTimer) {
+      clearTimeout(choiceRevealTimer);
+      choiceRevealTimer = null;
+    }
+    typingComplete = false;
     if (els.text) {
       els.text.classList.remove('is-typing');
     }
@@ -533,13 +669,12 @@
       return;
     }
     typingTimer = null;
+    typingComplete = true;
     els.text.classList.remove('is-typing');
-    buildChoices(node);
-    els.choices.classList.remove('hidden');
-    els.hint.classList.remove('hidden');
+    maybeRevealChoices();
   }
 
-  function startTypewriter(node) {
+  function startTypewriter(node, timing) {
     clearTyping();
     var runId = typingRun;
     var lines = Array.isArray(node.text) ? node.text.slice() : [String(node.text || '')];
@@ -547,7 +682,6 @@
     els.resultText.textContent = '';
     els.choices.innerHTML = '';
     els.choices.classList.add('hidden');
-    els.hint.classList.add('hidden');
     els.text.innerHTML = '';
     var paragraphs = lines.map(function (line) {
       var p = document.createElement('p');
@@ -555,34 +689,37 @@
       return p;
     });
     els.text.classList.add('is-typing');
-    var lineIndex = 0;
-    var charIndex = 0;
+    var activeTiming = timing || computeTypewriterTiming(node, 0);
+    var events = activeTiming.events || [];
+    var startedAt =
+      window.performance && window.performance.now
+        ? window.performance.now()
+        : Date.now();
+    var eventIndex = 0;
 
     function step() {
       if (runId !== typingRun) {
         return;
       }
-      if (lineIndex >= lines.length) {
+      var current =
+        window.performance && window.performance.now
+          ? window.performance.now()
+          : Date.now();
+      var elapsed = current - startedAt;
+      while (eventIndex < events.length) {
+        var event = events[eventIndex];
+        if (event.at * activeTiming.unitMs > elapsed) {
+          break;
+        }
+        paragraphs[event.paragraph].textContent += event.char;
+        eventIndex += 1;
+      }
+      if (eventIndex >= events.length) {
         finishTyping(node, runId);
         return;
       }
-      var line = lines[lineIndex];
-      if (charIndex < line.length) {
-        paragraphs[lineIndex].textContent += line.charAt(charIndex);
-        var ch = line.charAt(charIndex);
-        charIndex += 1;
-        var delay = TYPE_SPEED;
-        if (ch === '。' || ch === '！' || ch === '？' || ch === '…') {
-          delay += 160;
-        } else if (ch === '，' || ch === '；' || ch === '：' || ch === '、') {
-          delay += 60;
-        }
-        typingTimer = window.setTimeout(step, delay);
-      } else {
-        lineIndex += 1;
-        charIndex = 0;
-        typingTimer = window.setTimeout(step, 90);
-      }
+      var nextAt = events[eventIndex].at * activeTiming.unitMs;
+      typingTimer = window.setTimeout(step, Math.max(4, nextAt - elapsed));
     }
 
     step();
@@ -602,8 +739,6 @@
     els.resultText.textContent = '';
     els.choices.innerHTML = '';
     els.choices.classList.add('hidden');
-    els.hint.classList.add('hidden');
-    els.hint.textContent = '每个选择都会改变后面的人。';
 
     if (node.portrait && !isEncounterNode(node)) {
       els.portrait.src = IMAGE_BASE + node.portrait + '.jpg';
@@ -656,8 +791,7 @@
       if (els.narration) {
         els.narration.classList.remove('hidden');
       }
-      startTypewriter(node);
-      playNodeVoice(node);
+      beginNodePlayback(node);
     }, SCENE_REVEAL_DELAY);
   }
 
@@ -677,10 +811,7 @@
         els.narration.classList.remove('hidden');
       }
       showPanel();
-      startTypewriter(currentNode);
-      playNodeVoice(currentNode);
-    } else {
-      playNodeVoice(currentNode);
+      beginNodePlayback(currentNode);
     }
   }
 
@@ -757,7 +888,6 @@
     }
     els.choices.innerHTML = '';
     els.choices.classList.add('hidden');
-    els.hint.classList.add('hidden');
     els.text.innerHTML = '';
     els.text.classList.remove('is-typing');
     els.resultText.textContent = choice.result || '';

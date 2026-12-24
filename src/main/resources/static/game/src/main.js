@@ -775,6 +775,61 @@
         noise.start(at);
         noise.stop(at + 0.06);
       },
+      choice: function () {
+        if (!ctx) {
+          return;
+        }
+        var at = ctx.currentTime + 0.015;
+        var sub = ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(96, at);
+        sub.frequency.exponentialRampToValueAtTime(33, at + 0.72);
+        var subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.0001, at);
+        subGain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.05);
+        sub.connect(subGain);
+        subGain.connect(master);
+        sub.start(at);
+        sub.stop(at + 1.1);
+
+        [523.25, 554.37, 830.61].forEach(function (freq, index) {
+          var osc = ctx.createOscillator();
+          osc.type = index === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, at);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.994, at + 0.6);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.038 / (index + 1), at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.72 + index * 0.12);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(at);
+          osc.stop(at + 1.15);
+        });
+
+        if (!noiseBuffer) {
+          return;
+        }
+        var noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        noise.loop = true;
+        var filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(320, at);
+        filter.frequency.exponentialRampToValueAtTime(1180, at + 0.28);
+        filter.frequency.exponentialRampToValueAtTime(280, at + 0.8);
+        filter.Q.value = 1.1;
+        var noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.0001, at);
+        noiseGain.gain.exponentialRampToValueAtTime(0.06, at + 0.2);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.92);
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(master);
+        noise.start(at);
+        noise.stop(at + 1.0);
+      },
       transition: function () {
         if (!ctx) {
           return;
@@ -936,19 +991,44 @@
 
   var voiceAudio = new Audio();
   voiceAudio.preload = 'auto';
+  var voiceEndResolvers = [];
+  var voiceClipCache = {};
+  var voiceDurationCache = {};
+  var voiceDurationPending = {};
+
+  function finishVoiceWaiters() {
+    if (!voiceEndResolvers.length) {
+      return;
+    }
+    var waiters = voiceEndResolvers;
+    voiceEndResolvers = [];
+    waiters.forEach(function (resolve) {
+      resolve();
+    });
+  }
+
+  voiceAudio.addEventListener('ended', finishVoiceWaiters);
+  voiceAudio.addEventListener('error', finishVoiceWaiters);
 
   function playVoice(file) {
+    finishVoiceWaiters();
     if (!file || document.hidden) {
-      return;
+      return Promise.resolve(false);
     }
     voiceAudio.pause();
     voiceAudio.src = VOICE_BASE + file;
     voiceAudio.muted = state.muted;
     voiceAudio.currentTime = 0;
+    var ended = new Promise(function (resolve) {
+      voiceEndResolvers.push(resolve);
+    });
     var promise = voiceAudio.play();
     if (promise && promise.catch) {
-      promise.catch(function () {});
+      promise.catch(function () {
+        finishVoiceWaiters();
+      });
     }
+    return ended;
   }
 
   function stopVoice() {
@@ -958,14 +1038,74 @@
     } catch (error) {
       /* ignore */
     }
+    finishVoiceWaiters();
+  }
+
+  function cacheVoiceClip(file) {
+    if (!file) {
+      return null;
+    }
+    if (!voiceClipCache[file]) {
+      var audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = VOICE_BASE + file;
+      voiceClipCache[file] = audio;
+    }
+    return voiceClipCache[file];
   }
 
   function preloadVoiceFiles(files) {
     (files || []).forEach(function (file) {
-      var audio = new Audio();
-      audio.preload = 'auto';
-      audio.src = VOICE_BASE + file;
+      cacheVoiceClip(file);
     });
+  }
+
+  function getVoiceDuration(file) {
+    if (!file) {
+      return Promise.resolve(0);
+    }
+    if (voiceDurationCache[file] > 0) {
+      return Promise.resolve(voiceDurationCache[file]);
+    }
+    if (voiceDurationPending[file]) {
+      return voiceDurationPending[file];
+    }
+    var audio = cacheVoiceClip(file);
+    if (!audio) {
+      return Promise.resolve(0);
+    }
+    var pending = new Promise(function (resolve) {
+      var done = function () {
+        var duration = Number.isFinite(audio.duration) ? audio.duration : 0;
+        if (duration > 0) {
+          voiceDurationCache[file] = duration;
+        }
+        delete voiceDurationPending[file];
+        resolve(duration);
+      };
+      if (audio.readyState >= 1 && Number.isFinite(audio.duration) && audio.duration > 0) {
+        done();
+        return;
+      }
+      if (audio.error) {
+        delete voiceDurationPending[file];
+        resolve(0);
+        return;
+      }
+      audio.addEventListener('loadedmetadata', done, { once: true });
+      audio.addEventListener('error', function () {
+        delete voiceDurationPending[file];
+        resolve(0);
+      }, { once: true });
+      try {
+        audio.load();
+      } catch (error) {
+        delete voiceDurationPending[file];
+        resolve(0);
+      }
+    });
+    voiceDurationPending[file] = pending;
+    return pending;
   }
 
   function preloadVoices() {
@@ -1722,7 +1862,11 @@
         return;
       }
       AudioFX.start();
-      AudioFX.click();
+      if (button.hasAttribute('data-story-choice') && AudioFX.choice) {
+        AudioFX.choice();
+      } else {
+        AudioFX.click();
+      }
     }, true);
 
     els.enterBtn.addEventListener('click', function () {
@@ -1918,6 +2062,7 @@
     playVoice: playVoice,
     stopVoice: stopVoice,
     preloadVoiceFiles: preloadVoiceFiles,
+    getVoiceDuration: getVoiceDuration,
     Music: Music,
     AudioFX: AudioFX,
     state: state,

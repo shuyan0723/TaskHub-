@@ -1258,8 +1258,9 @@ button:focus-visible {
   position: relative;
   z-index: 14;
   width: 100%;
-  min-height: 31vh;
+  min-height: 35vh;
   max-height: 46vh;
+  margin-bottom: 4vh;
   padding: 8px 18px calc(14px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -1350,16 +1351,6 @@ button:focus-visible {
   animation: story-result-text-in 0.55s ease 0.04s both;
 }
 
-.story-hint {
-  margin: 0;
-  color: #806c5a;
-  font-family: var(--font-sans);
-  font-size: 10px;
-  line-height: 1.6;
-  letter-spacing: 0.06em;
-  text-align: center;
-}
-
 .screen-death .end-seal {
   width: 66px;
   height: 66px;
@@ -1375,7 +1366,7 @@ button:focus-visible {
 
 @media (max-height: 700px) {
   .story-panel {
-    min-height: 34vh;
+    min-height: 36vh;
     max-height: 50vh;
     padding-top: 4px;
   }
@@ -1672,7 +1663,7 @@ button:focus-visible {
   text-shadow:
     0 0 12px rgba(211, 38, 47, 0.55),
     0 1px 6px #000;
-  animation: story-continue-blink 1.25s steps(1) infinite;
+  animation: story-continue-blink 2.8s ease-in-out infinite;
 }
 
 .story-continue-prompt::before {
@@ -1685,12 +1676,11 @@ button:focus-visible {
 
 @keyframes story-continue-blink {
   0%,
-  45% {
+  100% {
     opacity: 1;
   }
-  50%,
-  100% {
-    opacity: 0.22;
+  50% {
+    opacity: 0.3;
   }
 }
 
