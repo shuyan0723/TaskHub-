@@ -58,6 +58,26 @@ public class AiConversationService {
     }
 
     @Transactional(readOnly = true)
+    public Long activeBookId(Long conversationId) {
+        return conversationRepository.findById(conversationId)
+                .map(AiConversation::getActiveBookId)
+                .orElse(null);
+    }
+
+    @Transactional
+    public void updateActiveBook(Long conversationId, Long bookId) {
+        if (bookId == null) {
+            return;
+        }
+        AiConversation conversation = conversationRepository.findById(conversationId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "对话不存在"));
+        if (!bookId.equals(conversation.getActiveBookId())) {
+            conversation.setActiveBookId(bookId);
+            conversationRepository.save(conversation);
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<AiChatMessage> recentHistory(Long conversationId) {
         List<AiMessage> recent = new ArrayList<>(
                 messageRepository.findTop20ByConversationIdOrderByCreatedAtDescIdDesc(conversationId));

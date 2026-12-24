@@ -11,6 +11,17 @@ export interface AiChatResponse {
   conversationId: number | null;
 }
 
+export interface AiRagSource {
+  sourceIndex: number;
+  bookId: number;
+  bookTitle: string;
+  chapterId: number;
+  chapterIndex: number | null;
+  chapterTitle: string | null;
+  chunkIndex: number;
+  score: number;
+}
+
 export interface AiSuggestionsResponse {
   suggestions: string[];
 }

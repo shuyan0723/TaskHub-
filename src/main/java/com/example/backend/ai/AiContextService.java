@@ -107,6 +107,11 @@ public class AiContextService {
 
     @Transactional(readOnly = true)
     public String buildSystemPrompt(Long userId, List<AiChatMessage> history) {
+        return buildSystemPrompt(userId, history, null);
+    }
+
+    @Transactional(readOnly = true)
+    public String buildSystemPrompt(Long userId, List<AiChatMessage> history, String retrievalContext) {
         List<AiChatMessage> safeHistory = history == null ? List.of() : history;
         String currentQuestion = lastUserMessage(safeHistory);
         List<AiChatMessage> priorMessages = priorMessages(safeHistory);
@@ -203,17 +208,28 @@ public class AiContextService {
             prompt.append('\n');
         }
 
+        prompt.append("\n章节检索结果（只能作为回答依据）：\n");
+        if (retrievalContext == null || retrievalContext.isBlank()) {
+            prompt.append("- 本次没有检索到章节片段。若用户问人物、剧情或结局，"
+                    + "请明确说明站内章节里没有找到依据，不要编造。\n");
+        } else {
+            prompt.append(retrievalContext).append('\n');
+        }
+
         prompt.append("\n站内书库共 ").append(bookRepository.count()).append(" 本公版书。\n");
         prompt.append("""
                 回答要求：
                 1. 先直接回答用户当前的问题。只有用户在找书、要推荐或让你规划阅读时才推荐书；不要每轮都复述书架，也不要重复上一轮已经推荐过的书。
                 2. 用户说“还有别的吗”“换一批”时，换没在本次对话里出现过的书；用户指定了题材、作者或用途时，优先从上面的“按用户当前问题检索”结果里选。没有检索结果时，如实说明站内暂时没有这类书，不要编造书名。
-                3. 推荐书籍时给出书名、作者和一句简短理由；不确定或站内没有收录时，直接说明，不要编造书名、作者、情节或引用。
-                4. 用户没有明确要求时不要剧透关键结局。
-                5. 通常控制在 150-300 字；需要列书单或计划时可以用短列表。
-                6. 不讨论违法、危险、隐私或其他与阅读无关的不良内容。
-                7. 列举多条内容时使用 1. 2. 3. 编号列表；书名、作者和重点词用 **加粗**；不要使用 - 或 * 作为列表符号。
-                8. 回答中所有分类、题材、推荐理由都用中文表达，不要输出英文标签名称；书名和作者按书籍原信息保留。
+                3. 只能依据书籍元数据、上面的章节检索片段和最近对话回答；不要编造情节、人物和结局。每条重要判断附上章节出处，例如【《书名》第 X 章】。
+                4. 没有检索到能支持说法的片段时，明确说“目前站内章节里没有找到能支持这个说法的内容。”不要编造。
+                5. 用户明确问结局或人物走向时，如果检索片段有依据，可以说明相关剧情，不要机械回避。
+                6. 推荐书籍时给出书名、作者和一句简短理由；不确定或站内没有收录时，直接说明。
+                7. 通常控制在 150-400 字；需要列书单或计划时可以用短列表。
+                8. 不讨论违法、危险、隐私或其他与阅读无关的不良内容。
+                9. 列举多条内容时使用 1. 2. 3. 编号列表；书名、人物和重点词用 **加粗**；不要使用 - 或 * 作为列表符号。
+                10. 回答中所有分类、题材、推荐理由都用中文表达，不要输出英文标签名称；书名和作者按书籍原信息保留。
+                11. 不能因为检索不到就返回通用的“你可以告诉我书名或题材”兜底，除非确实没有当前书籍和检索结果。
                 """);
         return prompt.toString();
     }
@@ -240,6 +256,39 @@ public class AiContextService {
                         : "《" + second + "》值得读吗？",
                 "帮我规划一周的阅读计划"
         ));
+    }
+
+    /**
+     * 解析当前对话正在讨论的书：本轮明确提到的书 > 会话 active_book_id > 历史里最近讨论的书。
+     */
+    @Transactional(readOnly = true)
+    public Book resolveConversationBook(Long userId,
+                                        String message,
+                                        Long activeBookId,
+                                        List<AiChatMessage> history) {
+        List<ShelfItem> shelfItems = shelfItemRepository.findByUserIdOrderByUpdatedAtDesc(userId)
+                .stream()
+                .limit(MAX_SHELF_BOOKS)
+                .toList();
+        List<RecommendationItemResponse> candidates = recommendationService
+                .recommend(userId, 0, MAX_FALLBACK_CANDIDATES)
+                .items();
+        String question = message == null ? "" : message.trim();
+        Book explicit = resolveExplicitBook(question, shelfItems, candidates);
+        if (explicit != null) {
+            return explicit;
+        }
+        if (TITLE_PATTERN.matcher(question).find()) {
+            return null;
+        }
+        if (activeBookId != null) {
+            Book active = bookRepository.findById(activeBookId).orElse(null);
+            if (active != null) {
+                return active;
+            }
+        }
+        List<AiChatMessage> safeHistory = history == null ? List.of() : history;
+        return lastDiscussedBook(priorMessages(safeHistory), shelfItems, candidates);
     }
 
     /**

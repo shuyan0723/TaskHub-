@@ -6,6 +6,7 @@ import type {
   AiChatResponse,
   AiConversationDetail,
   AiConversationListResponse,
+  AiRagSource,
   AiSuggestionsResponse,
 } from '@/types/ai';
 
@@ -29,6 +30,7 @@ export async function streamChat(
   onDelta: (delta: string) => void,
   onConversationId?: (id: number) => void,
   signal?: AbortSignal,
+  onSources?: (sources: AiRagSource[]) => void,
 ): Promise<AiChatResponse> {
   const token = await getToken();
   const response = await expoFetch(`${API_BASE_URL}/api/ai/chat/stream`, {
@@ -91,6 +93,11 @@ export async function streamChat(
       const data = JSON.parse(payload) as { content?: string };
       if (data.content) {
         onDelta(data.content);
+      }
+    } else if (eventName === 'sources') {
+      const sources = JSON.parse(payload) as AiRagSource[];
+      if (Array.isArray(sources)) {
+        onSources?.(sources);
       }
     } else if (eventName === 'done') {
       result = JSON.parse(payload) as AiChatResponse;

@@ -18,12 +18,13 @@ import { AiConversationHistory } from '@/components/AiConversationHistory';
 import { AiMessageContent } from '@/components/AiMessageContent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
-import type { AiChatMessage, AiConversationSummary } from '@/types/ai';
+import type { AiChatMessage, AiConversationSummary, AiRagSource } from '@/types/ai';
 import { getErrorMessage } from '@/utils/error';
 
 interface ChatMessage extends AiChatMessage {
   id: string;
   fallback?: boolean;
+  sources?: AiRagSource[];
 }
 
 const FALLBACK_SUGGESTIONS = [
@@ -66,6 +67,7 @@ export default function AiScreen() {
   const [historyVisible, setHistoryVisible] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [openingConversation, setOpeningConversation] = useState(false);
+  const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>({});
 
   const nextId = useCallback(() => {
     idRef.current += 1;
@@ -194,6 +196,16 @@ export default function AiScreen() {
           setConversationId(id);
         },
         controller.signal,
+        (sources) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
+          setMessages((current) =>
+            current.map((item) =>
+              item.id === assistantId ? { ...item, sources } : item,
+            ),
+          );
+        },
       );
       if (requestIdRef.current !== requestId) {
         return;
@@ -311,10 +323,45 @@ export default function AiScreen() {
           {isUser ? (
             <Text style={[styles.messageText, styles.userMessageText]}>{message.content}</Text>
           ) : (
-            <AiMessageContent
-              content={`${message.content}${isStreaming ? '▍' : ''}`}
-              textStyle={styles.messageText}
-            />
+            <>
+              <AiMessageContent
+                content={`${message.content}${isStreaming ? '▍' : ''}`}
+                textStyle={styles.messageText}
+              />
+              {message.sources && message.sources.length > 0 ? (
+                <View style={styles.sourcesBox}>
+                  <Pressable
+                    onPress={() =>
+                      setExpandedSources((current) => ({
+                        ...current,
+                        [message.id]: !current[message.id],
+                      }))
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="展开或收起参考章节"
+                    style={styles.sourcesHeader}
+                  >
+                    <Text style={styles.sourcesTitle}>
+                      参考章节（{message.sources.length}）
+                    </Text>
+                    <MaterialCommunityIcons
+                      name={expandedSources[message.id] ? 'chevron-up' : 'chevron-down'}
+                      size={16}
+                      color={COLORS.textMuted}
+                    />
+                  </Pressable>
+                  {expandedSources[message.id]
+                    ? message.sources.map((source) => (
+                        <Text key={`${message.id}-${source.sourceIndex}`} style={styles.sourceItem}>
+                          《{source.bookTitle}》
+                          {source.chapterIndex != null ? ` 第 ${source.chapterIndex + 1} 章` : ''}
+                          {source.chapterTitle ? ` ${source.chapterTitle}` : ''}
+                        </Text>
+                      ))
+                    : null}
+                </View>
+              ) : null}
+            </>
           )}
         </View>
       </View>
@@ -675,6 +722,26 @@ const baseStyles = StyleSheet.create({
     marginLeft: 8,
     color: COLORS.textMuted,
     fontSize: 12,
+  },
+  sourcesBox: {
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  sourcesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sourcesTitle: {
+    fontSize: 12,
+    color: COLORS.textMuted,
+  },
+  sourceItem: {
+    marginTop: 5,
+    fontSize: 12,
+    color: COLORS.textMuted,
   },
   chipsWrap: {
     paddingBottom: 6,
