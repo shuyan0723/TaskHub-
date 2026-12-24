@@ -775,61 +775,6 @@
         noise.start(at);
         noise.stop(at + 0.06);
       },
-      choice: function () {
-        if (!ctx) {
-          return;
-        }
-        var at = ctx.currentTime + 0.015;
-        var sub = ctx.createOscillator();
-        sub.type = 'sine';
-        sub.frequency.setValueAtTime(96, at);
-        sub.frequency.exponentialRampToValueAtTime(33, at + 0.72);
-        var subGain = ctx.createGain();
-        subGain.gain.setValueAtTime(0.0001, at);
-        subGain.gain.exponentialRampToValueAtTime(0.2, at + 0.02);
-        subGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.05);
-        sub.connect(subGain);
-        subGain.connect(master);
-        sub.start(at);
-        sub.stop(at + 1.1);
-
-        [523.25, 554.37, 830.61].forEach(function (freq, index) {
-          var osc = ctx.createOscillator();
-          osc.type = index === 0 ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq, at);
-          osc.frequency.exponentialRampToValueAtTime(freq * 0.994, at + 0.6);
-          var gain = ctx.createGain();
-          gain.gain.setValueAtTime(0.0001, at);
-          gain.gain.exponentialRampToValueAtTime(0.038 / (index + 1), at + 0.012);
-          gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.72 + index * 0.12);
-          osc.connect(gain);
-          gain.connect(master);
-          osc.start(at);
-          osc.stop(at + 1.15);
-        });
-
-        if (!noiseBuffer) {
-          return;
-        }
-        var noise = ctx.createBufferSource();
-        noise.buffer = noiseBuffer;
-        noise.loop = true;
-        var filter = ctx.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(320, at);
-        filter.frequency.exponentialRampToValueAtTime(1180, at + 0.28);
-        filter.frequency.exponentialRampToValueAtTime(280, at + 0.8);
-        filter.Q.value = 1.1;
-        var noiseGain = ctx.createGain();
-        noiseGain.gain.setValueAtTime(0.0001, at);
-        noiseGain.gain.exponentialRampToValueAtTime(0.06, at + 0.2);
-        noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.92);
-        noise.connect(filter);
-        filter.connect(noiseGain);
-        noiseGain.connect(master);
-        noise.start(at);
-        noise.stop(at + 1.0);
-      },
       transition: function () {
         if (!ctx) {
           return;
@@ -1854,19 +1799,18 @@
   }
 
   function bindEvents() {
-    // 所有按钮统一点击音效；事件捕获阶段先于按钮自身逻辑。
+    // 除三个剧情选项外，其余按钮统一点击音效；选项点击保持安静。
     document.addEventListener('click', function (event) {
       var target = event.target;
       var button = target && target.closest ? target.closest('button') : null;
       if (!button || button.disabled) {
         return;
       }
-      AudioFX.start();
-      if (button.hasAttribute('data-story-choice') && AudioFX.choice) {
-        AudioFX.choice();
-      } else {
-        AudioFX.click();
+      if (button.hasAttribute('data-story-choice')) {
+        return;
       }
+      AudioFX.start();
+      AudioFX.click();
     }, true);
 
     els.enterBtn.addEventListener('click', function () {
