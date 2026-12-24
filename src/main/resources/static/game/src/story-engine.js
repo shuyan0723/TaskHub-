@@ -37,6 +37,7 @@
     deathTag: document.getElementById('death-tag'),
     deathTitle: document.getElementById('death-title'),
     deathText: document.getElementById('death-text'),
+    deathActions: document.getElementById('death-actions'),
     deathRetry: document.getElementById('death-retry-btn'),
     deathRestart: document.getElementById('death-restart-btn'),
     deathTitleBtn: document.getElementById('death-title-btn'),
@@ -58,6 +59,8 @@
   var endings = { main: [], death: [], chapterEnds: {} };
   var loadPromise = null;
   var voices = {};
+  var resultVoices = {};
+  var deathVoices = {};
   var state = createState();
   var currentNodeId = null;
   var currentNode = null;
@@ -71,10 +74,26 @@
   var playbackRun = 0;
   var typingComplete = false;
   var voiceComplete = true;
+  var resultRun = 0;
+  var resultStartTimer = null;
+  var resultRevealTimer = null;
+  var resultTypingComplete = true;
+  var resultVoiceComplete = true;
+  var resultReady = false;
+  var deathRun = 0;
+  var deathStartTimer = null;
+  var deathRevealTimer = null;
+  var deathTypingComplete = true;
+  var deathVoiceComplete = true;
+  var deathReady = false;
   var flashTimer = null;
   var encounterOpen = false;
   var SCENE_REVEAL_DELAY = 520;
   var CHOICE_REVEAL_DELAY = 450;
+  var RESULT_START_DELAY = 320;
+  var RESULT_REVEAL_DELAY = 450;
+  var DEATH_START_DELAY = 420;
+  var DEATH_REVEAL_DELAY = 350;
   var TYPE_SPEED = 42;
   var TARGET_TYPE_RATIO = 0.95;
   var SENTENCE_PAUSE = 3.5;
@@ -173,6 +192,12 @@
           fetchJson(manifest.voicesFile || 'voices.json').catch(function () {
             return {};
           }),
+          fetchJson(manifest.resultVoicesFile || 'result-voices.json').catch(function () {
+            return {};
+          }),
+          fetchJson(manifest.deathVoicesFile || 'death-voices.json').catch(function () {
+            return {};
+          }),
           Promise.all(
             manifest.chapters.map(function (info) {
               return fetchJson(info.file).then(function (chapter) {
@@ -184,14 +209,16 @@
           clues = results[0] || {};
           endings = results[1] || { main: [], death: [], chapterEnds: {} };
           voices = results[2] && typeof results[2] === 'object' ? results[2] : {};
+          resultVoices = results[3] && typeof results[3] === 'object' ? results[3] : {};
+          deathVoices = results[4] && typeof results[4] === 'object' ? results[4] : {};
           endings.main = Array.isArray(endings.main) ? endings.main : [];
           endings.death = Array.isArray(endings.death) ? endings.death : [];
           endings.chapterEnds = endings.chapterEnds || {};
-          chapterOrder = results[3].map(function (entry) {
+          chapterOrder = results[5].map(function (entry) {
             return entry.info.id || entry.chapter.id;
           });
 
-          results[3].forEach(function (entry) {
+          results[5].forEach(function (entry) {
             var chapter = entry.chapter;
             var chapterId = entry.info.id || chapter.id;
             chapters[chapterId] = {
@@ -314,13 +341,15 @@
     }
     var files = [];
     var loaded = {};
-    Object.keys(voices).forEach(function (nodeId) {
-      var file = voices[nodeId];
-      if (typeof file !== 'string' || !file || loaded[file]) {
-        return;
-      }
-      loaded[file] = true;
-      files.push(file);
+    [voices, deathVoices].forEach(function (map) {
+      Object.keys(map || {}).forEach(function (key) {
+        var file = map[key];
+        if (typeof file !== 'string' || !file || loaded[file]) {
+          return;
+        }
+        loaded[file] = true;
+        files.push(file);
+      });
     });
     if (files.length) {
       window.JinYe.preloadVoiceFiles(files);
@@ -431,6 +460,26 @@
 
   function stopNodePlayback() {
     playbackRun += 1;
+    resultRun += 1;
+    deathRun += 1;
+    resultReady = false;
+    deathReady = false;
+    if (resultStartTimer) {
+      clearTimeout(resultStartTimer);
+      resultStartTimer = null;
+    }
+    if (resultRevealTimer) {
+      clearTimeout(resultRevealTimer);
+      resultRevealTimer = null;
+    }
+    if (deathStartTimer) {
+      clearTimeout(deathStartTimer);
+      deathStartTimer = null;
+    }
+    if (deathRevealTimer) {
+      clearTimeout(deathRevealTimer);
+      deathRevealTimer = null;
+    }
     if (typingTimer) {
       clearTimeout(typingTimer);
       typingTimer = null;
@@ -449,17 +498,19 @@
     if (els.text) {
       els.text.classList.remove('is-typing');
     }
+    if (els.resultText) {
+      els.resultText.classList.remove('is-typing');
+    }
+    if (els.deathText) {
+      els.deathText.classList.remove('is-typing');
+    }
     if (window.JinYe && window.JinYe.stopVoice) {
       window.JinYe.stopVoice();
     }
   }
 
-  function playNodeVoice(node) {
-    if (!node || !window.JinYe || !window.JinYe.playVoice) {
-      return Promise.resolve(false);
-    }
-    var file = voices[node.id];
-    if (typeof file !== 'string' || !file) {
+  function playVoiceFile(file) {
+    if (!file || !window.JinYe || !window.JinYe.playVoice) {
       return Promise.resolve(false);
     }
     var result = window.JinYe.playVoice(file);
@@ -469,9 +520,8 @@
     return Promise.resolve(true);
   }
 
-  function getNodeVoiceDuration(node) {
-    var file = node && voices[node.id];
-    if (typeof file !== 'string' || !file || !window.JinYe || !window.JinYe.getVoiceDuration) {
+  function getVoiceFileDuration(file) {
+    if (!file || !window.JinYe || !window.JinYe.getVoiceDuration) {
       return Promise.resolve(0);
     }
     return Promise.resolve(window.JinYe.getVoiceDuration(file)).catch(function () {
@@ -479,8 +529,30 @@
     });
   }
 
-  function computeTypewriterTiming(node, voiceSeconds) {
-    var lines = Array.isArray(node.text) ? node.text : [String(node.text || '')];
+  function playNodeVoice(node) {
+    return playVoiceFile(node && voices[node.id]);
+  }
+
+  function getNodeVoiceDuration(node) {
+    return getVoiceFileDuration(node && voices[node.id]);
+  }
+
+  function getResultVoiceFile(node, choice) {
+    var file = node && choice ? resultVoices[node.id + '.' + choice.id] : '';
+    return typeof file === 'string' ? file : '';
+  }
+
+  function getDeathVoiceFile(deathId) {
+    var file = deathVoices[deathId];
+    return typeof file === 'string' ? file : '';
+  }
+
+  function computeTypewriterTiming(source, voiceSeconds) {
+    var lines = Array.isArray(source)
+      ? source.slice()
+      : source && Array.isArray(source.text)
+        ? source.text.slice()
+        : [String(source || '')];
     var events = [];
     var cumulativeUnits = 0;
     lines.forEach(function (line, lineIndex) {
@@ -637,6 +709,12 @@
     if (els.text) {
       els.text.classList.remove('is-typing');
     }
+    if (els.resultText) {
+      els.resultText.classList.remove('is-typing');
+    }
+    if (els.deathText) {
+      els.deathText.classList.remove('is-typing');
+    }
   }
 
   function buildChoices(node) {
@@ -662,6 +740,18 @@
       button.appendChild(content);
       els.choices.appendChild(button);
     });
+    if (window.JinYe && window.JinYe.preloadVoiceFiles) {
+      var resultFiles = [];
+      node.choices.forEach(function (choice) {
+        var resultFile = getResultVoiceFile(node, choice);
+        if (resultFile) {
+          resultFiles.push(resultFile);
+        }
+      });
+      if (resultFiles.length) {
+        window.JinYe.preloadVoiceFiles(resultFiles);
+      }
+    }
   }
 
   function finishTyping(node, runId) {
@@ -674,6 +764,39 @@
     maybeRevealChoices();
   }
 
+  function reserveParagraphHeight(container, lines) {
+    if (!container) {
+      return;
+    }
+    container.style.minHeight = '';
+    var previousVisibility = container.style.visibility;
+    container.style.visibility = 'hidden';
+    container.innerHTML = '';
+    (Array.isArray(lines) ? lines : [String(lines || '')]).forEach(function (line) {
+      var paragraph = document.createElement('p');
+      paragraph.textContent = line;
+      container.appendChild(paragraph);
+    });
+    var height = container.offsetHeight;
+    container.innerHTML = '';
+    container.style.visibility = previousVisibility;
+    container.style.minHeight = height + 'px';
+  }
+
+  function reserveSingleLineHeight(target, text) {
+    if (!target) {
+      return;
+    }
+    target.style.minHeight = '';
+    var previousVisibility = target.style.visibility;
+    target.style.visibility = 'hidden';
+    target.textContent = text || '';
+    var height = target.offsetHeight;
+    target.textContent = '';
+    target.style.visibility = previousVisibility;
+    target.style.minHeight = height + 'px';
+  }
+
   function startTypewriter(node, timing) {
     clearTyping();
     var runId = typingRun;
@@ -682,6 +805,7 @@
     els.resultText.textContent = '';
     els.choices.innerHTML = '';
     els.choices.classList.add('hidden');
+    reserveParagraphHeight(els.text, lines);
     els.text.innerHTML = '';
     var paragraphs = lines.map(function (line) {
       var p = document.createElement('p');
@@ -725,12 +849,64 @@
     step();
   }
 
+  function startSingleTypewriter(target, text, timing, onDone) {
+    if (!target) {
+      if (onDone) {
+        onDone();
+      }
+      return;
+    }
+    clearTyping();
+    var runId = typingRun;
+    target.textContent = '';
+    target.classList.add('is-typing');
+    var activeTiming = timing || computeTypewriterTiming([text], 0);
+    var events = activeTiming.events || [];
+    var startedAt =
+      window.performance && window.performance.now
+        ? window.performance.now()
+        : Date.now();
+    var eventIndex = 0;
+
+    function step() {
+      if (runId !== typingRun) {
+        return;
+      }
+      var current =
+        window.performance && window.performance.now
+          ? window.performance.now()
+          : Date.now();
+      var elapsed = current - startedAt;
+      while (eventIndex < events.length) {
+        var event = events[eventIndex];
+        if (event.at * activeTiming.unitMs > elapsed) {
+          break;
+        }
+        target.textContent += event.char;
+        eventIndex += 1;
+      }
+      if (eventIndex >= events.length) {
+        typingTimer = null;
+        target.classList.remove('is-typing');
+        if (onDone) {
+          onDone();
+        }
+        return;
+      }
+      var nextAt = events[eventIndex].at * activeTiming.unitMs;
+      typingTimer = window.setTimeout(step, Math.max(4, nextAt - elapsed));
+    }
+
+    step();
+  }
+
   function renderNode(node, chapter) {
     els.chapter.textContent = chapter ? chapter.title : '';
     els.progress.textContent = node.title || '';
     els.clueCount.textContent = String(state.clues.length);
     els.speaker.textContent = node.speaker || '旁白';
     els.text.innerHTML = '';
+    els.text.style.minHeight = '';
     els.text.classList.remove('is-typing');
     if (els.narration) {
       els.narration.classList.add('hidden');
@@ -857,6 +1033,128 @@
     saveGame();
   }
 
+  function maybeRevealResultPrompt(run) {
+    if (run !== resultRun || !resultTypingComplete || !resultVoiceComplete) {
+      return;
+    }
+    if (resultRevealTimer) {
+      return;
+    }
+    resultRevealTimer = window.setTimeout(function () {
+      resultRevealTimer = null;
+      if (run !== resultRun || !resultTypingComplete || !resultVoiceComplete) {
+        return;
+      }
+      resultReady = true;
+      if (els.continueBtn) {
+        els.continueBtn.classList.remove('is-waiting');
+      }
+    }, RESULT_REVEAL_DELAY);
+  }
+
+  function beginResultPlayback(node, choice, run) {
+    if (run !== resultRun) {
+      return;
+    }
+    var text = choice.result || '';
+    var voiceFile = getResultVoiceFile(node, choice);
+    reserveSingleLineHeight(els.resultText, text);
+    getVoiceFileDuration(voiceFile).then(function (voiceSeconds) {
+      if (run !== resultRun) {
+        return;
+      }
+      startSingleTypewriter(
+        els.resultText,
+        text,
+        computeTypewriterTiming([text], voiceSeconds),
+        function () {
+          if (run !== resultRun) {
+            return;
+          }
+          resultTypingComplete = true;
+          maybeRevealResultPrompt(run);
+        }
+      );
+      Promise.resolve(playVoiceFile(voiceFile)).then(
+        function () {
+          if (run !== resultRun) {
+            return;
+          }
+          resultVoiceComplete = true;
+          maybeRevealResultPrompt(run);
+        },
+        function () {
+          if (run !== resultRun) {
+            return;
+          }
+          resultVoiceComplete = true;
+          maybeRevealResultPrompt(run);
+        }
+      );
+    });
+  }
+
+  function maybeRevealDeathActions(run) {
+    if (run !== deathRun || !deathTypingComplete || !deathVoiceComplete) {
+      return;
+    }
+    if (deathRevealTimer) {
+      return;
+    }
+    deathRevealTimer = window.setTimeout(function () {
+      deathRevealTimer = null;
+      if (run !== deathRun || !deathTypingComplete || !deathVoiceComplete) {
+        return;
+      }
+      deathReady = true;
+      if (els.deathActions) {
+        els.deathActions.classList.remove('is-waiting');
+      }
+    }, DEATH_REVEAL_DELAY);
+  }
+
+  function beginDeathPlayback(death, deathId, run) {
+    if (run !== deathRun) {
+      return;
+    }
+    var text = death.text || '';
+    var voiceFile = getDeathVoiceFile(death.id || deathId);
+    reserveSingleLineHeight(els.deathText, text);
+    getVoiceFileDuration(voiceFile).then(function (voiceSeconds) {
+      if (run !== deathRun) {
+        return;
+      }
+      startSingleTypewriter(
+        els.deathText,
+        text,
+        computeTypewriterTiming([text], voiceSeconds),
+        function () {
+          if (run !== deathRun) {
+            return;
+          }
+          deathTypingComplete = true;
+          maybeRevealDeathActions(run);
+        }
+      );
+      Promise.resolve(playVoiceFile(voiceFile)).then(
+        function () {
+          if (run !== deathRun) {
+            return;
+          }
+          deathVoiceComplete = true;
+          maybeRevealDeathActions(run);
+        },
+        function () {
+          if (run !== deathRun) {
+            return;
+          }
+          deathVoiceComplete = true;
+          maybeRevealDeathActions(run);
+        }
+      );
+    });
+  }
+
   function choose(index) {
     if (busy || !currentNodeId) {
       return;
@@ -890,9 +1188,35 @@
     els.choices.classList.add('hidden');
     els.text.innerHTML = '';
     els.text.classList.remove('is-typing');
-    els.resultText.textContent = choice.result || '';
+    resultRun += 1;
+    var run = resultRun;
+    if (resultStartTimer) {
+      window.clearTimeout(resultStartTimer);
+      resultStartTimer = null;
+    }
+    if (resultRevealTimer) {
+      window.clearTimeout(resultRevealTimer);
+      resultRevealTimer = null;
+    }
+    resultTypingComplete = false;
+    resultVoiceComplete = false;
+    resultReady = false;
+    els.resultText.textContent = '';
+    els.resultText.classList.remove('is-typing');
+    els.resultText.style.minHeight = '';
+    if (els.continueBtn) {
+      els.continueBtn.classList.add('is-waiting');
+    }
     els.result.classList.remove('hidden');
     els.result.scrollTop = 0;
+    reserveSingleLineHeight(els.resultText, choice.result || '');
+    resultStartTimer = window.setTimeout(function () {
+      resultStartTimer = null;
+      if (run !== resultRun || els.result.classList.contains('hidden')) {
+        return;
+      }
+      beginResultPlayback(node, choice, run);
+    }, RESULT_START_DELAY);
 
     var addedClue = Array.isArray(choice.effects && choice.effects.clues);
     if (addedClue) {
@@ -936,16 +1260,46 @@
     }
     markSeen('death', death.id || deathId);
     stopNodePlayback();
+    deathRun += 1;
+    var run = deathRun;
+    if (deathStartTimer) {
+      window.clearTimeout(deathStartTimer);
+      deathStartTimer = null;
+    }
+    if (deathRevealTimer) {
+      window.clearTimeout(deathRevealTimer);
+      deathRevealTimer = null;
+    }
+    deathTypingComplete = false;
+    deathVoiceComplete = false;
+    deathReady = false;
     els.deathTag.textContent = death.tag || '死局';
     els.deathTitle.textContent = death.title || '';
-    els.deathText.textContent = death.text || '';
+    els.deathText.textContent = '';
+    els.deathText.classList.remove('is-typing');
+    els.deathText.style.minHeight = '';
+    if (els.deathActions) {
+      els.deathActions.classList.add('is-waiting');
+    }
     busy = false;
     if (window.JinYe) {
       window.JinYe.showScreen('death');
-      if (window.JinYe.AudioFX && window.JinYe.AudioFX.boom) {
-        window.JinYe.AudioFX.boom();
+      reserveSingleLineHeight(els.deathText, death.text || '');
+      if (window.JinYe.AudioFX) {
+        if (window.JinYe.AudioFX.death) {
+          window.JinYe.AudioFX.death();
+        } else if (window.JinYe.AudioFX.boom) {
+          window.JinYe.AudioFX.boom();
+        }
       }
     }
+    deathStartTimer = window.setTimeout(function () {
+      deathStartTimer = null;
+      if (run !== deathRun) {
+        return;
+      }
+      beginDeathPlayback(death, deathId, run);
+    }, DEATH_START_DELAY);
   }
 
   function finishChapter() {
@@ -1217,18 +1571,8 @@
   }
 
   function handleResultClick(event) {
-    if (!els.result || els.result.classList.contains('hidden')) {
+    if (!els.result || els.result.classList.contains('hidden') || !resultReady) {
       return;
-    }
-    var target = event.target;
-    var button = target && target.closest ? target.closest('button') : null;
-    if (!button && window.JinYe && window.JinYe.AudioFX) {
-      if (window.JinYe.AudioFX.start) {
-        window.JinYe.AudioFX.start();
-      }
-      if (window.JinYe.AudioFX.click) {
-        window.JinYe.AudioFX.click();
-      }
     }
     continueAfterChoice();
   }
