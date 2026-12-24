@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -7,6 +7,7 @@ import { Avatar, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { resolveAssetUrl } from '@/api/http';
+import { postsApi } from '@/api/posts';
 import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
 import { useAuth } from '@/auth/AuthContext';
@@ -98,22 +99,50 @@ export default function ProfileScreen() {
   const { user } = useAuth();
   const [stats, setStats] = useState<{
     shelfCount: number;
+    readingCount: number;
+    wantCount: number;
+    finishedCount: number;
     todayReadingSeconds: number;
     coinBalance: number;
+    postCount: number | null;
   } | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
   const loadStats = useCallback(async () => {
-    try {
-      const [shelf, reward] = await Promise.all([shelfApi.list(), rewardsApi.summary()]);
-      setStats({
-        shelfCount: shelf.length,
-        todayReadingSeconds: reward.todayReadingSeconds,
-        coinBalance: reward.coinBalance,
-      });
-    } catch {
+    const [shelf, reward, posts] = await Promise.all([
+      shelfApi.list().catch(() => null),
+      rewardsApi.summary().catch(() => null),
+      postsApi.myPosts().catch(() => null),
+    ]);
+    if (!shelf && !reward && !posts) {
       // 统计信息加载失败不阻塞个人资料页。
+      return;
     }
+    setStats((prev) => ({
+      shelfCount: shelf ? shelf.length : prev?.shelfCount ?? 0,
+      readingCount: shelf
+        ? shelf.filter((item) => item.status === 'READING').length
+        : prev?.readingCount ?? 0,
+      wantCount: shelf
+        ? shelf.filter((item) => item.status === 'WANT_TO_READ').length
+        : prev?.wantCount ?? 0,
+      finishedCount: shelf
+        ? shelf.filter((item) => item.status === 'FINISHED').length
+        : prev?.finishedCount ?? 0,
+      todayReadingSeconds: reward ? reward.todayReadingSeconds : prev?.todayReadingSeconds ?? 0,
+      coinBalance: reward ? reward.coinBalance : prev?.coinBalance ?? 0,
+      postCount: posts ? posts.length : prev?.postCount ?? null,
+    }));
   }, []);
+
+  const handleRefresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await loadStats();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [loadStats]);
 
   useFocusEffect(
     useCallback(() => {
@@ -124,6 +153,12 @@ export default function ProfileScreen() {
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
   const avatarUri = resolveAssetUrl(user?.avatarUrl);
+  const shelfTotal = stats?.shelfCount ?? 0;
+  const shelfLegend = [
+    { label: '在读', count: stats?.readingCount ?? 0, color: colors.primary },
+    { label: '想读', count: stats?.wantCount ?? 0, color: '#f59e0b' },
+    { label: '已读', count: stats?.finishedCount ?? 0, color: '#10b981' },
+  ];
 
   function formatReadingTime(totalSeconds: number): string {
     const minutes = Math.floor(totalSeconds / 60);
@@ -139,6 +174,16 @@ export default function ProfileScreen() {
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 22, paddingBottom: insets.bottom + 88 }]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void handleRefresh();
+            }}
+            colors={[COLORS.primary]}
+            tintColor={COLORS.primary}
+          />
+        }
       >
       <View style={styles.titleRow}>
         <Text variant="headlineSmall" style={styles.title}>
@@ -193,27 +238,118 @@ export default function ProfileScreen() {
                 {user.bio}
               </Text>
             ) : null}
+            <View style={styles.editPill}>
+              <MaterialCommunityIcons name="pencil-outline" size={13} color={colors.primary} />
+              <Text style={styles.editPillText}>编辑资料</Text>
+            </View>
           </Card.Content>
         </Pressable>
       </Card>
 
       <Card style={styles.card} mode="outlined">
         <Card.Content>
+          <Text variant="titleSmall" style={styles.cardTitle}>
+            阅读概览
+          </Text>
           <View style={styles.statsRow}>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{stats?.shelfCount ?? 0}</Text>
+            <Pressable
+              onPress={() => router.push('/bookshelf')}
+              accessibilityRole="button"
+              accessibilityLabel="查看我的书架"
+              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
+            >
+              <Text style={styles.statValue}>{stats ? stats.shelfCount : '—'}</Text>
               <Text style={styles.statLabel}>书架</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{formatReadingTime(stats?.todayReadingSeconds ?? 0)}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/history')}
+              accessibilityRole="button"
+              accessibilityLabel="查看今日阅读"
+              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
+            >
+              <Text style={styles.statValue}>
+                {stats ? formatReadingTime(stats.todayReadingSeconds) : '—'}
+              </Text>
               <Text style={styles.statLabel}>今日阅读</Text>
-            </View>
-            <View style={styles.statItem}>
-              <Text style={styles.statValue}>{(stats?.coinBalance ?? 0).toLocaleString()}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/rewards')}
+              accessibilityRole="button"
+              accessibilityLabel="查看金币账户"
+              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
+            >
+              <Text style={styles.statValue}>{stats ? stats.coinBalance.toLocaleString() : '—'}</Text>
               <Text style={styles.statLabel}>金币</Text>
-            </View>
+            </Pressable>
+          </View>
+
+          <View style={styles.shelfOverview}>
+            {shelfTotal > 0 ? (
+              <>
+                <View style={styles.shelfBar}>
+                  {shelfLegend.map((item) =>
+                    item.count > 0 ? (
+                      <View
+                        key={item.label}
+                        style={[styles.shelfBarSegment, { flex: item.count, backgroundColor: item.color }]}
+                      />
+                    ) : null,
+                  )}
+                </View>
+                <View style={styles.shelfLegendRow}>
+                  {shelfLegend.map((item) => (
+                    <View key={item.label} style={styles.shelfLegendItem}>
+                      <View style={[styles.shelfLegendDot, { backgroundColor: item.color }]} />
+                      <Text style={styles.shelfLegendText}>
+                        {item.label} {item.count}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : (
+              <Pressable
+                onPress={() => router.push('/bookshelf')}
+                accessibilityRole="button"
+                accessibilityLabel="去书架挑一本书"
+                style={({ pressed }) => [styles.emptyShelf, pressed && styles.pressed]}
+              >
+                <Text style={styles.emptyShelfText}>
+                  {stats ? '书架还空着，去挑一本喜欢的书吧' : '正在整理你的阅读足迹…'}
+                </Text>
+                {stats ? (
+                  <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
+                ) : null}
+              </Pressable>
+            )}
           </View>
         </Card.Content>
+      </Card>
+
+      <Text variant="titleMedium" style={styles.sectionTitle}>
+        我的内容
+      </Text>
+      <Card style={styles.card} mode="outlined">
+        <Pressable
+          onPress={() => router.push('/my-posts')}
+          accessibilityRole="button"
+          accessibilityLabel="我的帖子"
+          style={({ pressed }) => [pressed && styles.pressed]}
+        >
+          <Card.Content style={styles.entryRow}>
+            <View style={styles.entryIcon}>
+              <MaterialCommunityIcons name="post-outline" size={21} color="#2563eb" />
+            </View>
+            <View style={styles.entryText}>
+              <Text style={styles.entryTitle}>我的帖子</Text>
+              <Text style={styles.entryHint}>查看已发布的读书随笔</Text>
+            </View>
+            {stats?.postCount != null ? (
+              <Text style={styles.entryCount}>{stats.postCount} 篇</Text>
+            ) : null}
+            <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
+          </Card.Content>
+        </Pressable>
       </Card>
 
       <Text variant="titleMedium" style={styles.sectionTitle}>
@@ -310,6 +446,21 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 16,
   },
+  editPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#eff6ff',
+  },
+  editPillText: {
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '600',
+  },
   profileChevron: {
     position: 'absolute',
     right: 4,
@@ -358,6 +509,88 @@ const baseStyles = StyleSheet.create({
   },
   statLabel: {
     marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  cardTitle: {
+    marginBottom: 12,
+    color: COLORS.text,
+    fontWeight: '700',
+  },
+  shelfOverview: {
+    marginTop: 16,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  shelfBar: {
+    flexDirection: 'row',
+    height: 8,
+    borderRadius: 4,
+    overflow: 'hidden',
+    backgroundColor: '#e2e8f0',
+  },
+  shelfBarSegment: {
+    height: '100%',
+  },
+  shelfLegendRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 14,
+    marginTop: 10,
+  },
+  shelfLegendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  shelfLegendDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+  },
+  shelfLegendText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  emptyShelf: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  emptyShelfText: {
+    flex: 1,
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  entryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  entryIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#eff6ff',
+    marginRight: 12,
+  },
+  entryText: {
+    flex: 1,
+  },
+  entryTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  entryHint: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11,
+  },
+  entryCount: {
+    marginRight: 6,
     color: COLORS.textMuted,
     fontSize: 12,
   },
