@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Button, Card, Text } from 'react-native-paper';
 
+import { useRewardAccent } from '@/components/rewardAccent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import { useColorMode } from '@/themeMode';
@@ -154,6 +155,7 @@ export function RewardReadingGarden({
 }: RewardReadingGardenProps) {
   const styles = useThemedStyles(baseStyles);
   const { isDark } = useColorMode();
+  const accent = useRewardAccent();
   const float = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -193,8 +195,8 @@ export function RewardReadingGarden({
     ? (['#0f2a33', '#0f2a24', '#111827'] as const)
     : (['#dff6ff', '#e9fbef', '#f8fffb'] as const);
   const progressColors = isDark
-    ? (['#4ade80', '#38bdf8'] as const)
-    : (['#34d399', '#0ea5e9'] as const);
+    ? (['#4ade80', '#2dd4bf'] as const)
+    : (['#34d399', '#14b8a6'] as const);
 
   const butterflyStyle = {
     transform: [
@@ -347,6 +349,8 @@ export function RewardReadingGarden({
             mode="contained"
             icon="book-open-page-variant-outline"
             onPress={onRead}
+            buttonColor={accent.primary}
+            textColor={accent.onPrimary}
             style={styles.actionButton}
           >
             去读书
@@ -357,6 +361,8 @@ export function RewardReadingGarden({
             onPress={onCheckin}
             loading={checking}
             disabled={summary.checkedInToday || checking}
+            buttonColor={accent.goldSoft}
+            textColor={accent.onGoldSoft}
             style={styles.actionButton}
           >
             {summary.checkedInToday ? '今日已签到' : `签到 +${summary.checkinReward}`}

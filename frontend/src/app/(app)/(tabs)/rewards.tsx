@@ -16,6 +16,7 @@ import { rewardsApi } from '@/api/rewards';
 import { RewardMall } from '@/components/RewardMall';
 import { RewardOrders } from '@/components/RewardOrders';
 import { RewardReadingGarden } from '@/components/RewardReadingGarden';
+import { useRewardAccent } from '@/components/rewardAccent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import { useColorMode } from '@/themeMode';
@@ -62,6 +63,7 @@ const REWARD_TABS: { key: RewardTab; label: string }[] = [
 export default function RewardsScreen() {
   const styles = useThemedStyles(baseStyles);
   const { isDark } = useColorMode();
+  const accent = useRewardAccent();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [summary, setSummary] = useState<RewardSummary | null>(null);
@@ -166,7 +168,7 @@ export default function RewardsScreen() {
               onPress={() => setActiveTab(tab.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              style={[styles.tabButton, active && styles.tabButtonActive]}
+              style={[styles.tabButton, active && { backgroundColor: accent.primary }]}
             >
               <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
                 {tab.label}
@@ -178,7 +180,7 @@ export default function RewardsScreen() {
 
       {loading && !summary ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={accent.link} />
           <Text variant="bodySmall" style={styles.loadingText}>
             正在查看金币账户…
           </Text>
@@ -191,6 +193,8 @@ export default function RewardsScreen() {
           </Text>
           <Button
             mode="contained"
+            buttonColor={accent.primary}
+            textColor={accent.onPrimary}
             onPress={() => {
               void load('initial');
             }}
@@ -208,8 +212,8 @@ export default function RewardsScreen() {
               onRefresh={() => {
                 void load('refresh');
               }}
-              colors={[COLORS.primary]}
-              tintColor={COLORS.primary}
+              colors={[accent.link]}
+              tintColor={accent.link}
             />
           }
         >
@@ -250,8 +254,8 @@ export default function RewardsScreen() {
                 今日已赚 {summary.todayCoins} 金币
               </Text>
               <View style={styles.balanceMoreRow}>
-                <Text style={styles.balanceMore}>查看赚钱方法</Text>
-                <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.primary} />
+                <Text style={[styles.balanceMore, { color: accent.link }]}>查看赚钱方法</Text>
+                <MaterialCommunityIcons name="chevron-right" size={16} color={accent.link} />
               </View>
             </View>
           </Pressable>
@@ -284,6 +288,8 @@ export default function RewardsScreen() {
                     mode={task.claimed ? 'text' : 'contained-tonal'}
                     disabled={!task.completed || task.claimed || claimingTask !== null}
                     loading={claimingTask === task.code}
+                    buttonColor={task.claimed ? undefined : accent.soft}
+                    textColor={task.claimed ? accent.link : accent.onSoft}
                     onPress={() => {
                       void handleClaimTask(task.code);
                     }}
@@ -301,7 +307,7 @@ export default function RewardsScreen() {
                 金币规则
               </Text>
               <View style={styles.ruleRow}>
-                <MaterialCommunityIcons name="book-open-page-variant-outline" size={18} color="#2563eb" />
+                <MaterialCommunityIcons name="book-open-page-variant-outline" size={18} color={accent.link} />
                 <Text style={styles.ruleText}>
                   阅读 1 分钟 +{summary.coinsPerMinute} 金币
                 </Text>
@@ -343,7 +349,7 @@ export default function RewardsScreen() {
                       <MaterialCommunityIcons
                         name={transactionIcon(transaction)}
                         size={18}
-                        color="#2563eb"
+                        color={accent.onSoft}
                       />
                     </View>
                     <View style={styles.transactionText}>
@@ -416,9 +422,6 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 10,
   },
-  tabButtonActive: {
-    backgroundColor: COLORS.primary,
-  },
   tabLabel: {
     color: COLORS.textMuted,
     fontSize: 13,
@@ -476,7 +479,7 @@ const baseStyles = StyleSheet.create({
     width: 180,
     height: 180,
     borderRadius: 90,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fef3c7',
     right: -70,
     top: -90,
   },
@@ -550,7 +553,6 @@ const baseStyles = StyleSheet.create({
     gap: 2,
   },
   balanceMore: {
-    color: COLORS.primary,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -609,7 +611,7 @@ const baseStyles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 12,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#d1fae5',
     alignItems: 'center',
     justifyContent: 'center',
   },
