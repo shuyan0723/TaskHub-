@@ -22,8 +22,8 @@ public class AvatarGenerationService {
         this.avatarStorageService = avatarStorageService;
     }
 
-    public UserResponse generate(Long userId) {
-        String prompt = avatarPromptService.buildPrompt(userId);
+    public UserResponse generate(Long userId, String customPrompt) {
+        String prompt = avatarPromptService.buildPrompt(userId, customPrompt);
         byte[] image = avatarImageClient.generate(prompt);
         return avatarStorageService.saveGenerated(userId, image);
     }

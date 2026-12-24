@@ -6,10 +6,11 @@ export const usersApi = {
   changePassword: (input: ChangePasswordInput) =>
     put<void>('/api/users/me/password', input),
   uploadAvatar: (formData: FormData) => post<User>('/api/users/me/avatar', formData),
-  generateAvatar: () =>
+  generateAvatar: (prompt?: string) =>
     request<User>({
       method: 'POST',
       url: '/api/users/me/avatar/ai',
+      data: prompt?.trim() ? { prompt: prompt.trim() } : {},
       timeout: 120000,
     }),
 };
