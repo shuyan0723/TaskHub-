@@ -59,7 +59,7 @@ public class DeepSeekAiClient implements AiClient {
             @Value("${bookhub.ai.proxy:}") String proxy,
             @Value("${bookhub.ai.timeout-seconds:60}") int timeoutSeconds) {
         this.baseUrl = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
-        this.apiKey = apiKey;
+        this.apiKey = resolveApiKey(apiKey);
         this.model = model;
         this.timeoutSeconds = timeoutSeconds;
 
@@ -94,6 +94,18 @@ public class DeepSeekAiClient implements AiClient {
             streamingBuilder.proxy(ProxySelector.of(proxyAddress));
         }
         this.streamingClient = streamingBuilder.build();
+    }
+
+    private static String resolveApiKey(String configuredApiKey) {
+        String preferred = System.getenv("BOOKHUB_AI_API_KEY");
+        if (preferred != null && !preferred.isBlank()) {
+            return preferred.trim();
+        }
+        if (configuredApiKey != null && !configuredApiKey.isBlank()) {
+            return configuredApiKey.trim();
+        }
+        String legacy = System.getenv("DEEPSEEKFLASH_API_KEY");
+        return legacy == null ? "" : legacy.trim();
     }
 
     @Override

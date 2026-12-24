@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -17,12 +19,15 @@ import com.example.backend.ai.dto.AiChatResponse;
 import com.example.backend.ai.dto.AiConversationDetailResponse;
 import com.example.backend.ai.dto.AiConversationListResponse;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
+import com.example.backend.ai.rag.AiRagContext;
+import com.example.backend.ai.rag.AiRagRetrievalService;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 
 @Service
 public class AiService {
 
+    private static final Logger log = LoggerFactory.getLogger(AiService.class);
     private static final int MAX_HISTORY_CONTENT = 2000;
     private static final long STREAM_TIMEOUT_MILLIS = 120_000L;
     private static final String GENERIC_FALLBACK = "可以从首页的「中文经典」或「为你推荐」里挑一本，想读短篇也可以去「短篇」分类看看。";
@@ -32,15 +37,18 @@ public class AiService {
     private final AiClient aiClient;
     private final AiContextService contextService;
     private final AiConversationService conversationService;
+    private final AiRagRetrievalService ragRetrievalService;
     private final Executor aiStreamExecutor;
 
     public AiService(AiClient aiClient,
                      AiContextService contextService,
                      AiConversationService conversationService,
+                     AiRagRetrievalService ragRetrievalService,
                      @Qualifier("aiStreamExecutor") Executor aiStreamExecutor) {
         this.aiClient = aiClient;
         this.contextService = contextService;
         this.conversationService = conversationService;
+        this.ragRetrievalService = ragRetrievalService;
         this.aiStreamExecutor = aiStreamExecutor;
     }
 
@@ -49,7 +57,9 @@ public class AiService {
         Long conversationId = conversationService.openOrCreate(
                 userId, request.conversationId(), message);
         conversationService.appendMessage(conversationId, "user", message);
-        List<AiChatMessage> modelMessages = buildModelMessages(userId, conversationId);
+        List<AiChatMessage> history = conversationService.recentHistory(conversationId);
+        AiRagContext ragContext = retrieveSafely(userId, conversationId, message, history);
+        List<AiChatMessage> modelMessages = buildModelMessages(userId, history, ragContext);
 
         String reply;
         boolean fallback;
@@ -83,14 +93,25 @@ public class AiService {
                 return;
             }
 
+            List<AiChatMessage> history;
+            AiRagContext ragContext;
             List<AiChatMessage> modelMessages;
             try {
-                modelMessages = buildModelMessages(userId, conversationId);
+                history = conversationService.recentHistory(conversationId);
+                ragContext = retrieveSafely(userId, conversationId, message, history);
+                modelMessages = buildModelMessages(userId, history, ragContext);
             } catch (RuntimeException ex) {
                 String fallback = fallbackReply(userId, conversationId, message);
                 appendAssistant(conversationId, fallback);
                 sendFallback(emitter, fallback, conversationId);
                 return;
+            }
+            if (!ragContext.sources().isEmpty()) {
+                try {
+                    sendEvent(emitter, "sources", ragContext.sources());
+                } catch (StreamClosedException ex) {
+                    return;
+                }
             }
 
             try {
@@ -140,10 +161,25 @@ public class AiService {
         }
     }
 
-    private List<AiChatMessage> buildModelMessages(Long userId, Long conversationId) {
-        List<AiChatMessage> history = conversationService.recentHistory(conversationId);
+    private AiRagContext retrieveSafely(Long userId,
+                                        Long conversationId,
+                                        String message,
+                                        List<AiChatMessage> history) {
+        try {
+            Long activeBookId = conversationService.activeBookId(conversationId);
+            return ragRetrievalService.retrieve(userId, conversationId, message, history, activeBookId);
+        } catch (RuntimeException ex) {
+            log.warn("AI RAG retrieval failed: {}", ex.getMessage());
+            return AiRagContext.empty(AiRagContext.INDEX_UNAVAILABLE, null, null);
+        }
+    }
+
+    private List<AiChatMessage> buildModelMessages(Long userId,
+                                                   List<AiChatMessage> history,
+                                                   AiRagContext ragContext) {
         List<AiChatMessage> modelMessages = new ArrayList<>();
-        modelMessages.add(new AiChatMessage("system", contextService.buildSystemPrompt(userId, history)));
+        modelMessages.add(new AiChatMessage("system",
+                contextService.buildSystemPrompt(userId, history, ragContext.promptText())));
 
         for (AiChatMessage historyMessage : history) {
             String content = historyMessage.content() == null ? "" : historyMessage.content().trim();
@@ -199,7 +235,7 @@ public class AiService {
         ));
     }
 
-    private void sendEvent(SseEmitter emitter, String name, Map<String, Object> data) {
+    private void sendEvent(SseEmitter emitter, String name, Object data) {
         try {
             emitter.send(SseEmitter.event()
                     .name(name)

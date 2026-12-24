@@ -31,6 +31,9 @@ public class AiConversation {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "active_book_id")
+    private Long activeBookId;
+
     @PrePersist
     void prePersist() {
         Instant now = Instant.now();
@@ -73,5 +76,13 @@ public class AiConversation {
 
     public Instant getUpdatedAt() {
         return updatedAt;
+    }
+
+    public Long getActiveBookId() {
+        return activeBookId;
+    }
+
+    public void setActiveBookId(Long activeBookId) {
+        this.activeBookId = activeBookId;
     }
 }
