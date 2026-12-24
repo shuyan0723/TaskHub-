@@ -75,14 +75,18 @@ src/main/resources/static/game/
 仓库中的 `game/STORY_SCRIPT.md` 是整部剧情（含全部分支结果、死亡结局和四个主线结局尾声）的可读汇总；以 `story/*.json` 为唯一数据源。
 
 - 主流程进入节点引擎后，不再走旧的巷子/院子演示流程（旧流程保留作素材加载失败时的回退）。
-- 节点数据校验：
+- 节点数据与完整回归测试：
 
 ```powershell
 node game/tools/validate-story.mjs
 node game/tools/test-routes.mjs
+node game/tools/test-game-assets.mjs
+node game/tools/test-game-e2e.mjs
 ```
 
 校验内容：每个节点正好 3 个选项、无断链、死亡结局/线索/章节收束引用有效、终章唯一、人物节点配音存在、所有选择结果和死亡结局配音存在；`test-routes.mjs` 会跑 12 条固定路线，确认 4 个主线结局、8 个死亡结局都能到达。
+
+`test-game-assets.mjs` 检查全部图片、配音、BGM、线索卡、结局卡以及 `frontend/public/game` 镜像是否一致；`test-game-e2e.mjs` 用本地静态服务器逐个进入 24 个节点、72 个选项分支、8 个死亡结局、4 个主线结局、3 个章节收束卡、25 张线索卡，并复测标题/开场、BGM 音量与按钮静音规则。E2E 需要 `playwright-core` 和本机 Chrome；依赖查找、测试分组和最近一次全量结果见 [`TESTING.md`](TESTING.md)。
 
 ## 画面与声音
 
@@ -111,7 +115,11 @@ mvn -DskipTests package
 
 ```text
 game/README.md
+game/TESTING.md
 game/tools/validate-story.mjs
+game/tools/test-routes.mjs
+game/tools/test-game-assets.mjs
+game/tools/test-game-e2e.mjs
 frontend/src/app/(app)/game.tsx           # 宿主页面：Web iframe / 原生 WebView
 frontend/public/game/                     # Web 端同源副本（由脚本同步）
 scripts/sync-game.mjs                     # 同步脚本
