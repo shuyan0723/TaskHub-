@@ -943,13 +943,27 @@
    * ======================================================= */
 
   var BGM_BASE = './assets/audio/bgm/';
+  var BGM_VOLUME_KEY = 'jinye.bgmVolume';
 
   var Music = (function () {
     var tracks = {
       title: new Audio(BGM_BASE + 'horror-piano-theme.mp3'),
       explore: new Audio(BGM_BASE + 'eternal-terror.mp3'),
     };
-    var baseVolumes = { title: 0.32, explore: 0.3 };
+    var bgmVolume = (function () {
+      try {
+        var stored = window.localStorage.getItem(BGM_VOLUME_KEY);
+        if (stored !== null) {
+          var parsed = Number(stored);
+          if (Number.isFinite(parsed)) {
+            return Math.min(1, Math.max(0, parsed));
+          }
+        }
+      } catch (error) {
+        /* ignore */
+      }
+      return 0.3;
+    })();
     var current = null;
     var started = false;
     var muted = false;
@@ -1006,18 +1020,20 @@
       current = name;
       if (!muted && started) {
         audio.currentTime = 0;
-        var promise = audio.play();
-        if (promise && promise.catch) {
-          promise.catch(function () {});
+        if (bgmVolume > 0) {
+          var promise = audio.play();
+          if (promise && promise.catch) {
+            promise.catch(function () {});
+          }
         }
-        fadeTo(name, baseVolumes[name], 1000);
+        fadeTo(name, bgmVolume, 1000);
       } else {
         audio.volume = 0;
       }
     }
 
     function resumeCurrent() {
-      if (!started || muted || !current) {
+      if (!started || muted || !current || bgmVolume <= 0) {
         return;
       }
       var audio = tracks[current];
@@ -1027,7 +1043,7 @@
           promise.catch(function () {});
         }
       }
-      fadeTo(current, baseVolumes[current], 700);
+      fadeTo(current, bgmVolume, 700);
     }
 
     return {
@@ -1041,6 +1057,32 @@
         Object.keys(tracks).forEach(function (name) {
           tracks[name].muted = muted;
         });
+      },
+      setVolume: function (next) {
+        var parsed = Number(next);
+        if (!Number.isFinite(parsed)) {
+          return;
+        }
+        bgmVolume = Math.min(1, Math.max(0, parsed));
+        try {
+          window.localStorage.setItem(BGM_VOLUME_KEY, String(bgmVolume));
+        } catch (error) {
+          /* ignore */
+        }
+        if (!started || muted || !current) {
+          return;
+        }
+        var audio = tracks[current];
+        if (bgmVolume > 0 && audio.paused) {
+          var promise = audio.play();
+          if (promise && promise.catch) {
+            promise.catch(function () {});
+          }
+        }
+        fadeTo(current, bgmVolume, 160);
+      },
+      getVolume: function () {
+        return bgmVolume;
       },
       pause: function () {
         Object.keys(tracks).forEach(function (name) {
@@ -1335,6 +1377,58 @@
     }
   }
 
+  function openMusicVolumePanel() {
+    var wrap = document.createElement('div');
+    wrap.className = 'bgm-control';
+
+    var row = document.createElement('div');
+    row.className = 'bgm-control-row';
+
+    var label = document.createElement('label');
+    label.className = 'bgm-control-label';
+    label.setAttribute('for', 'bgm-volume');
+    label.textContent = '背景音乐音量';
+
+    var valueOutput = document.createElement('output');
+    valueOutput.className = 'bgm-control-value';
+    valueOutput.setAttribute('for', 'bgm-volume');
+    valueOutput.textContent = Math.round(Music.getVolume() * 100) + '%';
+
+    row.appendChild(label);
+    row.appendChild(valueOutput);
+
+    var slider = document.createElement('input');
+    slider.id = 'bgm-volume';
+    slider.className = 'bgm-volume-slider';
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '100';
+    slider.step = '1';
+    slider.value = String(Math.round(Music.getVolume() * 100));
+    slider.setAttribute('aria-label', '背景音乐音量');
+    slider.addEventListener('input', function () {
+      var next = Math.min(1, Math.max(0, Number(slider.value) / 100));
+      Music.setVolume(next);
+      valueOutput.textContent = Math.round(next * 100) + '%';
+      updateSoundBtn();
+    });
+
+    var hint = document.createElement('p');
+    hint.className = 'bgm-control-hint';
+    hint.textContent = '仅调整背景音乐，不影响旁白与提示音。';
+
+    wrap.appendChild(row);
+    wrap.appendChild(slider);
+    wrap.appendChild(hint);
+
+    openModal({
+      tag: '声音',
+      title: '背景音乐',
+      body: wrap,
+      actions: [{ label: '完成', variant: 'btn-ghost', onClick: closeModal }],
+    });
+  }
+
   function showToast(text) {
     if (state.toastTimer) {
       clearTimeout(state.toastTimer);
@@ -1395,9 +1489,9 @@
 
   function updateSoundBtn() {
     els.soundBtn.classList.toggle('hidden', !state.started);
-    els.soundBtn.textContent = state.muted ? '静' : '声';
-    els.soundBtn.setAttribute('aria-pressed', state.muted ? 'false' : 'true');
-    els.soundBtn.setAttribute('aria-label', state.muted ? '开启音效' : '关闭音效');
+    var volume = Music.getVolume();
+    els.soundBtn.classList.toggle('is-muted', volume <= 0.001);
+    els.soundBtn.setAttribute('aria-label', '背景音乐音量 ' + Math.round(volume * 100) + '%');
   }
 
   /* =========================================================
@@ -1923,26 +2017,17 @@
   }
 
   function bindEvents() {
-    // 选项和“轻按屏幕继续”保持安静；“点击入卷”使用独立的入卷音效。
+    // 普通按钮点击不播放音效；仅“点击入卷”保留入卷音效。
     document.addEventListener('click', function (event) {
       var target = event.target;
       var button = target && target.closest ? target.closest('button') : null;
       if (!button || button.disabled) {
         return;
       }
-      if (button.hasAttribute('data-story-choice')) {
-        return;
-      }
-      if (button.id === 'story-continue-btn') {
-        return;
-      }
-      if (button.id === 'enter-btn') {
-        AudioFX.start();
-        AudioFX.enter();
-        return;
-      }
       AudioFX.start();
-      AudioFX.click();
+      if (button.id === 'enter-btn') {
+        AudioFX.enter();
+      }
     }, true);
 
     els.enterBtn.addEventListener('click', function () {
@@ -1957,11 +2042,7 @@
     });
 
     els.soundBtn.addEventListener('click', function () {
-      state.muted = !state.muted;
-      AudioFX.setMuted(state.muted);
-      Music.setMuted(state.muted);
-      voiceAudio.muted = state.muted;
-      updateSoundBtn();
+      openMusicVolumePanel();
     });
 
     els.skipIntro.addEventListener('click', function () {
@@ -2141,6 +2222,7 @@
     getVoiceDuration: getVoiceDuration,
     Music: Music,
     AudioFX: AudioFX,
+    refreshSoundBtn: updateSoundBtn,
     state: state,
   };
 

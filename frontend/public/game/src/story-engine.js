@@ -771,6 +771,7 @@
     container.style.minHeight = '';
     var previousVisibility = container.style.visibility;
     container.style.visibility = 'hidden';
+    container.classList.add('is-typing');
     container.innerHTML = '';
     (Array.isArray(lines) ? lines : [String(lines || '')]).forEach(function (line) {
       var paragraph = document.createElement('p');
@@ -779,6 +780,7 @@
     });
     var height = container.offsetHeight;
     container.innerHTML = '';
+    container.classList.remove('is-typing');
     container.style.visibility = previousVisibility;
     container.style.minHeight = height + 'px';
   }
@@ -1168,7 +1170,6 @@
       window.JinYe.stopVoice();
     }
     clearTyping();
-    flashScreen();
 
     if (choice.death) {
       showDeath(choice.death);
@@ -1474,6 +1475,9 @@
     if (window.JinYe.Music) {
       window.JinYe.Music.start();
       window.JinYe.Music.play('explore');
+    }
+    if (window.JinYe.refreshSoundBtn) {
+      window.JinYe.refreshSoundBtn();
     }
   }
 
