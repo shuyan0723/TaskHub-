@@ -10,6 +10,8 @@ const manifest = readJson('index.json');
 const clues = readJson('clues.json');
 const endings = readJson('endings.json');
 const voices = readJson(manifest.voicesFile || 'voices.json');
+const resultVoices = readJson(manifest.resultVoicesFile || 'result-voices.json');
+const deathVoices = readJson(manifest.deathVoicesFile || 'death-voices.json');
 const voiceDir = path.join(root, 'src', 'main', 'resources', 'static', 'game', 'assets', 'audio', 'voice');
 const nodes = {};
 const chapterByNode = {};
@@ -66,6 +68,15 @@ for (const [id, node] of Object.entries(nodes)) {
     } else if (!choice.next || !nodes[choice.next]) {
       errors.push(`${id}#${index + 1}: broken next ${choice.next}`);
     }
+    if (choice.result) {
+      const resultKey = `${id}.${choice.id}`;
+      const resultVoiceFile = resultVoices[resultKey];
+      if (!resultVoiceFile) {
+        errors.push(`${id}#${index + 1}: missing result voice`);
+      } else if (!fs.existsSync(path.join(voiceDir, resultVoiceFile))) {
+        errors.push(`${id}#${index + 1}: result voice file not found ${resultVoiceFile}`);
+      }
+    }
     for (const clueId of choice.effects?.clues || []) {
       if (!clues[clueId]) {
         errors.push(`${id}#${index + 1}: unknown clue ${clueId}`);
@@ -79,6 +90,14 @@ if (finalChapters.length !== 1) {
 }
 if (!Array.isArray(endings.main) || endings.main.length === 0) {
   errors.push('missing main endings');
+}
+for (const death of endings.death || []) {
+  const deathVoiceFile = deathVoices[death.id];
+  if (!deathVoiceFile) {
+    errors.push(`${death.id}: missing death voice`);
+  } else if (!fs.existsSync(path.join(voiceDir, deathVoiceFile))) {
+    errors.push(`${death.id}: death voice file not found ${deathVoiceFile}`);
+  }
 }
 
 const choiceCount = Object.values(nodes).reduce((sum, node) => sum + (node.choices?.length || 0), 0);

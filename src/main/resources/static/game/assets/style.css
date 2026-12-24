@@ -1118,6 +1118,11 @@ button:focus-visible {
   margin-top: 22px;
 }
 
+.end-actions.is-waiting {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .end-actions .btn {
   width: 100%;
 }
@@ -1258,9 +1263,9 @@ button:focus-visible {
   position: relative;
   z-index: 14;
   width: 100%;
-  min-height: 35vh;
+  min-height: 38vh;
   max-height: 46vh;
-  margin-bottom: 4vh;
+  margin-bottom: 6vh;
   padding: 8px 18px calc(14px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -1471,7 +1476,9 @@ button:focus-visible {
   }
 }
 
-.story-text.is-typing::after {
+.story-text.is-typing::after,
+.story-result-text.is-typing::after,
+#death-text.is-typing::after {
   content: "▌";
   margin-left: 2px;
   color: #c25a4d;
@@ -1664,6 +1671,11 @@ button:focus-visible {
     0 0 12px rgba(211, 38, 47, 0.55),
     0 1px 6px #000;
   animation: story-continue-blink 2.8s ease-in-out infinite;
+}
+
+.story-continue-prompt.is-waiting {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .story-continue-prompt::before {

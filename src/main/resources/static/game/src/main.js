@@ -775,6 +775,128 @@
         noise.start(at);
         noise.stop(at + 0.06);
       },
+      enter: function () {
+        if (!ctx) {
+          return;
+        }
+        var at = ctx.currentTime + 0.01;
+        [98, 146.83, 196, 293.66].forEach(function (freq, index) {
+          var osc = ctx.createOscillator();
+          osc.type = index === 0 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, at);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.13 / (index + 1), at + 0.035);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.8 + index * 0.12);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(at);
+          osc.stop(at + 2.2);
+        });
+
+        var thump = ctx.createOscillator();
+        thump.type = 'sine';
+        thump.frequency.setValueAtTime(76, at);
+        thump.frequency.exponentialRampToValueAtTime(38, at + 0.55);
+        var thumpGain = ctx.createGain();
+        thumpGain.gain.setValueAtTime(0.0001, at);
+        thumpGain.gain.exponentialRampToValueAtTime(0.2, at + 0.025);
+        thumpGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+        thump.connect(thumpGain);
+        thumpGain.connect(master);
+        thump.start(at);
+        thump.stop(at + 0.95);
+
+        if (noiseBuffer) {
+          var noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+          var filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.value = 0.85;
+          filter.frequency.setValueAtTime(620, at);
+          filter.frequency.exponentialRampToValueAtTime(2200, at + 0.22);
+          filter.frequency.exponentialRampToValueAtTime(480, at + 0.9);
+          var noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.0001, at);
+          noiseGain.gain.exponentialRampToValueAtTime(0.075, at + 0.16);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.0);
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(master);
+          noise.start(at);
+          noise.stop(at + 1.05);
+        }
+      },
+      death: function () {
+        if (!ctx) {
+          return;
+        }
+        var at = ctx.currentTime + 0.015;
+        var sub = ctx.createOscillator();
+        sub.type = 'sine';
+        sub.frequency.setValueAtTime(82, at);
+        sub.frequency.exponentialRampToValueAtTime(27, at + 1.1);
+        var subGain = ctx.createGain();
+        subGain.gain.setValueAtTime(0.0001, at);
+        subGain.gain.exponentialRampToValueAtTime(0.3, at + 0.025);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.9);
+        sub.connect(subGain);
+        subGain.connect(master);
+        sub.start(at);
+        sub.stop(at + 2.0);
+
+        [82.41, 103.83, 146.83, 196].forEach(function (freq, index) {
+          var osc = ctx.createOscillator();
+          osc.type = index < 2 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, at);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.992, at + 1.6);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.11 / (index + 1), at + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 2.1 + index * 0.18);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(at);
+          osc.stop(at + 2.6);
+        });
+
+        [622.25, 659.25].forEach(function (freq) {
+          var osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, at);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.985, at + 0.9);
+          var gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, at);
+          gain.gain.exponentialRampToValueAtTime(0.035, at + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.15);
+          osc.connect(gain);
+          gain.connect(master);
+          osc.start(at);
+          osc.stop(at + 1.2);
+        });
+
+        if (noiseBuffer) {
+          var noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+          var filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.Q.value = 0.7;
+          filter.frequency.setValueAtTime(160, at);
+          filter.frequency.exponentialRampToValueAtTime(860, at + 0.35);
+          filter.frequency.exponentialRampToValueAtTime(90, at + 1.7);
+          var noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.0001, at);
+          noiseGain.gain.exponentialRampToValueAtTime(0.12, at + 0.22);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 1.8);
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(master);
+          noise.start(at);
+          noise.stop(at + 1.9);
+        }
+      },
       transition: function () {
         if (!ctx) {
           return;
@@ -1319,7 +1441,9 @@
       ensureBackground('fire', { u: 0.5, v: 0.5, zoom: 1.06 });
       enableDrift({ u: 0.5, v: 0.5, zoom: 1.06 }, 0.0012, 0.0008, 0.028);
       Music.play('title');
-      AudioFX.transition();
+      if (withFade) {
+        AudioFX.transition();
+      }
       scheduleIntroBeat(0);
     }
 
@@ -1799,7 +1923,7 @@
   }
 
   function bindEvents() {
-    // 除三个剧情选项外，其余按钮统一点击音效；选项点击保持安静。
+    // 选项和“轻按屏幕继续”保持安静；“点击入卷”使用独立的入卷音效。
     document.addEventListener('click', function (event) {
       var target = event.target;
       var button = target && target.closest ? target.closest('button') : null;
@@ -1807,6 +1931,14 @@
         return;
       }
       if (button.hasAttribute('data-story-choice')) {
+        return;
+      }
+      if (button.id === 'story-continue-btn') {
+        return;
+      }
+      if (button.id === 'enter-btn') {
+        AudioFX.start();
+        AudioFX.enter();
         return;
       }
       AudioFX.start();

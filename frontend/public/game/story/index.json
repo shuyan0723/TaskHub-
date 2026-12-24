@@ -10,5 +10,7 @@
   ],
   "cluesFile": "clues.json",
   "endingsFile": "endings.json",
-  "voicesFile": "voices.json"
+  "voicesFile": "voices.json",
+  "resultVoicesFile": "result-voices.json",
+  "deathVoicesFile": "death-voices.json"
 }
