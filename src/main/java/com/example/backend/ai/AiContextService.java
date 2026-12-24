@@ -2,9 +2,11 @@ package com.example.backend.ai;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -81,6 +83,7 @@ public class AiContextService {
             "这本书", "这本", "它", "这个", "那个", "内容", "情节", "人物", "简介", "作者",
             "书", "故事", "详细讲下", "讲下", "下", "一下");
     private static final Map<String, List<String>> GENRE_TAGS = createGenreTags();
+    private static final Map<String, String> TAG_LABELS = createTagLabels();
 
     private final ShelfItemRepository shelfItemRepository;
     private final RecommendationService recommendationService;
@@ -133,7 +136,7 @@ public class AiContextService {
                 Book book = item.getBook();
                 prompt.append("- 《").append(book.getTitle()).append("》")
                         .append("（").append(authors(book)).append("，").append(statusLabel(item.getStatus())).append("）");
-                String tags = tags(book);
+                String tags = translatedTags(book);
                 if (!tags.isEmpty()) {
                     prompt.append(" 标签：").append(tags);
                 }
@@ -154,8 +157,9 @@ public class AiContextService {
                 BookResponse book = candidate.book();
                 prompt.append("- 《").append(book.title()).append("》")
                         .append("（").append(String.join(" / ", book.authors())).append("）");
-                if (!book.tags().isEmpty()) {
-                    prompt.append(" 标签：").append(String.join("、", book.tags().stream().limit(4).toList()));
+                String tagText = translatedTags(book);
+                if (!tagText.isEmpty()) {
+                    prompt.append(" 标签：").append(tagText);
                 }
                 String description = truncate(book.description(), 140);
                 if (!description.isBlank()) {
@@ -178,7 +182,7 @@ public class AiContextService {
             } else {
                 for (Book book : matches) {
                     prompt.append("- 《").append(book.getTitle()).append("》（").append(authors(book)).append("）");
-                    String tags = tags(book);
+                    String tags = translatedTags(book);
                     if (!tags.isEmpty()) {
                         prompt.append(" 标签：").append(tags);
                     }
@@ -209,6 +213,7 @@ public class AiContextService {
                 5. 通常控制在 150-300 字；需要列书单或计划时可以用短列表。
                 6. 不讨论违法、危险、隐私或其他与阅读无关的不良内容。
                 7. 列举多条内容时使用 1. 2. 3. 编号列表；书名、作者和重点词用 **加粗**；不要使用 - 或 * 作为列表符号。
+                8. 回答中所有分类、题材、推荐理由都用中文表达，不要输出英文标签名称；书名和作者按书籍原信息保留。
                 """);
         return prompt.toString();
     }
@@ -447,7 +452,7 @@ public class AiContextService {
         }
         StringBuilder reply = new StringBuilder("《").append(book.getTitle()).append("》是")
                 .append(authors(book)).append("的作品。");
-        String tags = tags(book);
+        String tags = translatedTags(book);
         if (!tags.isEmpty()) {
             reply.append("标签：").append(tags).append("。");
         }
@@ -578,7 +583,7 @@ public class AiContextService {
                 BookResponse book = fresh.get(index).book();
                 reply.append(index + 1).append(". **《").append(book.title()).append("》**")
                         .append("（").append(candidateAuthors(book)).append("）— ")
-                        .append(fresh.get(index).reason()).append('\n');
+                        .append(chineseReason(fresh.get(index))).append('\n');
             }
             reply.append("\n如果这些不合口味，可以直接告诉我题材，比如「科幻」「悬疑」「诗歌」。");
             return reply.toString();
@@ -599,7 +604,7 @@ public class AiContextService {
             BookResponse book = fresh.get(index).book();
             reply.append(index + 1).append(". **《").append(book.title()).append("》**")
                     .append("（").append(candidateAuthors(book)).append("）— ")
-                    .append(fresh.get(index).reason()).append('\n');
+                    .append(chineseReason(fresh.get(index))).append('\n');
         }
         reply.append("\n想换更多，可以去首页的「为你推荐」看看。");
         return reply.toString();
@@ -781,13 +786,187 @@ public class AiContextService {
     private String reasonFor(Book book) {
         String tag = book.getTags().stream()
                 .map(Tag::getName)
+                .map(this::translateTag)
+                .filter(name -> name != null && !name.isBlank())
                 .sorted()
                 .findFirst()
                 .orElse("");
         if (!tag.isEmpty()) {
             return "，标签：" + tag + "。";
         }
-        return "，" + descriptionSentence(book.getDescription(), 60);
+        String description = descriptionSentence(book.getDescription(), 60);
+        return hasEnglish(description) ? "，站内相关题材。" : "，" + description;
+    }
+
+    private String chineseReason(RecommendationItemResponse item) {
+        String reason = item.reason();
+        if (reason == null || reason.isBlank()) {
+            return "站内推荐";
+        }
+        if (reason.startsWith("同主题：")) {
+            String translated = translateTag(reason.substring("同主题：".length()));
+            return translated == null ? "同题材推荐" : "同主题：" + translated;
+        }
+        if (reason.startsWith("读过 ") && reason.endsWith(" 的作品")) {
+            String author = reason.substring("读过 ".length(), reason.length() - " 的作品".length());
+            return hasEnglish(author) ? "和你的阅读偏好相近" : reason;
+        }
+        return hasEnglish(reason) ? "与你的书架题材相近" : reason;
+    }
+
+    private boolean hasEnglish(String text) {
+        return text != null && text.matches(".*[A-Za-z].*");
+    }
+
+    private String translateTag(String tag) {
+        if (tag == null) {
+            return null;
+        }
+        String normalized = tag.trim();
+        if (normalized.isEmpty()) {
+            return null;
+        }
+        String lower = normalized.toLowerCase(Locale.ROOT);
+        String exact = TAG_LABELS.get(lower);
+        if (exact != null) {
+            return exact;
+        }
+        if (normalized.matches(".*[\\u4e00-\\u9fff].*")) {
+            return normalized;
+        }
+        if (lower.startsWith("china -- social life")) {
+            return "中国社会风俗";
+        }
+        if (lower.startsWith("china -- history") || lower.startsWith("china history")) {
+            return "中国历史";
+        }
+        if (lower.startsWith("china ") || lower.startsWith("chinese ")) {
+            return "中国题材";
+        }
+        if (lower.contains("history")) {
+            return "历史";
+        }
+        if (lower.contains("poetry")) {
+            return "诗歌";
+        }
+        if (lower.contains("fiction") || lower.contains("novel")) {
+            return "小说";
+        }
+        if (lower.contains("biograph")) {
+            return "传记";
+        }
+        if (lower.contains("religio") || lower.contains("spiritual")) {
+            return "宗教";
+        }
+        if (lower.contains("philosoph")) {
+            return "哲学";
+        }
+        if (lower.contains("children")) {
+            return "儿童";
+        }
+        if (lower.contains("science")) {
+            return "科学";
+        }
+        if (lower.contains("drama") || lower.contains("plays")) {
+            return "戏剧";
+        }
+        if (lower.contains("travel")) {
+            return "游记";
+        }
+        if (lower.contains("essay") || lower.contains("letter")) {
+            return "随笔";
+        }
+        if (lower.contains("short")) {
+            return "短篇";
+        }
+        if (lower.contains("myth") || lower.contains("legend") || lower.contains("folklore")) {
+            return "神话传说";
+        }
+        if (lower.contains("adventure")) {
+            return "冒险";
+        }
+        if (lower.contains("romance") || lower.contains("love")) {
+            return "爱情";
+        }
+        if (lower.contains("crime") || lower.contains("mystery") || lower.contains("thriller")) {
+            return "悬疑推理";
+        }
+        if (lower.contains("war")) {
+            return "战争";
+        }
+        if (lower.contains("politic")) {
+            return "政治";
+        }
+        if (lower.contains("humour") || lower.contains("humor")) {
+            return "幽默";
+        }
+        if (lower.contains("educat") || lower.contains("teaching")) {
+            return "教育";
+        }
+        return null;
+    }
+
+    private static Map<String, String> createTagLabels() {
+        Map<String, String> labels = new HashMap<>();
+        labels.put("novels", "小说");
+        labels.put("british literature", "英国文学");
+        labels.put("american literature", "美国文学");
+        labels.put("philosophy & ethics", "哲学伦理");
+        labels.put("philosophy, chinese", "中国哲学");
+        labels.put("poetry", "诗歌");
+        labels.put("adventure", "冒险");
+        labels.put("adventure stories", "冒险故事");
+        labels.put("mythology, legends & folklore", "神话传说");
+        labels.put("essays, letters & speeches", "随笔演讲");
+        labels.put("classics of literature", "经典文学");
+        labels.put("historical novels", "历史小说");
+        labels.put("historical fiction", "历史小说");
+        labels.put("children & young adult reading", "青少年阅读");
+        labels.put("short stories", "短篇");
+        labels.put("short stories, chinese", "中文短篇");
+        labels.put("science-fiction & fantasy", "科幻奇幻");
+        labels.put("science fiction", "科幻");
+        labels.put("fantasy", "奇幻");
+        labels.put("fantasy fiction", "奇幻");
+        labels.put("religion/spirituality", "宗教灵性");
+        labels.put("humour", "幽默");
+        labels.put("humor", "幽默");
+        labels.put("biographies", "传记");
+        labels.put("children's literature", "儿童文学");
+        labels.put("history - other", "历史");
+        labels.put("history - american", "美国历史");
+        labels.put("history - ancient", "古代历史");
+        labels.put("history - warfare", "战争史");
+        labels.put("history - royalty", "王室历史");
+        labels.put("history - medieval/middle ages", "中世纪史");
+        labels.put("history - early modern (c. 1450-1750)", "近代早期史");
+        labels.put("history - modern (1750+)", "近现代史");
+        labels.put("romance", "爱情");
+        labels.put("love stories", "爱情");
+        labels.put("crime, thrillers and mystery", "悬疑推理");
+        labels.put("plays/films/dramas", "戏剧");
+        labels.put("travel writing", "游记");
+        labels.put("politics", "政治");
+        labels.put("conduct of life", "处世");
+        labels.put("taoism", "道家");
+        labels.put("teaching & education", "教育");
+        labels.put("chinese fiction", "中国小说");
+        labels.put("chinese drama", "中国戏曲");
+        labels.put("chinese classics", "中国经典");
+        labels.put("chinese fiction -- qing dynasty, 1644-1912", "清代小说");
+        labels.put("chinese fiction -- ming dynasty, 1368-1644", "明代小说");
+        labels.put("chinese poetry -- tang dynasty, 618-907", "唐诗");
+        labels.put("chinese poetry", "中国诗歌");
+        labels.put("ci (chinese poetry)", "词");
+        labels.put("shi jing", "诗经");
+        labels.put("ethics -- china", "中国伦理");
+        labels.put("legends -- china", "中国传说");
+        labels.put("china -- social life and customs -- 1644-1912 -- fiction", "中国社会风俗");
+        labels.put("china -- history -- song dynasty, 960-1279 -- anecdotes", "宋代历史");
+        labels.put("china -- history -- tang dynasty, 618-907 -- fiction", "唐代历史");
+        labels.put("china -- history -- anecdotes", "中国历史");
+        labels.put("china -- history", "中国历史");
+        return labels;
     }
 
     private static Map<String, List<String>> createGenreTags() {
@@ -861,9 +1040,23 @@ public class AiContextService {
                 .orElse("佚名");
     }
 
-    private String tags(Book book) {
+    private String translatedTags(Book book) {
         return book.getTags().stream()
                 .map(Tag::getName)
+                .map(this::translateTag)
+                .filter(name -> name != null && !name.isBlank())
+                .distinct()
+                .sorted()
+                .limit(4)
+                .reduce((left, right) -> left + "、" + right)
+                .orElse("");
+    }
+
+    private String translatedTags(BookResponse book) {
+        return book.tags().stream()
+                .map(this::translateTag)
+                .filter(name -> name != null && !name.isBlank())
+                .distinct()
                 .sorted()
                 .limit(4)
                 .reduce((left, right) -> left + "、" + right)
