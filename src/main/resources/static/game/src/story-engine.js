@@ -19,6 +19,7 @@
     clueCount: document.getElementById('story-clue-count'),
     portraitWrap: document.getElementById('story-portrait-wrap'),
     portrait: document.getElementById('story-portrait'),
+    narration: document.getElementById('story-narration'),
     speaker: document.getElementById('story-speaker'),
     text: document.getElementById('story-text'),
     result: document.getElementById('story-result'),
@@ -32,6 +33,7 @@
     characterBtn: document.getElementById('story-character-btn'),
     characterImg: document.getElementById('story-character'),
     encounterPrompt: document.getElementById('story-encounter-prompt'),
+    screenFlash: document.getElementById('screen-flash'),
 
     deathTag: document.getElementById('death-tag'),
     deathTitle: document.getElementById('death-title'),
@@ -66,9 +68,10 @@
   var typingTimer = null;
   var typingDelayTimer = null;
   var typingRun = 0;
+  var flashTimer = null;
   var encounterOpen = false;
   var SCENE_REVEAL_DELAY = 520;
-  var TYPE_SPEED = 24;
+  var TYPE_SPEED = 42;
 
   function createState() {
     return {
@@ -456,6 +459,24 @@
     els.sceneFade.classList.add('is-revealing');
   }
 
+  function flashScreen() {
+    if (!els.screenFlash) {
+      return;
+    }
+    els.screenFlash.classList.remove('is-flashing');
+    void els.screenFlash.offsetWidth;
+    els.screenFlash.classList.add('is-flashing');
+    if (flashTimer) {
+      clearTimeout(flashTimer);
+    }
+    flashTimer = window.setTimeout(function () {
+      if (els.screenFlash) {
+        els.screenFlash.classList.remove('is-flashing');
+      }
+      flashTimer = null;
+    }, 420);
+  }
+
   function showPanel() {
     if (!els.panel) {
       return;
@@ -574,6 +595,9 @@
     els.speaker.textContent = node.speaker || '旁白';
     els.text.innerHTML = '';
     els.text.classList.remove('is-typing');
+    if (els.narration) {
+      els.narration.classList.add('hidden');
+    }
     els.result.classList.add('hidden');
     els.resultText.textContent = '';
     els.choices.innerHTML = '';
@@ -595,6 +619,9 @@
     encounterOpen = false;
     if (els.panel) {
       els.panel.classList.add('hidden');
+    }
+    if (els.narration) {
+      els.narration.classList.add('hidden');
     }
     if (!els.encounter) {
       return;
@@ -623,7 +650,12 @@
       if (node !== currentNode) {
         return;
       }
-      showPanel();
+      if (els.panel) {
+        els.panel.classList.remove('hidden');
+      }
+      if (els.narration) {
+        els.narration.classList.remove('hidden');
+      }
       startTypewriter(node);
       playNodeVoice(node);
     }, SCENE_REVEAL_DELAY);
@@ -640,6 +672,9 @@
       }
       if (els.encounterPrompt) {
         els.encounterPrompt.classList.add('hidden');
+      }
+      if (els.narration) {
+        els.narration.classList.remove('hidden');
       }
       showPanel();
       startTypewriter(currentNode);
@@ -683,7 +718,8 @@
         els.encounter.classList.add('hidden');
       }
       if (els.panel) {
-        els.panel.classList.add('hidden');
+        els.panel.classList.remove('hidden');
+        els.panel.classList.remove('is-entering');
       }
       revealNarratorScene(node);
     }
@@ -702,6 +738,8 @@
     if (window.JinYe && window.JinYe.stopVoice) {
       window.JinYe.stopVoice();
     }
+    clearTyping();
+    flashScreen();
 
     if (choice.death) {
       showDeath(choice.death);
@@ -711,11 +749,20 @@
     applyEffects(choice.effects);
     pendingNext = choice.next || CHAPTER_END;
     els.clueCount.textContent = String(state.clues.length);
+    if (els.narration) {
+      els.narration.classList.add('hidden');
+    }
+    if (els.panel) {
+      els.panel.classList.add('hidden');
+    }
     els.choices.innerHTML = '';
     els.choices.classList.add('hidden');
+    els.hint.classList.add('hidden');
+    els.text.innerHTML = '';
+    els.text.classList.remove('is-typing');
     els.resultText.textContent = choice.result || '';
     els.result.classList.remove('hidden');
-    els.hint.classList.add('hidden');
+    els.result.scrollTop = 0;
 
     var addedClue = Array.isArray(choice.effects && choice.effects.clues);
     if (addedClue) {
@@ -1039,6 +1086,23 @@
     }
   }
 
+  function handleResultClick(event) {
+    if (!els.result || els.result.classList.contains('hidden')) {
+      return;
+    }
+    var target = event.target;
+    var button = target && target.closest ? target.closest('button') : null;
+    if (!button && window.JinYe && window.JinYe.AudioFX) {
+      if (window.JinYe.AudioFX.start) {
+        window.JinYe.AudioFX.start();
+      }
+      if (window.JinYe.AudioFX.click) {
+        window.JinYe.AudioFX.click();
+      }
+    }
+    continueAfterChoice();
+  }
+
   function bindEvents() {
     if (els.buttonContinue) {
       els.buttonContinue.addEventListener('click', function () {
@@ -1063,8 +1127,8 @@
       els.characterBtn.addEventListener('click', openEncounter);
     }
 
-    if (els.continueBtn) {
-      els.continueBtn.addEventListener('click', continueAfterChoice);
+    if (els.result) {
+      els.result.addEventListener('click', handleResultClick);
     }
     if (els.clueBtn) {
       els.clueBtn.addEventListener('click', openJournal);

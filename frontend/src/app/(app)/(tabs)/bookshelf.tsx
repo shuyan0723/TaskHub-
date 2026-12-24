@@ -1,11 +1,13 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
   View,
+  type ScrollViewInstance,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, Chip, Text } from 'react-native-paper';
@@ -40,9 +42,15 @@ export default function BookshelfScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<number | null>(null);
+  const [statusTarget, setStatusTarget] = useState<ShelfItem | null>(null);
+  const [statusSaving, setStatusSaving] = useState(false);
   const loadedOnce = useRef(false);
+  const requestSeq = useRef(0);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent') => {
+    const seq = ++requestSeq.current;
     setError(null);
     if (mode === 'initial') {
       setLoading(true);
@@ -51,14 +59,27 @@ export default function BookshelfScreen() {
     }
     try {
       const data = await shelfApi.list();
+      if (seq !== requestSeq.current) {
+        return;
+      }
       setItems(data);
       loadedOnce.current = true;
     } catch (err) {
-      setError(getErrorMessage(err, '加载书架失败'));
+      if (seq === requestSeq.current) {
+        setError(getErrorMessage(err, '加载书架失败'));
+      }
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (seq === requestSeq.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
+  }, []);
+
+  const invalidatePendingLoad = useCallback(() => {
+    requestSeq.current += 1;
+    setLoading(false);
+    setRefreshing(false);
   }, []);
 
   useFocusEffect(
@@ -81,14 +102,63 @@ export default function BookshelfScreen() {
   }, [items]);
 
   function handleRemove(item: ShelfItem) {
+    if (removingId != null) {
+      return;
+    }
     confirmAction('移出书架', `确定把《${item.book.title}》移出书架吗？`, '移出', async () => {
+      setRemovingId(item.book.id);
       try {
         await shelfApi.remove(item.book.id);
+        invalidatePendingLoad();
         setItems((previous) => previous.filter((entry) => entry.book.id !== item.book.id));
+        showMessage('已移出书架', `《${item.book.title}》已移出书架`);
       } catch (err) {
         showMessage('移出失败', getErrorMessage(err, '请稍后再试'));
+      } finally {
+        setRemovingId(null);
       }
     });
+  }
+
+  async function handleStatusSelect(status: ShelfStatus) {
+    const target = statusTarget;
+    if (!target || statusSaving) {
+      return;
+    }
+    if (target.status === status) {
+      setStatusTarget(null);
+      return;
+    }
+    setStatusSaving(true);
+    try {
+      const updated = await shelfApi.setStatus(target.book.id, status);
+      invalidatePendingLoad();
+      setItems((previous) => [
+        updated,
+        ...previous.filter((entry) => entry.book.id !== target.book.id),
+      ]);
+      setStatusTarget(null);
+      showMessage('已更新阅读状态', `《${target.book.title}》已改为${SHELF_STATUS_LABELS[status]}`);
+    } catch (err) {
+      showMessage('修改失败', getErrorMessage(err, '请稍后再试'));
+    } finally {
+      setStatusSaving(false);
+    }
+  }
+
+  function closeStatusModal() {
+    if (statusSaving) {
+      return;
+    }
+    setStatusTarget(null);
+  }
+
+  function handleFilterChange(next: Filter) {
+    if (next === filter) {
+      return;
+    }
+    setFilter(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
 
   const empty = items.length === 0;
@@ -113,7 +183,7 @@ export default function BookshelfScreen() {
           return (
             <Pressable
               key={item.key}
-              onPress={() => setFilter(item.key)}
+              onPress={() => handleFilterChange(item.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
               style={[styles.filterPill, active && styles.filterPillActive]}
@@ -145,6 +215,7 @@ export default function BookshelfScreen() {
         </View>
       ) : (
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 88 }]}
           refreshControl={
             <RefreshControl
@@ -182,6 +253,9 @@ export default function BookshelfScreen() {
               <Text variant="bodySmall" style={styles.errorText}>
                 换一个筛选，或者去首页继续找书。
               </Text>
+              <Button mode="outlined" onPress={() => handleFilterChange('ALL')}>
+                查看全部
+              </Button>
             </View>
           ) : (
             filtered.map((item) => {
@@ -192,11 +266,19 @@ export default function BookshelfScreen() {
             return (
               <Card key={item.book.id} style={styles.card} mode="outlined">
                 <Card.Content style={styles.cardContent}>
-                  <Pressable onPress={() => router.push(`/book/${item.book.id}`)}>
+                  <Pressable
+                    onPress={() => router.push(`/book/${item.book.id}`)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`查看《${item.book.title}》详情`}
+                  >
                     <BookCover book={item.book} width={68} height={100} radius={10} compact />
                   </Pressable>
                   <View style={styles.info}>
-                    <Pressable onPress={() => router.push(`/book/${item.book.id}`)}>
+                    <Pressable
+                      onPress={() => router.push(`/book/${item.book.id}`)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`查看《${item.book.title}》详情`}
+                    >
                       <Text variant="titleSmall" style={styles.bookTitle} numberOfLines={2}>
                         {item.book.title}
                       </Text>
@@ -205,7 +287,13 @@ export default function BookshelfScreen() {
                       </Text>
                     </Pressable>
                     <View style={styles.metaRow}>
-                      <Chip compact style={styles.statusChip}>
+                      <Chip
+                        compact
+                        style={styles.statusChip}
+                        onPress={() => setStatusTarget(item)}
+                        accessibilityLabel={`修改《${item.book.title}》的阅读状态，当前为${SHELF_STATUS_LABELS[item.status]}`}
+                        accessibilityHint="打开阅读状态选择"
+                      >
                         {SHELF_STATUS_LABELS[item.status]}
                       </Chip>
                       <Text variant="labelSmall" style={styles.progressLabel} numberOfLines={1}>
@@ -219,6 +307,7 @@ export default function BookshelfScreen() {
                         icon="book-open-page-variant-outline"
                         onPress={() => router.push(`/reader/${item.book.id}`)}
                         style={styles.readButton}
+                        accessibilityLabel={`继续阅读《${item.book.title}》`}
                       >
                         继续阅读
                       </Button>
@@ -226,6 +315,9 @@ export default function BookshelfScreen() {
                         compact
                         mode="text"
                         onPress={() => handleRemove(item)}
+                        disabled={removingId != null}
+                        loading={removingId === item.book.id}
+                        accessibilityLabel={`将《${item.book.title}》移出书架`}
                       >
                         移出
                       </Button>
@@ -239,7 +331,63 @@ export default function BookshelfScreen() {
           <BookRecommendations />
         </ScrollView>
       )}
-      <PostFab />
+      {statusTarget === null ? <PostFab /> : null}
+      <Modal
+        transparent
+        animationType="fade"
+        visible={statusTarget !== null}
+        onRequestClose={closeStatusModal}
+      >
+        <View style={styles.modalRoot}>
+          <Pressable
+            style={styles.modalBackdrop}
+            onPress={closeStatusModal}
+            accessibilityRole="button"
+            accessibilityLabel="关闭阅读状态选择"
+          />
+          <View style={styles.modalCard}>
+            <Text variant="titleMedium" style={styles.modalTitle}>
+              修改阅读状态
+            </Text>
+            <Text variant="bodySmall" style={styles.modalSubtitle} numberOfLines={2}>
+              {statusTarget ? `《${statusTarget.book.title}》` : ''}
+            </Text>
+            {(['WANT_TO_READ', 'READING', 'FINISHED'] as ShelfStatus[]).map((status) => {
+              const active = statusTarget?.status === status;
+              return (
+                <Pressable
+                  key={status}
+                  onPress={() => {
+                    void handleStatusSelect(status);
+                  }}
+                  disabled={statusSaving}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: active, disabled: statusSaving }}
+                  accessibilityLabel={`设为${SHELF_STATUS_LABELS[status]}`}
+                  style={({ pressed }) => [
+                    styles.statusOption,
+                    active && styles.statusOptionActive,
+                    pressed && styles.statusOptionPressed,
+                  ]}
+                >
+                  <Text style={[styles.statusOptionLabel, active && styles.statusOptionLabelActive]}>
+                    {SHELF_STATUS_LABELS[status]}
+                  </Text>
+                  {active ? <Text style={styles.statusOptionCheck}>✓</Text> : null}
+                </Pressable>
+              );
+            })}
+            <Button
+              mode="text"
+              onPress={closeStatusModal}
+              disabled={statusSaving}
+              style={styles.modalCancel}
+            >
+              取消
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -370,5 +518,76 @@ const baseStyles = StyleSheet.create({
   },
   readButton: {
     flexShrink: 1,
+  },
+  statusOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+  },
+  statusOptionActive: {
+    backgroundColor: '#dbeafe',
+    borderColor: COLORS.primary,
+  },
+  statusOptionPressed: {
+    opacity: 0.85,
+  },
+  statusOptionLabel: {
+    color: COLORS.text,
+    fontSize: 14,
+  },
+  statusOptionLabelActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  statusOptionCheck: {
+    color: COLORS.primary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  modalRoot: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  modalBackdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 360,
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    shadowColor: '#000000',
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
+  },
+  modalTitle: {
+    fontWeight: '700',
+    color: COLORS.text,
+  },
+  modalSubtitle: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+  },
+  modalCancel: {
+    marginTop: 10,
   },
 });

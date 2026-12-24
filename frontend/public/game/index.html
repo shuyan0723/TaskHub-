@@ -150,6 +150,7 @@
     <!-- ========== 节点剧情 ========== -->
     <section id="screen-story" class="screen hidden story-screen">
       <div id="story-scene-fade" class="story-scene-fade" aria-hidden="true"></div>
+      <div id="story-scrim" class="story-scrim" aria-hidden="true"></div>
       <header class="hud story-hud">
         <span id="story-chapter" class="chapter"></span>
         <span id="story-progress" class="hint"></span>
@@ -168,15 +169,19 @@
         <p id="story-encounter-prompt" class="story-encounter-prompt"></p>
       </div>
 
-      <div id="story-panel" class="story-panel">
+      <div id="story-narration" class="story-narration hidden">
         <p id="story-speaker" class="story-speaker"></p>
         <div id="story-text" class="story-text" aria-live="polite"></div>
-        <div id="story-result" class="story-result hidden">
-          <p id="story-result-text" class="story-result-text"></p>
-          <button id="story-continue-btn" class="btn btn-blood" type="button">继续</button>
-        </div>
+      </div>
+
+      <div id="story-panel" class="story-panel">
         <div id="story-choices" class="story-choices"></div>
         <p id="story-hint" class="story-hint"></p>
+      </div>
+
+      <div id="story-result" class="story-result hidden">
+        <p id="story-result-text" class="story-result-text"></p>
+        <button id="story-continue-btn" class="story-continue-prompt" type="button">轻按屏幕继续</button>
       </div>
     </section>
 
@@ -225,6 +230,7 @@
 
     <div id="toast" class="toast hidden" role="status"></div>
     <div id="fade" class="fade" aria-hidden="true"></div>
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
     <button id="sound-btn" class="sound-btn hidden" type="button" aria-label="关闭音效" aria-pressed="true">声</button>
 
     <div id="loader" class="loader">
