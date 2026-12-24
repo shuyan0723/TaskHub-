@@ -185,7 +185,28 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                 messages.size() == 2
                         && messages.get(0).content().contains("按用户当前问题在站内书库检索「科幻」的结果")
                         && messages.get(0).content().contains(sciFiTitle)
+                        && messages.get(0).content().contains("标签：科幻")
+                        && !messages.get(0).content().contains("Science fiction")
         ));
+    }
+
+    @Test
+    void fallbackUsesChineseTagLabels() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        addToShelf(auth, saveBook("中文标签书架" + suffix, "zh", "Novels").getId());
+        saveBook("中文标签候选" + suffix, "zh", "Novels");
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"帮我推荐几本书\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("同主题：小说")))
+                .andExpect(jsonPath("$.data.reply", not(containsString("Novels"))));
     }
 
     @Test
@@ -268,6 +289,57 @@ class AiApiIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(jsonPath("$.data.fallback").value(true))
                 .andExpect(jsonPath("$.data.reply", containsString(oldest)))
                 .andExpect(jsonPath("$.data.reply", not(containsString(newest))));
+    }
+
+    @Test
+    void fallbackDetailResolvesLongestTitleAndKeepsConversationContext() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        Book journey = saveBook("西游记", "zh", null);
+        journey.setDescription("唐僧师徒西天取经的故事。");
+        bookRepository.save(journey);
+        Book laterJourney = saveBook("后西游记", "zh", null);
+        laterJourney.setDescription("唐僧师徒取经归来之后的故事。");
+        bookRepository.save(laterJourney);
+        addToShelf(auth, journey.getId());
+        when(aiClient.chat(anyList())).thenThrow(new AiClientException("AI 服务暂时不可用"));
+
+        MvcResult first = mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"详细讲下后西游记\",\"history\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("《后西游记》是")))
+                .andExpect(jsonPath("$.data.reply", not(containsString("《西游记》是"))))
+                .andReturn();
+        long conversationId = objectMapper
+                .readTree(first.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .path("data").path("conversationId").asLong();
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "message", "我要你详细讲下",
+                                "conversationId", conversationId,
+                                "history", java.util.List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("后西游记")))
+                .andExpect(jsonPath("$.data.reply", not(containsString("暂时没有找到和这个问题直接相关"))));
+
+        mockMvc.perform(post("/api/ai/chat")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "message", "你没有上下文吗",
+                                "conversationId", conversationId,
+                                "history", java.util.List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.fallback").value(true))
+                .andExpect(jsonPath("$.data.reply", containsString("记得")))
+                .andExpect(jsonPath("$.data.reply", containsString("后西游记")));
     }
 
     @Test
