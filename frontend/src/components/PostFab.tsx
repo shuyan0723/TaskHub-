@@ -23,7 +23,7 @@ export function PostFab() {
       hitSlop={8}
       style={({ pressed }) => [
         styles.fab,
-        { bottom: insets.bottom + 18 },
+        { bottom: insets.bottom + 16 },
         pressed && styles.fabPressed,
       ]}
     >
@@ -33,7 +33,7 @@ export function PostFab() {
         end={{ x: 1, y: 1 }}
         style={styles.gradient}
       >
-        <MaterialCommunityIcons name="pencil-plus" size={25} color="#ffffff" />
+        <MaterialCommunityIcons name="pencil-plus" size={20} color="#ffffff" />
       </LinearGradient>
     </Pressable>
   );
@@ -44,27 +44,27 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 16,
     zIndex: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 18,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#2563eb',
     shadowColor: '#1d4ed8',
-    shadowOpacity: 0.32,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 10,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
   },
   gradient: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 18,
+    borderRadius: 22,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.3)',
     overflow: 'hidden',
   },
   fabPressed: {
     opacity: 0.9,
-    transform: [{ scale: 0.95 }],
+    transform: [{ scale: 0.94 }],
   },
 });
