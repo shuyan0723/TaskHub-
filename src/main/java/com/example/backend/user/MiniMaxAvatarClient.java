@@ -45,14 +45,15 @@ public class MiniMaxAvatarClient implements AvatarImageClient {
 
     public MiniMaxAvatarClient(
             @Value("${MINIMAX_API_BASE_URL:https://api.minimax.chat/v1}") String baseUrl,
-            @Value("${MINIMAX_API_KEY:}") String apiKey,
+            @Value("${MINIMAX_AVATAR_API_KEY:}") String avatarApiKey,
+            @Value("${MINIMAX_API_KEY:}") String legacyApiKey,
             @Value("${MINIMAX_IMAGE_MODEL:image-01}") String model,
             @Value("${MINIMAX_API_PROXY:}") String proxy,
             @Value("${MINIMAX_API_TIMEOUT_SECONDS:90}") int timeoutSeconds) {
         String normalizedBaseUrl = baseUrl.endsWith("/")
                 ? baseUrl.substring(0, baseUrl.length() - 1)
                 : baseUrl;
-        this.apiKey = resolveApiKey(apiKey);
+        this.apiKey = resolveApiKey(avatarApiKey, legacyApiKey);
         this.model = model;
 
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
@@ -81,37 +82,58 @@ public class MiniMaxAvatarClient implements AvatarImageClient {
 
     /**
      * 优先读取环境变量 / 启动参数；本地开发时如果没有设置，再尝试读取项目根目录的 .env.local。
-     * 只读取 MINIMAX_API_KEY，密钥内容不会写入日志。
+     * 优先使用 MINIMAX_AVATAR_API_KEY，兼容旧变量名 MINIMAX_API_KEY；密钥内容不会写入日志。
      */
-    private static String resolveApiKey(String configuredKey) {
-        if (configuredKey != null && !configuredKey.isBlank()) {
-            return configuredKey.trim();
+    private static String resolveApiKey(String avatarApiKey, String legacyApiKey) {
+        String configuredKey = firstNonBlank(avatarApiKey, legacyApiKey);
+        if (!configuredKey.isEmpty()) {
+            return configuredKey;
         }
         Path envFile = Path.of(".env.local");
         if (!Files.isRegularFile(envFile)) {
             return "";
         }
         try {
+            String avatarFileValue = "";
+            String legacyFileValue = "";
             for (String line : Files.readAllLines(envFile, StandardCharsets.UTF_8)) {
                 String trimmed = line.trim();
-                if (!trimmed.startsWith("MINIMAX_API_KEY=")) {
-                    continue;
-                }
-                String value = trimmed.substring("MINIMAX_API_KEY=".length()).trim();
-                if (value.length() >= 2
-                        && ((value.startsWith("\"") && value.endsWith("\""))
-                        || (value.startsWith("'") && value.endsWith("'")))) {
-                    value = value.substring(1, value.length() - 1);
-                }
-                if (!value.isBlank()) {
-                    log.info("MiniMax image client loaded MINIMAX_API_KEY from .env.local");
-                    return value.trim();
+                if (trimmed.startsWith("MINIMAX_AVATAR_API_KEY=")) {
+                    avatarFileValue = stripQuotes(
+                            trimmed.substring("MINIMAX_AVATAR_API_KEY=".length()));
+                } else if (trimmed.startsWith("MINIMAX_API_KEY=")) {
+                    legacyFileValue = stripQuotes(trimmed.substring("MINIMAX_API_KEY=".length()));
                 }
             }
+            String fileValue = firstNonBlank(avatarFileValue, legacyFileValue);
+            if (!fileValue.isEmpty()) {
+                log.info("MiniMax image client loaded API key from .env.local");
+            }
+            return fileValue;
         } catch (IOException ex) {
-            log.warn("Failed to read .env.local for MINIMAX_API_KEY: {}", ex.getMessage());
+            log.warn("Failed to read MiniMax API key from .env.local: {}", ex.getMessage());
         }
         return "";
+    }
+
+    private static String firstNonBlank(String first, String second) {
+        if (first != null && !first.isBlank()) {
+            return first.trim();
+        }
+        if (second != null && !second.isBlank()) {
+            return second.trim();
+        }
+        return "";
+    }
+
+    private static String stripQuotes(String rawValue) {
+        String value = rawValue.trim();
+        if (value.length() >= 2
+                && ((value.startsWith("\"") && value.endsWith("\""))
+                || (value.startsWith("'") && value.endsWith("'")))) {
+            return value.substring(1, value.length() - 1).trim();
+        }
+        return value;
     }
 
     @Override
