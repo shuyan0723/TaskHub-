@@ -6,9 +6,12 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Button, Card, Text } from 'react-native-paper';
 
 import { mallApi } from '@/api/mall';
+import { getMallProductMedia } from '@/components/mallProductMedia';
+import { useRewardAccent } from '@/components/rewardAccent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { MallOrder } from '@/types/mall';
@@ -29,6 +32,7 @@ function formatTime(value: string): string {
 
 export function RewardOrders() {
   const styles = useThemedStyles(baseStyles);
+  const accent = useRewardAccent();
   const [orders, setOrders] = useState<MallOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -58,7 +62,7 @@ export function RewardOrders() {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={accent.link} />
       </View>
     );
   }
@@ -70,6 +74,8 @@ export function RewardOrders() {
         <Text style={styles.stateText}>{error}</Text>
         <Button
           mode="contained"
+          buttonColor={accent.primary}
+          textColor={accent.onPrimary}
           onPress={() => {
             void load('initial');
           }}
@@ -101,11 +107,12 @@ export function RewardOrders() {
         <Card style={styles.orderCard} mode="outlined">
           <Card.Content>
             <View style={styles.orderTop}>
-              <View style={[styles.orderIcon, { backgroundColor: `${item.productColor}1F` }]}>
-                <MaterialCommunityIcons
-                  name={item.productIcon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
-                  size={26}
-                  color={item.productColor}
+              <View style={styles.orderIcon}>
+                <Image
+                  source={getMallProductMedia(item.productIcon).source}
+                  style={styles.orderImage}
+                  contentFit="cover"
+                  transition={150}
                 />
               </View>
               <View style={styles.orderInfo}>
@@ -189,11 +196,14 @@ const baseStyles = StyleSheet.create({
     gap: 12,
   },
   orderIcon: {
-    width: 50,
-    height: 50,
-    borderRadius: 15,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    overflow: 'hidden',
+  },
+  orderImage: {
+    width: '100%',
+    height: '100%',
   },
   orderInfo: {
     flex: 1,

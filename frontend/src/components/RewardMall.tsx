@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,9 +8,12 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Image } from 'expo-image';
 import { Button, Card, Text, TextInput } from 'react-native-paper';
 
 import { mallApi } from '@/api/mall';
+import { getMallProductMedia } from '@/components/mallProductMedia';
+import { useRewardAccent, type RewardAccent } from '@/components/rewardAccent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { MallProduct } from '@/types/mall';
@@ -35,8 +38,86 @@ function formatCoins(value: number): string {
   return value.toLocaleString('zh-CN');
 }
 
+function splitIntoColumns(products: MallProduct[]): [MallProduct[], MallProduct[]] {
+  const columns: [MallProduct[], MallProduct[]] = [[], []];
+  const heights = [0, 0];
+  for (const product of products) {
+    const target = heights[0] <= heights[1] ? 0 : 1;
+    columns[target].push(product);
+    heights[target] += 1 / getMallProductMedia(product.icon).aspectRatio + 1.1;
+  }
+  return columns;
+}
+
+function MallProductCard({
+  product,
+  coinBalance,
+  onBuy,
+  styles,
+  accent,
+}: {
+  product: MallProduct;
+  coinBalance: number;
+  onBuy: (product: MallProduct) => void;
+  styles: typeof baseStyles;
+  accent: RewardAccent;
+}) {
+  const media = getMallProductMedia(product.icon);
+  const productMaxCoins = maxCoinsFor(product, coinBalance);
+
+  return (
+    <Card style={styles.productCard} mode="outlined">
+      <Pressable
+        onPress={() => onBuy(product)}
+        accessibilityRole="button"
+        accessibilityLabel={`查看 ${product.name}`}
+        style={({ pressed }) => [styles.productImagePressable, pressed && styles.productImagePressed]}
+      >
+        <Image
+          source={media.source}
+          style={[styles.productImage, { aspectRatio: media.aspectRatio }]}
+          contentFit="cover"
+          transition={180}
+        />
+        <View style={[styles.categoryPill, { backgroundColor: accent.primary }]}>
+          <Text style={[styles.categoryPillText, { color: accent.onPrimary }]}>
+            {product.category}
+          </Text>
+        </View>
+      </Pressable>
+      <View style={styles.productBody}>
+        <Text style={styles.productName} numberOfLines={2}>
+          {product.name}
+        </Text>
+        <Text style={styles.productDescription} numberOfLines={2}>
+          {product.description ?? ''}
+        </Text>
+        <View style={styles.productMetaRow}>
+          <Text style={styles.productPrice}>{formatYuan(product.priceCents)}</Text>
+          <Text style={styles.productCoinHint} numberOfLines={1}>
+            最高可用 {formatCoins(productMaxCoins)} 金币
+          </Text>
+        </View>
+        <Button
+          compact
+          mode="contained-tonal"
+          buttonColor={accent.soft}
+          textColor={accent.onSoft}
+          onPress={() => onBuy(product)}
+          style={styles.cardBuyButton}
+          contentStyle={styles.cardBuyContent}
+          labelStyle={styles.cardBuyLabel}
+        >
+          购买
+        </Button>
+      </View>
+    </Card>
+  );
+}
+
 export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   const styles = useThemedStyles(baseStyles);
+  const accent = useRewardAccent();
   const [products, setProducts] = useState<MallProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -66,6 +147,8 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   useEffect(() => {
     void load('initial');
   }, [load]);
+
+  const columns = useMemo(() => splitIntoColumns(products), [products]);
 
   function openCheckout(product: MallProduct) {
     setSelected(product);
@@ -115,6 +198,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
 
   if (selected) {
     const maxCoins = maxCoinsFor(selected, coinBalance);
+    const media = getMallProductMedia(selected.icon);
     const parsedCoins = Number(coinsInput || '0');
     const validCoins = Number.isFinite(parsedCoins) ? Math.max(0, parsedCoins) : 0;
     const discountCents = Math.min(
@@ -135,27 +219,34 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
           accessibilityLabel="返回福利商城"
           style={styles.backRow}
         >
-          <MaterialCommunityIcons name="chevron-left" size={22} color={COLORS.primary} />
-          <Text style={styles.backText}>返回福利商城</Text>
+          <MaterialCommunityIcons name="chevron-left" size={22} color={accent.link} />
+          <Text style={[styles.backText, { color: accent.link }]}>返回福利商城</Text>
         </Pressable>
 
         <Card style={styles.checkoutCard} mode="outlined">
-          <Card.Content>
-            <View style={styles.productTop}>
-              <View style={[styles.productIcon, { backgroundColor: `${selected.color}1F` }]}>
-                <MaterialCommunityIcons
-                  name={selected.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
-                  size={30}
-                  color={selected.color}
-                />
-              </View>
-              <View style={styles.productInfo}>
-                <Text style={styles.productCategory}>{selected.category}</Text>
-                <Text variant="titleLarge" style={styles.checkoutName}>
-                  {selected.name}
-                </Text>
-              </View>
+          <View style={styles.checkoutHero}>
+            <Image
+              source={media.source}
+              style={styles.checkoutImage}
+              contentFit="cover"
+              transition={180}
+            />
+            <View
+              style={[
+                styles.categoryPill,
+                styles.checkoutCategoryPill,
+                { backgroundColor: accent.primary },
+              ]}
+            >
+              <Text style={[styles.categoryPillText, { color: accent.onPrimary }]}>
+                {selected.category}
+              </Text>
             </View>
+          </View>
+          <Card.Content>
+            <Text variant="titleLarge" style={styles.checkoutName}>
+              {selected.name}
+            </Text>
             <Text style={styles.checkoutDescription}>{selected.description}</Text>
 
             <View style={styles.priceRow}>
@@ -164,7 +255,9 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
             </View>
             <View style={styles.priceRow}>
               <Text style={styles.muted}>我的金币</Text>
-              <Text style={styles.balanceValue}>{formatCoins(coinBalance)} 金币</Text>
+              <Text style={[styles.balanceValue, { color: accent.link }]}>
+                {formatCoins(coinBalance)} 金币
+              </Text>
             </View>
             <View style={styles.priceRow}>
               <Text style={styles.muted}>本商品最高抵扣</Text>
@@ -187,7 +280,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
               disabled={submitting}
               style={styles.coinInput}
               outlineColor={COLORS.border}
-              activeOutlineColor={COLORS.primary}
+              activeOutlineColor={accent.link}
               right={<TextInput.Affix text="金币" />}
             />
             <View style={styles.quickRow}>
@@ -196,6 +289,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
                 mode="text"
                 disabled={submitting || maxCoins === 0}
                 onPress={() => setCoinsInput(String(maxCoins))}
+                textColor={accent.link}
               >
                 最多抵扣
               </Button>
@@ -204,6 +298,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
                 mode="text"
                 disabled={submitting}
                 onPress={() => setCoinsInput('0')}
+                textColor={accent.link}
               >
                 不使用金币
               </Button>
@@ -228,6 +323,8 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
               mode="contained"
               loading={submitting}
               disabled={submitting}
+              buttonColor={accent.primary}
+              textColor={accent.onPrimary}
               onPress={() => {
                 void handleBuy();
               }}
@@ -251,32 +348,50 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
           onRefresh={() => {
             void load('refresh');
           }}
-          tintColor={COLORS.primary}
+          colors={[accent.link]}
+          tintColor={accent.link}
         />
       }
     >
-      <View style={styles.walletBanner}>
-        <View>
-          <Text style={styles.walletLabel}>我的金币</Text>
-          <Text style={styles.walletValue}>{formatCoins(coinBalance)}</Text>
-          <Text style={styles.walletHint}>
-            约 {formatYuan(Math.floor(coinBalance / 10))} · 购买时可抵扣部分现金
-          </Text>
+      <View style={styles.walletCard}>
+        <View style={styles.walletGlow} />
+        <View style={styles.walletHeader}>
+          <View style={styles.walletTitleGroup}>
+            <View style={styles.walletIconBadge}>
+              <MaterialCommunityIcons
+                name="hand-coin-outline"
+                size={18}
+                color={accent.gold}
+              />
+            </View>
+            <Text style={styles.walletLabel}>我的金币</Text>
+          </View>
+          <View style={styles.walletCashPill}>
+            <Text style={styles.walletCash}>
+              ≈ {formatYuan(Math.floor(coinBalance / 10))}
+            </Text>
+          </View>
         </View>
-        <MaterialCommunityIcons name="hand-coin-outline" size={36} color="#fde68a" />
+        <View style={styles.walletValueRow}>
+          <Text style={styles.walletValue}>{formatCoins(coinBalance)}</Text>
+          <Text style={styles.walletUnit}>金币</Text>
+        </View>
+        <Text style={styles.walletHint}>下单时可抵扣部分现金</Text>
       </View>
       <Text style={styles.tipText}>
         福利商城使用金币抵扣部分金额，剩余金额为演示支付。
       </Text>
 
       {loading ? (
-        <ActivityIndicator size="large" color={COLORS.primary} style={styles.loader} />
+        <ActivityIndicator size="large" color={accent.link} style={styles.loader} />
       ) : error ? (
         <View style={styles.stateBox}>
           <Text style={styles.stateTitle}>商品加载失败</Text>
           <Text style={styles.stateText}>{error}</Text>
           <Button
             mode="contained"
+            buttonColor={accent.primary}
+            textColor={accent.onPrimary}
             onPress={() => {
               void load('initial');
             }}
@@ -290,44 +405,22 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
           <Text style={styles.stateText}>稍后再来看看吧。</Text>
         </View>
       ) : (
-        products.map((product) => {
-          const productMaxCoins = Math.min(product.maxCoins, coinBalance);
-          return (
-            <Card key={product.id} style={styles.productCard} mode="outlined">
-              <Card.Content style={styles.productRow}>
-                <View style={[styles.productIcon, { backgroundColor: `${product.color}1F` }]}>
-                  <MaterialCommunityIcons
-                    name={product.icon as React.ComponentProps<typeof MaterialCommunityIcons>['name']}
-                    size={28}
-                    color={product.color}
-                  />
-                </View>
-                <View style={styles.productInfo}>
-                  <View style={styles.productTopLine}>
-                    <Text style={styles.productCategory}>{product.category}</Text>
-                    <Text style={styles.productPrice}>{formatYuan(product.priceCents)}</Text>
-                  </View>
-                  <Text style={styles.productName}>{product.name}</Text>
-                  <Text style={styles.productDescription} numberOfLines={2}>
-                    {product.description}
-                  </Text>
-                  <View style={styles.productBottomLine}>
-                    <Text style={styles.coinHint} numberOfLines={1}>
-                      最高可用 {formatCoins(productMaxCoins)} 金币
-                    </Text>
-                    <Button
-                      compact
-                      mode="contained-tonal"
-                      onPress={() => openCheckout(product)}
-                    >
-                      购买
-                    </Button>
-                  </View>
-                </View>
-              </Card.Content>
-            </Card>
-          );
-        })
+        <View style={styles.masonry}>
+          {columns.map((column, columnIndex) => (
+            <View key={columnIndex} style={styles.masonryColumn}>
+              {column.map((product) => (
+                <MallProductCard
+                  key={product.id}
+                  product={product}
+                  coinBalance={coinBalance}
+                  onBuy={openCheckout}
+                  styles={styles}
+                  accent={accent}
+                />
+              ))}
+            </View>
+          ))}
+        </View>
       )}
     </ScrollView>
   );
@@ -347,33 +440,82 @@ const baseStyles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 30,
   },
-  walletBanner: {
+  walletCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 18,
+    overflow: 'hidden',
+  },
+  walletGlow: {
+    position: 'absolute',
+    width: 180,
+    height: 180,
+    borderRadius: 90,
+    backgroundColor: '#fef3c7',
+    right: -70,
+    top: -90,
+  },
+  walletHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: 18,
-    borderRadius: 18,
-    backgroundColor: '#1d4ed8',
+  },
+  walletTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  walletIconBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: '#fef3c7',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   walletLabel: {
-    color: '#dbeafe',
-    fontSize: 13,
+    color: COLORS.textMuted,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  walletCashPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#fef3c7',
+  },
+  walletCash: {
+    color: '#b45309',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  walletValueRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginTop: 10,
   },
   walletValue: {
-    marginTop: 4,
-    color: '#ffffff',
-    fontSize: 32,
+    color: COLORS.text,
+    fontSize: 38,
     fontWeight: '800',
-    lineHeight: 38,
+    letterSpacing: -0.5,
+  },
+  walletUnit: {
+    marginLeft: 6,
+    marginBottom: 7,
+    color: COLORS.textMuted,
+    fontSize: 13,
   },
   walletHint: {
-    marginTop: 4,
-    color: '#dbeafe',
+    marginTop: 2,
+    color: COLORS.textMuted,
     fontSize: 12,
   },
   tipText: {
     marginTop: 12,
-    marginBottom: 8,
+    marginBottom: 12,
     color: COLORS.textMuted,
     fontSize: 12,
     lineHeight: 18,
@@ -397,82 +539,113 @@ const baseStyles = StyleSheet.create({
     color: COLORS.textMuted,
     textAlign: 'center',
   },
-  productCard: {
-    marginBottom: 12,
-    backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
-    borderRadius: 16,
-  },
-  productRow: {
+  masonry: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: 12,
   },
-  productIcon: {
-    width: 54,
-    height: 54,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  productInfo: {
+  masonryColumn: {
     flex: 1,
+    gap: 12,
   },
-  productTopLine: {
+  productCard: {
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  productImagePressable: {
+    width: '100%',
+  },
+  productImagePressed: {
+    opacity: 0.92,
+  },
+  productImage: {
+    width: '100%',
+    backgroundColor: '#e2e8f0',
+  },
+  categoryPill: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  categoryPillText: {
+    fontSize: 10,
+    fontWeight: '700',
+  },
+  productBody: {
+    padding: 12,
+  },
+  productName: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 19,
+  },
+  productDescription: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  productMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
-  },
-  productCategory: {
-    color: COLORS.primary,
-    fontSize: 11,
-    fontWeight: '700',
+    gap: 4,
+    marginTop: 8,
   },
   productPrice: {
     color: COLORS.text,
     fontSize: 15,
     fontWeight: '800',
   },
-  productName: {
-    marginTop: 4,
-    color: COLORS.text,
-    fontSize: 16,
+  productCoinHint: {
+    flexShrink: 1,
+    color: '#b45309',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  cardBuyButton: {
+    width: '100%',
+    marginTop: 10,
+    borderRadius: 10,
+  },
+  cardBuyContent: {
+    height: 34,
+  },
+  cardBuyLabel: {
+    fontSize: 13,
     fontWeight: '700',
   },
-  productDescription: {
-    marginTop: 4,
-    color: COLORS.textMuted,
-    fontSize: 12,
-    lineHeight: 18,
+  checkoutHero: {
+    height: 190,
+    backgroundColor: '#e2e8f0',
   },
-  productBottomLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 8,
-    gap: 8,
+  checkoutImage: {
+    width: '100%',
+    height: '100%',
   },
-  coinHint: {
-    flex: 1,
-    color: '#b45309',
-    fontSize: 11,
-  },
-  productTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  checkoutCategoryPill: {
+    top: 12,
+    left: 12,
   },
   checkoutCard: {
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderRadius: 18,
+    overflow: 'hidden',
   },
   checkoutName: {
+    marginTop: 14,
     fontWeight: '700',
     color: COLORS.text,
   },
   checkoutDescription: {
-    marginTop: 14,
+    marginTop: 8,
     color: COLORS.textMuted,
     lineHeight: 20,
   },
@@ -491,7 +664,6 @@ const baseStyles = StyleSheet.create({
     fontWeight: '700',
   },
   balanceValue: {
-    color: COLORS.primary,
     fontWeight: '700',
   },
   checkoutLabel: {
@@ -556,7 +728,6 @@ const baseStyles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   backText: {
-    color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
   },
