@@ -154,6 +154,11 @@ button:focus-visible {
   animation: screen-in 0.55s ease both;
 }
 
+.screen-story-end {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 @keyframes screen-in {
   from {
     opacity: 0;
@@ -1147,6 +1152,10 @@ button:focus-visible {
   line-height: 1.9;
   color: #b8a68c;
   white-space: pre-line;
+}
+
+.end-summary p {
+  margin: 0 0 10px;
 }
 
 .end-note {

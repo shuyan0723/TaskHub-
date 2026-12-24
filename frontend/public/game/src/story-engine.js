@@ -1399,11 +1399,12 @@
     }
     els.endTag.textContent = ending.tag || '主线结局';
     els.endTitle.textContent = ending.title || '';
-    setParagraphs(els.endSummary, [ending.text || '']);
+    setParagraphs(els.endSummary, Array.isArray(ending.text) ? ending.text : [ending.text || '']);
     var seen = markSeen('main', ending.id);
     els.endNote.textContent =
       '主线结局 · 已收集 ' + seen.main.length + ' / ' + endings.main.length +
-      ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length;
+      ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length +
+      ' · 全书终';
     if (window.JinYe) {
       window.JinYe.showScreen('storyEnd');
       if (window.JinYe.AudioFX && window.JinYe.AudioFX.transition) {
