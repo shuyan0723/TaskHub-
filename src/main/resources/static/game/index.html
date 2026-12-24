@@ -149,6 +149,7 @@
 
     <!-- ========== 节点剧情 ========== -->
     <section id="screen-story" class="screen hidden story-screen">
+      <div id="story-scene-fade" class="story-scene-fade" aria-hidden="true"></div>
       <header class="hud story-hud">
         <span id="story-chapter" class="chapter"></span>
         <span id="story-progress" class="hint"></span>
@@ -160,7 +161,14 @@
         <img id="story-portrait" class="story-portrait" alt="">
       </div>
 
-      <div class="story-panel">
+      <div id="story-encounter" class="story-encounter hidden">
+        <button id="story-character-btn" class="story-character-btn" type="button" aria-label="点击人物交谈">
+          <img id="story-character" class="story-character" alt="">
+        </button>
+        <p id="story-encounter-prompt" class="story-encounter-prompt"></p>
+      </div>
+
+      <div id="story-panel" class="story-panel">
         <p id="story-speaker" class="story-speaker"></p>
         <div id="story-text" class="story-text" aria-live="polite"></div>
         <div id="story-result" class="story-result hidden">

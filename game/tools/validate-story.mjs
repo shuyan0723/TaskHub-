@@ -9,6 +9,8 @@ const readJson = (name) => JSON.parse(fs.readFileSync(path.join(storyDir, name),
 const manifest = readJson('index.json');
 const clues = readJson('clues.json');
 const endings = readJson('endings.json');
+const voices = readJson(manifest.voicesFile || 'voices.json');
+const voiceDir = path.join(root, 'src', 'main', 'resources', 'static', 'game', 'assets', 'audio', 'voice');
 const nodes = {};
 const chapterByNode = {};
 const finalChapters = [];
@@ -37,6 +39,15 @@ for (const [id, node] of Object.entries(nodes)) {
   if (!Array.isArray(node.choices) || node.choices.length !== 3) {
     errors.push(`${id}: must have exactly 3 choices`);
     continue;
+  }
+  const characterNode = Boolean(node.portrait) && node.speaker && node.speaker !== '旁白';
+  const voiceFile = voices[id];
+  if (!voiceFile) {
+    if (characterNode) {
+      errors.push(`${id}: missing character voice`);
+    }
+  } else if (!fs.existsSync(path.join(voiceDir, voiceFile))) {
+    errors.push(`${id}: voice file not found ${voiceFile}`);
   }
   for (const [index, choice] of node.choices.entries()) {
     if (!choice.text) {
