@@ -38,10 +38,14 @@ public class UserController {
 
     private final UserService userService;
     private final AvatarStorageService avatarStorageService;
+    private final AvatarGenerationService avatarGenerationService;
 
-    public UserController(UserService userService, AvatarStorageService avatarStorageService) {
+    public UserController(UserService userService,
+                          AvatarStorageService avatarStorageService,
+                          AvatarGenerationService avatarGenerationService) {
         this.userService = userService;
         this.avatarStorageService = avatarStorageService;
+        this.avatarGenerationService = avatarGenerationService;
     }
 
     @Operation(summary = "获取当前登录用户")
@@ -85,5 +89,15 @@ public class UserController {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         return ApiResponse.ok(avatarStorageService.upload(loginUser.getUserId(), file));
+    }
+
+    @Operation(summary = "根据阅读喜好生成 AI 头像")
+    @PostMapping("/me/avatar/ai")
+    public ApiResponse<UserResponse> generateAvatar(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser) {
+        if (loginUser == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        return ApiResponse.ok(avatarGenerationService.generate(loginUser.getUserId()));
     }
 }

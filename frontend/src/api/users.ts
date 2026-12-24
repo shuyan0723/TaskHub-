@@ -1,4 +1,4 @@
-import { post, put } from './http';
+import { post, put, request } from './http';
 import type { ChangePasswordInput, UpdateProfileInput, User } from '@/types/user';
 
 export const usersApi = {
@@ -6,4 +6,10 @@ export const usersApi = {
   changePassword: (input: ChangePasswordInput) =>
     put<void>('/api/users/me/password', input),
   uploadAvatar: (formData: FormData) => post<User>('/api/users/me/avatar', formData),
+  generateAvatar: () =>
+    request<User>({
+      method: 'POST',
+      url: '/api/users/me/avatar/ai',
+      timeout: 120000,
+    }),
 };

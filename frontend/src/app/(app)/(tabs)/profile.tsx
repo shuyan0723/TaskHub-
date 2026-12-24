@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { Avatar, Card, Text } from 'react-native-paper';
@@ -11,7 +12,6 @@ import { postsApi } from '@/api/posts';
 import { rewardsApi } from '@/api/rewards';
 import { shelfApi } from '@/api/shelf';
 import { useAuth } from '@/auth/AuthContext';
-import { PostFab } from '@/components/PostFab';
 import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
 import { useThemedStyles } from '@/themedStyles';
@@ -397,7 +397,26 @@ export default function ProfileScreen() {
       </Card>
 
       </ScrollView>
-      <PostFab />
+      <Pressable
+        onPress={() => router.push('/post-create')}
+        accessibilityRole="button"
+        accessibilityLabel="发帖子"
+        hitSlop={8}
+        style={({ pressed }) => [
+          styles.postFab,
+          { bottom: insets.bottom + 16 },
+          pressed && styles.postFabPressed,
+        ]}
+      >
+        <LinearGradient
+          colors={isDark ? ['#3b82f6', '#6366f1'] : ['#2563eb', '#4f46e5']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.postFabGradient}
+        >
+          <MaterialCommunityIcons name="pencil-plus" size={20} color="#ffffff" />
+        </LinearGradient>
+      </Pressable>
     </View>
   );
 }
@@ -415,6 +434,33 @@ const baseStyles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.85,
+  },
+  postFab: {
+    position: 'absolute',
+    right: 16,
+    zIndex: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#2563eb',
+    shadowColor: '#1d4ed8',
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  postFabGradient: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.3)',
+    overflow: 'hidden',
+  },
+  postFabPressed: {
+    opacity: 0.9,
+    transform: [{ scale: 0.94 }],
   },
   title: {
     fontWeight: '700',
