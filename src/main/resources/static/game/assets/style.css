@@ -1422,3 +1422,165 @@ button:focus-visible {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ---------- Cinematic scene reveal / character encounter ---------- */
+
+.story-scene-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #050506;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.story-scene-fade.is-revealing {
+  animation: story-scene-reveal 0.52s ease both;
+}
+
+@keyframes story-scene-reveal {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.story-panel.is-entering {
+  animation: story-panel-enter 0.38s ease both;
+}
+
+@keyframes story-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.story-text.is-typing::after {
+  content: "▌";
+  margin-left: 2px;
+  color: #c25a4d;
+  animation: story-type-cursor 0.85s steps(1) infinite;
+}
+
+@keyframes story-type-cursor {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.story-encounter {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding-top: calc(82px + env(safe-area-inset-top));
+  pointer-events: none;
+}
+
+.story-character-btn {
+  position: relative;
+  display: block;
+  width: min(76vw, 336px);
+  height: min(60vh, 506px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-mask-image: radial-gradient(ellipse at 50% 44%, #000 56%, transparent 89%);
+  mask-image: radial-gradient(ellipse at 50% 44%, #000 56%, transparent 89%);
+  filter: drop-shadow(0 28px 42px rgba(0, 0, 0, 0.86));
+  animation: story-character-enter 0.55s ease both;
+}
+
+.story-character-btn:active {
+  transform: scale(0.985);
+}
+
+.story-character {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 16%;
+  filter: saturate(0.86) contrast(1.06);
+}
+
+@keyframes story-character-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.story-encounter.is-talking .story-character-btn {
+  animation: story-character-talk 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes story-character-talk {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-2px) scale(1.012);
+  }
+}
+
+.story-encounter-prompt {
+  position: relative;
+  z-index: 2;
+  margin: 8px 0 0;
+  padding: 7px 14px;
+  border: 1px solid rgba(197, 23, 34, 0.32);
+  background: rgba(8, 6, 7, 0.6);
+  color: #d8b79a;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-shadow: 0 1px 6px #000;
+  animation: story-prompt-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes story-prompt-pulse {
+  0%,
+  100% {
+    opacity: 0.68;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (max-height: 700px) {
+  .story-encounter {
+    padding-top: calc(74px + env(safe-area-inset-top));
+  }
+
+  .story-character-btn {
+    height: min(56vh, 430px);
+  }
+
+  .story-encounter-prompt {
+    margin-top: 4px;
+    font-size: 13px;
+  }
+}

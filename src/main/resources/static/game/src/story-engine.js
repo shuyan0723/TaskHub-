@@ -26,6 +26,12 @@
     continueBtn: document.getElementById('story-continue-btn'),
     choices: document.getElementById('story-choices'),
     hint: document.getElementById('story-hint'),
+    panel: document.getElementById('story-panel'),
+    sceneFade: document.getElementById('story-scene-fade'),
+    encounter: document.getElementById('story-encounter'),
+    characterBtn: document.getElementById('story-character-btn'),
+    characterImg: document.getElementById('story-character'),
+    encounterPrompt: document.getElementById('story-encounter-prompt'),
 
     deathTag: document.getElementById('death-tag'),
     deathTitle: document.getElementById('death-title'),
@@ -50,11 +56,19 @@
   var clues = {};
   var endings = { main: [], death: [], chapterEnds: {} };
   var loadPromise = null;
+  var voices = {};
   var state = createState();
   var currentNodeId = null;
+  var currentNode = null;
   var pendingNext = null;
   var pendingNextChapter = null;
   var busy = false;
+  var typingTimer = null;
+  var typingDelayTimer = null;
+  var typingRun = 0;
+  var encounterOpen = false;
+  var SCENE_REVEAL_DELAY = 520;
+  var TYPE_SPEED = 24;
 
   function createState() {
     return {
@@ -145,6 +159,9 @@
         return Promise.all([
           fetchJson(manifest.cluesFile || 'clues.json'),
           fetchJson(manifest.endingsFile || 'endings.json'),
+          fetchJson(manifest.voicesFile || 'voices.json').catch(function () {
+            return {};
+          }),
           Promise.all(
             manifest.chapters.map(function (info) {
               return fetchJson(info.file).then(function (chapter) {
@@ -155,14 +172,15 @@
         ]).then(function (results) {
           clues = results[0] || {};
           endings = results[1] || { main: [], death: [], chapterEnds: {} };
+          voices = results[2] && typeof results[2] === 'object' ? results[2] : {};
           endings.main = Array.isArray(endings.main) ? endings.main : [];
           endings.death = Array.isArray(endings.death) ? endings.death : [];
           endings.chapterEnds = endings.chapterEnds || {};
-          chapterOrder = results[2].map(function (entry) {
+          chapterOrder = results[3].map(function (entry) {
             return entry.info.id || entry.chapter.id;
           });
 
-          results[2].forEach(function (entry) {
+          results[3].forEach(function (entry) {
             var chapter = entry.chapter;
             var chapterId = entry.info.id || chapter.id;
             chapters[chapterId] = {
@@ -182,6 +200,7 @@
 
           validateStory();
           preloadPortraits();
+          preloadStoryVoices();
           refreshContinueButton();
         });
       })
@@ -276,6 +295,25 @@
       var image = new Image();
       image.src = IMAGE_BASE + portrait + '.jpg';
     });
+  }
+
+  function preloadStoryVoices() {
+    if (!window.JinYe || !window.JinYe.preloadVoiceFiles) {
+      return;
+    }
+    var files = [];
+    var loaded = {};
+    Object.keys(voices).forEach(function (nodeId) {
+      var file = voices[nodeId];
+      if (typeof file !== 'string' || !file || loaded[file]) {
+        return;
+      }
+      loaded[file] = true;
+      files.push(file);
+    });
+    if (files.length) {
+      window.JinYe.preloadVoiceFiles(files);
+    }
   }
 
   function readSave() {
@@ -376,29 +414,76 @@
     });
   }
 
-  function renderNode(node, chapter) {
-    els.chapter.textContent = chapter ? chapter.title : '';
-    els.progress.textContent = node.title || '';
-    els.clueCount.textContent = String(state.clues.length);
-    els.speaker.textContent = node.speaker || '旁白';
+  function isEncounterNode(node) {
+    return Boolean(node && node.portrait && node.speaker && node.speaker !== '旁白');
+  }
 
-    if (node.portrait) {
-      els.portrait.src = IMAGE_BASE + node.portrait + '.jpg';
-      els.portrait.alt = node.speaker || '';
-      els.portraitWrap.classList.remove('hidden');
-    } else {
-      els.portrait.removeAttribute('src');
-      els.portraitWrap.classList.add('hidden');
+  function stopNodePlayback() {
+    if (typingTimer) {
+      clearTimeout(typingTimer);
+      typingTimer = null;
     }
+    if (typingDelayTimer) {
+      clearTimeout(typingDelayTimer);
+      typingDelayTimer = null;
+    }
+    typingRun += 1;
+    if (els.text) {
+      els.text.classList.remove('is-typing');
+    }
+    if (window.JinYe && window.JinYe.stopVoice) {
+      window.JinYe.stopVoice();
+    }
+  }
 
-    setParagraphs(els.text, node.text);
-    els.result.classList.add('hidden');
-    els.resultText.textContent = '';
-    els.choices.classList.remove('hidden');
+  function playNodeVoice(node) {
+    if (!node || !window.JinYe || !window.JinYe.playVoice) {
+      return;
+    }
+    var file = voices[node.id];
+    if (typeof file !== 'string' || !file) {
+      return;
+    }
+    window.JinYe.playVoice(file);
+  }
+
+  function playSceneFade() {
+    if (!els.sceneFade) {
+      return;
+    }
+    els.sceneFade.classList.remove('is-revealing');
+    void els.sceneFade.offsetWidth;
+    els.sceneFade.classList.add('is-revealing');
+  }
+
+  function showPanel() {
+    if (!els.panel) {
+      return;
+    }
+    els.panel.classList.remove('hidden');
+    els.panel.classList.remove('is-entering');
+    void els.panel.offsetWidth;
+    els.panel.classList.add('is-entering');
+    window.setTimeout(function () {
+      if (els.panel) {
+        els.panel.classList.remove('is-entering');
+      }
+    }, 420);
+  }
+
+  function clearTyping() {
+    typingRun += 1;
+    if (typingTimer) {
+      clearTimeout(typingTimer);
+      typingTimer = null;
+    }
+    if (els.text) {
+      els.text.classList.remove('is-typing');
+    }
+  }
+
+  function buildChoices(node) {
     els.choices.innerHTML = '';
-    els.hint.classList.remove('hidden');
-    els.hint.textContent = '每个选择都会改变后面的人。';
-
     node.choices.forEach(function (choice, index) {
       var button = document.createElement('button');
       button.type = 'button';
@@ -422,14 +507,159 @@
     });
   }
 
+  function finishTyping(node, runId) {
+    if (runId !== typingRun || node !== currentNode) {
+      return;
+    }
+    typingTimer = null;
+    els.text.classList.remove('is-typing');
+    buildChoices(node);
+    els.choices.classList.remove('hidden');
+    els.hint.classList.remove('hidden');
+  }
+
+  function startTypewriter(node) {
+    clearTyping();
+    var runId = typingRun;
+    var lines = Array.isArray(node.text) ? node.text.slice() : [String(node.text || '')];
+    els.result.classList.add('hidden');
+    els.resultText.textContent = '';
+    els.choices.innerHTML = '';
+    els.choices.classList.add('hidden');
+    els.hint.classList.add('hidden');
+    els.text.innerHTML = '';
+    var paragraphs = lines.map(function (line) {
+      var p = document.createElement('p');
+      els.text.appendChild(p);
+      return p;
+    });
+    els.text.classList.add('is-typing');
+    var lineIndex = 0;
+    var charIndex = 0;
+
+    function step() {
+      if (runId !== typingRun) {
+        return;
+      }
+      if (lineIndex >= lines.length) {
+        finishTyping(node, runId);
+        return;
+      }
+      var line = lines[lineIndex];
+      if (charIndex < line.length) {
+        paragraphs[lineIndex].textContent += line.charAt(charIndex);
+        var ch = line.charAt(charIndex);
+        charIndex += 1;
+        var delay = TYPE_SPEED;
+        if (ch === '。' || ch === '！' || ch === '？' || ch === '…') {
+          delay += 160;
+        } else if (ch === '，' || ch === '；' || ch === '：' || ch === '、') {
+          delay += 60;
+        }
+        typingTimer = window.setTimeout(step, delay);
+      } else {
+        lineIndex += 1;
+        charIndex = 0;
+        typingTimer = window.setTimeout(step, 90);
+      }
+    }
+
+    step();
+  }
+
+  function renderNode(node, chapter) {
+    els.chapter.textContent = chapter ? chapter.title : '';
+    els.progress.textContent = node.title || '';
+    els.clueCount.textContent = String(state.clues.length);
+    els.speaker.textContent = node.speaker || '旁白';
+    els.text.innerHTML = '';
+    els.text.classList.remove('is-typing');
+    els.result.classList.add('hidden');
+    els.resultText.textContent = '';
+    els.choices.innerHTML = '';
+    els.choices.classList.add('hidden');
+    els.hint.classList.add('hidden');
+    els.hint.textContent = '每个选择都会改变后面的人。';
+
+    if (node.portrait && !isEncounterNode(node)) {
+      els.portrait.src = IMAGE_BASE + node.portrait + '.jpg';
+      els.portrait.alt = node.speaker || '';
+      els.portraitWrap.classList.remove('hidden');
+    } else {
+      els.portrait.removeAttribute('src');
+      els.portraitWrap.classList.add('hidden');
+    }
+  }
+
+  function showEncounter(node) {
+    encounterOpen = false;
+    if (els.panel) {
+      els.panel.classList.add('hidden');
+    }
+    if (!els.encounter) {
+      return;
+    }
+    els.encounter.classList.remove('hidden');
+    els.encounter.classList.remove('is-talking');
+    if (els.characterImg) {
+      els.characterImg.src = IMAGE_BASE + node.portrait + '.jpg';
+      els.characterImg.alt = node.speaker || '';
+    }
+    if (els.characterBtn) {
+      els.characterBtn.setAttribute('aria-label', '点击' + (node.speaker || '人物') + '交谈');
+    }
+    if (els.encounterPrompt) {
+      els.encounterPrompt.textContent = '点击' + (node.speaker || '人物') + '，听对方开口';
+      els.encounterPrompt.classList.remove('hidden');
+    }
+  }
+
+  function revealNarratorScene(node) {
+    if (typingDelayTimer) {
+      clearTimeout(typingDelayTimer);
+    }
+    typingDelayTimer = window.setTimeout(function () {
+      typingDelayTimer = null;
+      if (node !== currentNode) {
+        return;
+      }
+      showPanel();
+      startTypewriter(node);
+      playNodeVoice(node);
+    }, SCENE_REVEAL_DELAY);
+  }
+
+  function openEncounter() {
+    if (!currentNode || !isEncounterNode(currentNode)) {
+      return;
+    }
+    if (!encounterOpen) {
+      encounterOpen = true;
+      if (els.encounter) {
+        els.encounter.classList.add('is-talking');
+      }
+      if (els.encounterPrompt) {
+        els.encounterPrompt.classList.add('hidden');
+      }
+      showPanel();
+      startTypewriter(currentNode);
+      playNodeVoice(currentNode);
+    } else {
+      playNodeVoice(currentNode);
+    }
+  }
+
   function showNode(id) {
     var node = storyNodes[id];
     if (!node) {
       throw new Error('找不到剧情节点：' + id);
     }
+    stopNodePlayback();
     currentNodeId = id;
+    currentNode = node;
     pendingNext = null;
     busy = false;
+    encounterOpen = false;
 
     if (window.JinYe) {
       window.JinYe.showScreen('story');
@@ -439,9 +669,24 @@
       if (window.JinYe.Music) {
         window.JinYe.Music.play('explore');
       }
+      if (window.JinYe.AudioFX && window.JinYe.AudioFX.transition) {
+        window.JinYe.AudioFX.transition();
+      }
     }
 
+    playSceneFade();
     renderNode(node, chapters[chapterByNode[id]]);
+    if (isEncounterNode(node)) {
+      showEncounter(node);
+    } else {
+      if (els.encounter) {
+        els.encounter.classList.add('hidden');
+      }
+      if (els.panel) {
+        els.panel.classList.add('hidden');
+      }
+      revealNarratorScene(node);
+    }
     saveGame();
   }
 
@@ -453,6 +698,9 @@
     var choice = node && node.choices[index];
     if (!choice) {
       return;
+    }
+    if (window.JinYe && window.JinYe.stopVoice) {
+      window.JinYe.stopVoice();
     }
 
     if (choice.death) {
@@ -510,16 +758,21 @@
       };
     }
     markSeen('death', death.id || deathId);
+    stopNodePlayback();
     els.deathTag.textContent = death.tag || '死局';
     els.deathTitle.textContent = death.title || '';
     els.deathText.textContent = death.text || '';
     busy = false;
     if (window.JinYe) {
       window.JinYe.showScreen('death');
+      if (window.JinYe.AudioFX && window.JinYe.AudioFX.boom) {
+        window.JinYe.AudioFX.boom();
+      }
     }
   }
 
   function finishChapter() {
+    stopNodePlayback();
     var chapterId = chapterByNode[currentNodeId];
     var chapter = chapters[chapterId];
     if (chapter && chapter.final) {
@@ -548,6 +801,9 @@
     els.endNote.textContent = chapterEnd.note || '';
     if (window.JinYe) {
       window.JinYe.showScreen('storyEnd');
+      if (window.JinYe.AudioFX && window.JinYe.AudioFX.transition) {
+        window.JinYe.AudioFX.transition();
+      }
     }
   }
 
@@ -596,6 +852,7 @@
   }
 
   function finishStory() {
+    stopNodePlayback();
     var endingId = resolveMainEnding();
     var ending = endings.main.find(function (item) { return item.id === endingId; });
     if (!ending) {
@@ -617,6 +874,9 @@
       ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length;
     if (window.JinYe) {
       window.JinYe.showScreen('storyEnd');
+      if (window.JinYe.AudioFX && window.JinYe.AudioFX.transition) {
+        window.JinYe.AudioFX.transition();
+      }
     }
   }
 
@@ -765,6 +1025,7 @@
     if (!window.JinYe) {
       return;
     }
+    stopNodePlayback();
     pendingNextChapter = null;
     window.JinYe.prepareNewRun();
     var go = function () {
@@ -796,6 +1057,10 @@
         }
         choose(Number(button.getAttribute('data-story-choice')));
       });
+    }
+
+    if (els.characterBtn) {
+      els.characterBtn.addEventListener('click', openEncounter);
     }
 
     if (els.continueBtn) {

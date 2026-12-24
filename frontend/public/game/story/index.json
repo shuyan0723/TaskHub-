@@ -9,5 +9,6 @@
     { "id": "finale", "file": "finale.json", "final": true }
   ],
   "cluesFile": "clues.json",
-  "endingsFile": "endings.json"
+  "endingsFile": "endings.json",
+  "voicesFile": "voices.json"
 }

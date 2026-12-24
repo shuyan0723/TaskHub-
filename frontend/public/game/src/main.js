@@ -738,6 +738,81 @@
           noise.stop(at + 1.3);
         }
       },
+      click: function () {
+        if (!ctx) {
+          return;
+        }
+        var at = ctx.currentTime + 0.005;
+        var osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(920, at);
+        osc.frequency.exponentialRampToValueAtTime(430, at + 0.06);
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.12, at + 0.005);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.09);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(at);
+        osc.stop(at + 0.11);
+
+        if (!noiseBuffer) {
+          return;
+        }
+        var noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+        var filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1450;
+        filter.Q.value = 1.2;
+        var noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.0001, at);
+        noiseGain.gain.exponentialRampToValueAtTime(0.035, at + 0.004);
+        noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.035);
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(master);
+        noise.start(at);
+        noise.stop(at + 0.06);
+      },
+      transition: function () {
+        if (!ctx) {
+          return;
+        }
+        var at = ctx.currentTime + 0.01;
+        if (noiseBuffer) {
+          var noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+          var filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(170, at);
+          filter.frequency.exponentialRampToValueAtTime(1080, at + 0.36);
+          filter.frequency.exponentialRampToValueAtTime(220, at + 0.8);
+          filter.Q.value = 0.55;
+          var noiseGain = ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.0001, at);
+          noiseGain.gain.exponentialRampToValueAtTime(0.11, at + 0.18);
+          noiseGain.gain.exponentialRampToValueAtTime(0.0001, at + 0.86);
+          noise.connect(filter);
+          filter.connect(noiseGain);
+          noiseGain.connect(master);
+          noise.start(at);
+          noise.stop(at + 0.9);
+        }
+        var osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(72, at);
+        osc.frequency.exponentialRampToValueAtTime(38, at + 0.72);
+        var gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.12, at + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 1.02);
+        osc.connect(gain);
+        gain.connect(master);
+        osc.start(at);
+        osc.stop(at + 1.1);
+      },
     };
   })();
 
@@ -885,8 +960,16 @@
     }
   }
 
+  function preloadVoiceFiles(files) {
+    (files || []).forEach(function (file) {
+      var audio = new Audio();
+      audio.preload = 'auto';
+      audio.src = VOICE_BASE + file;
+    });
+  }
+
   function preloadVoices() {
-    var files = [
+    preloadVoiceFiles([
       'intro-01.mp3',
       'intro-02.mp3',
       'intro-03.mp3',
@@ -896,12 +979,7 @@
       'intro-07.mp3',
       'intro-08.mp3',
       'whisper.mp3',
-    ];
-    files.forEach(function (file) {
-      var audio = new Audio();
-      audio.preload = 'auto';
-      audio.src = VOICE_BASE + file;
-    });
+    ]);
   }
 
   /* =========================================================
@@ -1156,6 +1234,7 @@
       ensureBackground('fire', { u: 0.5, v: 0.5, zoom: 1.06 });
       enableDrift({ u: 0.5, v: 0.5, zoom: 1.06 }, 0.0012, 0.0008, 0.028);
       Music.play('title');
+      AudioFX.transition();
       scheduleIntroBeat(0);
     }
 
@@ -1635,6 +1714,17 @@
   }
 
   function bindEvents() {
+    // 所有按钮统一点击音效；事件捕获阶段先于按钮自身逻辑。
+    document.addEventListener('click', function (event) {
+      var target = event.target;
+      var button = target && target.closest ? target.closest('button') : null;
+      if (!button || button.disabled) {
+        return;
+      }
+      AudioFX.start();
+      AudioFX.click();
+    }, true);
+
     els.enterBtn.addEventListener('click', function () {
       if (!state.ready || state.transitioning) {
         return;
@@ -1825,6 +1915,9 @@
     showToast: showToast,
     showTitle: showTitle,
     prepareNewRun: prepareNewRun,
+    playVoice: playVoice,
+    stopVoice: stopVoice,
+    preloadVoiceFiles: preloadVoiceFiles,
     Music: Music,
     AudioFX: AudioFX,
     state: state,
