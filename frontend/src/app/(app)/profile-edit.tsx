@@ -38,8 +38,13 @@ export default function ProfileEditScreen() {
   const [savingError, setSavingError] = useState<string | null>(null);
   const [avatarMenuVisible, setAvatarMenuVisible] = useState(false);
   const [generatingAvatar, setGeneratingAvatar] = useState(false);
+  const [confirmingAvatar, setConfirmingAvatar] = useState(false);
   const [avatarStep, setAvatarStep] = useState<'options' | 'ai'>('options');
   const [avatarPrompt, setAvatarPrompt] = useState('');
+  const [avatarPreview, setAvatarPreview] = useState<{
+    previewId: string;
+    previewUrl: string;
+  } | null>(null);
 
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
@@ -115,39 +120,53 @@ export default function ProfileEditScreen() {
   }
 
   function closeAvatarMenu() {
-    if (generatingAvatar) {
+    if (generatingAvatar || confirmingAvatar) {
       return;
     }
     setAvatarMenuVisible(false);
     setAvatarStep('options');
     setAvatarPrompt('');
+    setAvatarPreview(null);
   }
 
   function openAvatarMenu() {
     setAvatarStep('options');
+    setAvatarPreview(null);
     setAvatarMenuVisible(true);
   }
 
   async function handleGenerateAvatar() {
-    if (generatingAvatar) {
+    if (generatingAvatar || confirmingAvatar) {
       return;
     }
-    const usedPrompt = avatarPrompt.trim().length > 0;
     setGeneratingAvatar(true);
     try {
-      await usersApi.generateAvatar(avatarPrompt);
-      await refreshUser();
-      setAvatarMenuVisible(false);
-      setAvatarStep('options');
-      setAvatarPrompt('');
-      showMessage(
-        '头像已生成',
-        usedPrompt ? '已根据你的描述更新头像' : '已根据你的阅读喜好更新头像',
-      );
+      const preview = await usersApi.generateAvatar(avatarPrompt);
+      setAvatarPreview(preview);
     } catch (err) {
       showMessage('AI 头像生成失败', getErrorMessage(err, '请稍后重试'));
     } finally {
       setGeneratingAvatar(false);
+    }
+  }
+
+  async function handleConfirmAvatar() {
+    if (!avatarPreview || generatingAvatar || confirmingAvatar) {
+      return;
+    }
+    setConfirmingAvatar(true);
+    try {
+      await usersApi.confirmAvatar(avatarPreview.previewId);
+      await refreshUser();
+      setAvatarMenuVisible(false);
+      setAvatarStep('options');
+      setAvatarPrompt('');
+      setAvatarPreview(null);
+      showMessage('头像已替换', '新的头像已保存');
+    } catch (err) {
+      showMessage('替换头像失败', getErrorMessage(err, '请稍后重试'));
+    } finally {
+      setConfirmingAvatar(false);
     }
   }
 
@@ -348,83 +367,148 @@ export default function ProfileEditScreen() {
                         AI 生成头像
                       </Text>
                       <Text style={styles.avatarMenuHint}>
-                        描述你想要的头像画面，留空则根据你的书架喜好自动创作
+                        {avatarPreview
+                          ? '看看这个效果，可以替换头像，也可以重新生成'
+                          : '描述你想要的头像画面，留空则根据你的书架喜好自动创作'}
                       </Text>
                     </View>
                     <Pressable
                       onPress={closeAvatarMenu}
                       accessibilityRole="button"
                       accessibilityLabel="关闭更换头像选项"
-                      disabled={generatingAvatar}
+                      disabled={generatingAvatar || confirmingAvatar}
                       style={styles.avatarMenuClose}
                     >
                       <MaterialCommunityIcons name="close" size={22} color={COLORS.textMuted} />
                     </Pressable>
                   </View>
 
-                  <TextInput
-                    label="头像提示词"
-                    value={avatarPrompt}
-                    onChangeText={setAvatarPrompt}
-                    mode="outlined"
-                    multiline
-                    numberOfLines={3}
-                    maxLength={200}
-                    placeholder="例如：窗边看书的女孩，暖黄台灯，扁平插画"
-                    style={styles.promptInput}
-                    disabled={generatingAvatar}
-                  />
-                  <Text style={styles.promptCount}>{avatarPrompt.length}/200</Text>
+                  {avatarPreview ? (
+                    <>
+                      <View style={styles.previewSection}>
+                        <View style={styles.previewAvatarWrap}>
+                          <Image
+                            source={{ uri: resolveAssetUrl(avatarPreview.previewUrl) }}
+                            style={styles.previewAvatarImage}
+                            contentFit="cover"
+                            transition={200}
+                          />
+                          {generatingAvatar ? (
+                            <View style={styles.previewLoadingOverlay}>
+                              <ActivityIndicator size="large" color="#ffffff" />
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text style={styles.previewTitle}>AI 为你生成的头像</Text>
+                        <Text style={styles.previewHint}>
+                          {generatingAvatar
+                            ? '正在重新生成，请稍候…'
+                            : '喜欢的话就替换当前头像，不满意可以重新生成'}
+                        </Text>
+                      </View>
 
-                  <View style={styles.promptExample}>
-                    <View style={styles.promptExampleHeader}>
-                      <Text style={styles.promptExampleLabel}>示例 prompt</Text>
-                      <Pressable
-                        onPress={() => setAvatarPrompt(AVATAR_PROMPT_EXAMPLE)}
-                        disabled={generatingAvatar}
-                        accessibilityRole="button"
-                        accessibilityLabel="填入示例提示词"
-                        style={({ pressed }) => [
-                          styles.promptExampleFillButton,
-                          pressed && styles.pressed,
-                        ]}
+                      <Button
+                        mode="text"
+                        icon="pencil-outline"
+                        onPress={() => setAvatarPreview(null)}
+                        disabled={generatingAvatar || confirmingAvatar}
+                        style={styles.previewEditButton}
                       >
-                        <Text style={styles.promptExampleFill}>填入示例</Text>
-                      </Pressable>
-                    </View>
-                    <Text style={styles.promptExampleText}>{AVATAR_PROMPT_EXAMPLE}</Text>
-                  </View>
+                        修改提示词
+                      </Button>
 
-                  {generatingAvatar ? (
-                    <View style={styles.avatarGenerating}>
-                      <ActivityIndicator size="small" color={COLORS.primary} />
-                      <Text style={styles.avatarGeneratingText}>
-                        {avatarPrompt.trim()
-                          ? '正在根据你的提示词创作头像，请稍候…'
-                          : '正在根据你的阅读喜好创作头像，请稍候…'}
-                      </Text>
-                    </View>
-                  ) : null}
+                      <View style={styles.previewActions}>
+                        <Button
+                          mode="outlined"
+                          onPress={() => {
+                            void handleGenerateAvatar();
+                          }}
+                          loading={generatingAvatar}
+                          disabled={generatingAvatar || confirmingAvatar}
+                          style={styles.previewActionButton}
+                        >
+                          重新生成
+                        </Button>
+                        <Button
+                          mode="contained"
+                          onPress={() => {
+                            void handleConfirmAvatar();
+                          }}
+                          loading={confirmingAvatar}
+                          disabled={generatingAvatar || confirmingAvatar}
+                          style={styles.previewActionButton}
+                        >
+                          替换头像
+                        </Button>
+                      </View>
+                    </>
+                  ) : (
+                    <>
+                      <TextInput
+                        label="头像提示词"
+                        value={avatarPrompt}
+                        onChangeText={setAvatarPrompt}
+                        mode="outlined"
+                        multiline
+                        numberOfLines={3}
+                        maxLength={200}
+                        placeholder="例如：窗边看书的女孩，暖黄台灯，扁平插画"
+                        style={styles.promptInput}
+                        disabled={generatingAvatar || confirmingAvatar}
+                      />
+                      <Text style={styles.promptCount}>{avatarPrompt.length}/200</Text>
 
-                  <View style={styles.promptActions}>
-                    <Button
-                      mode="text"
-                      onPress={() => setAvatarStep('options')}
-                      disabled={generatingAvatar}
-                    >
-                      返回
-                    </Button>
-                    <Button
-                      mode="contained"
-                      onPress={() => {
-                        void handleGenerateAvatar();
-                      }}
-                      loading={generatingAvatar}
-                      disabled={generatingAvatar}
-                    >
-                      生成头像
-                    </Button>
-                  </View>
+                      <View style={styles.promptExample}>
+                        <View style={styles.promptExampleHeader}>
+                          <Text style={styles.promptExampleLabel}>示例 prompt</Text>
+                          <Pressable
+                            onPress={() => setAvatarPrompt(AVATAR_PROMPT_EXAMPLE)}
+                            disabled={generatingAvatar || confirmingAvatar}
+                            accessibilityRole="button"
+                            accessibilityLabel="填入示例提示词"
+                            style={({ pressed }) => [
+                              styles.promptExampleFillButton,
+                              pressed && styles.pressed,
+                            ]}
+                          >
+                            <Text style={styles.promptExampleFill}>填入示例</Text>
+                          </Pressable>
+                        </View>
+                        <Text style={styles.promptExampleText}>{AVATAR_PROMPT_EXAMPLE}</Text>
+                      </View>
+
+                      {generatingAvatar ? (
+                        <View style={styles.avatarGenerating}>
+                          <ActivityIndicator size="small" color={COLORS.primary} />
+                          <Text style={styles.avatarGeneratingText}>
+                            {avatarPrompt.trim()
+                              ? '正在根据你的提示词创作头像，请稍候…'
+                              : '正在根据你的阅读喜好创作头像，请稍候…'}
+                          </Text>
+                        </View>
+                      ) : null}
+
+                      <View style={styles.promptActions}>
+                        <Button
+                          mode="text"
+                          onPress={() => setAvatarStep('options')}
+                          disabled={generatingAvatar || confirmingAvatar}
+                        >
+                          返回
+                        </Button>
+                        <Button
+                          mode="contained"
+                          onPress={() => {
+                            void handleGenerateAvatar();
+                          }}
+                          loading={generatingAvatar}
+                          disabled={generatingAvatar || confirmingAvatar}
+                        >
+                          生成头像
+                        </Button>
+                      </View>
+                    </>
+                  )}
                 </>
               )}
             </Card.Content>
@@ -635,6 +719,58 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: 8,
     marginTop: 16,
+  },
+  previewSection: {
+    alignItems: 'center',
+    paddingTop: 6,
+    paddingBottom: 4,
+  },
+  previewAvatarWrap: {
+    width: 132,
+    height: 132,
+    borderRadius: 66,
+    overflow: 'hidden',
+    backgroundColor: '#dbeafe',
+  },
+  previewAvatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  previewLoadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+  },
+  previewTitle: {
+    marginTop: 12,
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  previewHint: {
+    marginTop: 4,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    textAlign: 'center',
+    lineHeight: 17,
+  },
+  previewEditButton: {
+    alignSelf: 'center',
+    marginTop: 2,
+  },
+  previewActions: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  previewActionButton: {
+    flex: 1,
   },
   switchRow: {
     flexDirection: 'row',

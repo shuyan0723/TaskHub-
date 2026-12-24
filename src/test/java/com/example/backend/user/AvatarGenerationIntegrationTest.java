@@ -37,6 +37,7 @@ import com.example.backend.book.TagRepository;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 import com.example.backend.support.ApiIntegrationTestSupport;
+import com.fasterxml.jackson.databind.JsonNode;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -79,12 +80,7 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
                 .andExpect(status().isOk());
 
         when(avatarImageClient.generate(anyString())).thenReturn(tinyJpeg());
-
-        String response = mockMvc.perform(post("/api/users/me/avatar/ai")
-                        .header(HttpHeaders.AUTHORIZATION, auth))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty())
-                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        JsonNode preview = generatePreview(auth);
 
         ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
         verify(avatarImageClient).generate(promptCaptor.capture());
@@ -92,8 +88,28 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
         assertTrue(prompt.contains(tag.getName()), "提示词应包含用户喜欢的标签");
         assertTrue(prompt.contains(author.getName()), "提示词应包含用户喜欢的作者");
 
-        String avatarUrl = objectMapper.readTree(response).path("data").path("avatarUrl").asText();
+        String previewUrl = preview.path("previewUrl").asText();
+        String previewId = preview.path("previewId").asText();
+        mockMvc.perform(get(previewUrl)).andExpect(status().isOk());
+
+        String meBeforeConfirm = mockMvc.perform(get("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertTrue(objectMapper.readTree(meBeforeConfirm).path("data").path("avatarUrl").isNull(),
+                "生成预览不应直接替换头像");
+
+        String confirmResponse = mockMvc.perform(post("/api/users/me/avatar/ai/confirm")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"previewId\":\"" + previewId + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        String avatarUrl = objectMapper.readTree(confirmResponse).path("data").path("avatarUrl").asText();
         mockMvc.perform(get(avatarUrl)).andExpect(status().isOk());
+        mockMvc.perform(get(previewUrl)).andExpect(status().isNotFound());
     }
 
     @Test
@@ -101,10 +117,7 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
         String token = registerAndGetToken(uniqueUsername());
         when(avatarImageClient.generate(anyString())).thenReturn(tinyJpeg());
 
-        mockMvc.perform(post("/api/users/me/avatar/ai")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty());
+        generatePreview("Bearer " + token);
     }
 
     @Test
@@ -130,7 +143,7 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"prompt\":\"" + customPrompt + "\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty());
+                .andExpect(jsonPath("$.data.previewUrl").isNotEmpty());
 
         ArgumentCaptor<String> promptCaptor = ArgumentCaptor.forClass(String.class);
         verify(avatarImageClient).generate(promptCaptor.capture());
@@ -153,9 +166,55 @@ class AvatarGenerationIntegrationTest extends ApiIntegrationTestSupport {
     }
 
     @Test
+    void regeneratingPreviewReplacesPreviousPreview() throws Exception {
+        String token = registerAndGetToken(uniqueUsername());
+        String auth = "Bearer " + token;
+        when(avatarImageClient.generate(anyString())).thenReturn(tinyJpeg());
+
+        JsonNode first = generatePreview(auth);
+        JsonNode second = generatePreview(auth);
+
+        mockMvc.perform(get(first.path("previewUrl").asText())).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/users/me/avatar/ai/confirm")
+                        .header(HttpHeaders.AUTHORIZATION, auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"previewId\":\"" + second.path("previewId").asText() + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.avatarUrl").isNotEmpty());
+    }
+
+    @Test
+    void cannotConfirmAnotherUsersPreview() throws Exception {
+        String ownerToken = registerAndGetToken(uniqueUsername());
+        String otherToken = registerAndGetToken(uniqueUsername());
+        when(avatarImageClient.generate(anyString())).thenReturn(tinyJpeg());
+        JsonNode preview = generatePreview("Bearer " + ownerToken);
+
+        mockMvc.perform(post("/api/users/me/avatar/ai/confirm")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"previewId\":\"" + preview.path("previewId").asText() + "\"}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void avatarGenerationRequiresLogin() throws Exception {
         mockMvc.perform(post("/api/users/me/avatar/ai"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/users/me/avatar/ai/confirm")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"previewId\":\"preview-user-1-test.jpg\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private JsonNode generatePreview(String auth) throws Exception {
+        String response = mockMvc.perform(post("/api/users/me/avatar/ai")
+                        .header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.previewId").isNotEmpty())
+                .andExpect(jsonPath("$.data.previewUrl").isNotEmpty())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return objectMapper.readTree(response).path("data");
     }
 
     private byte[] tinyJpeg() throws Exception {

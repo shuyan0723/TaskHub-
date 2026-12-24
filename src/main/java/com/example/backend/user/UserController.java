@@ -18,6 +18,8 @@ import com.example.backend.common.ErrorCode;
 import com.example.backend.config.OpenApiConfig;
 import com.example.backend.security.LoginUser;
 import com.example.backend.user.dto.AvatarGenerateRequest;
+import com.example.backend.user.dto.AvatarPreviewConfirmRequest;
+import com.example.backend.user.dto.AvatarPreviewResponse;
 import com.example.backend.user.dto.UserResponse;
 import com.example.backend.user.dto.UpdateProfileRequest;
 import com.example.backend.user.dto.ChangePasswordRequest;
@@ -94,13 +96,24 @@ public class UserController {
 
     @Operation(summary = "根据提示词或阅读喜好生成 AI 头像")
     @PostMapping("/me/avatar/ai")
-    public ApiResponse<UserResponse> generateAvatar(
+    public ApiResponse<AvatarPreviewResponse> generateAvatar(
             @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
             @Valid @RequestBody(required = false) AvatarGenerateRequest request) {
         if (loginUser == null) {
             throw new BusinessException(ErrorCode.UNAUTHORIZED);
         }
         String prompt = request == null ? null : request.getPrompt();
-        return ApiResponse.ok(avatarGenerationService.generate(loginUser.getUserId(), prompt));
+        return ApiResponse.ok(avatarGenerationService.generatePreview(loginUser.getUserId(), prompt));
+    }
+
+    @Operation(summary = "确认使用 AI 生成的头像预览")
+    @PostMapping("/me/avatar/ai/confirm")
+    public ApiResponse<UserResponse> confirmAvatar(
+            @Parameter(hidden = true) @AuthenticationPrincipal LoginUser loginUser,
+            @Valid @RequestBody AvatarPreviewConfirmRequest request) {
+        if (loginUser == null) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED);
+        }
+        return ApiResponse.ok(avatarGenerationService.confirm(loginUser.getUserId(), request.getPreviewId()));
     }
 }

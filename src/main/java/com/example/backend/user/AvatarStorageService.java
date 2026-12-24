@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 
@@ -20,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
+import com.example.backend.user.dto.AvatarPreviewResponse;
 import com.example.backend.user.dto.UserResponse;
 
 @Service
@@ -59,10 +61,9 @@ public class AvatarStorageService {
     }
 
     /**
-     * 保存 AI 生成的图片并设为当前头像。
+     * 保存 AI 生成的头像预览，不立即替换用户当前头像。同一用户只保留最新一张预览。
      */
-    @Transactional
-    public UserResponse saveGenerated(Long userId, byte[] bytes) {
+    public AvatarPreviewResponse savePreview(Long userId, byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 头像生成失败，请稍后重试");
         }
@@ -70,8 +71,90 @@ public class AvatarStorageService {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 生成的头像过大，请稍后重试");
         }
         validateImage(bytes, ErrorCode.INTERNAL_ERROR, "AI 头像生成失败，请稍后重试");
+        if (!userRepository.existsById(userId)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "用户不存在");
+        }
         String extension = isPng(bytes) ? "png" : "jpg";
-        return storeAvatar(userId, bytes, extension);
+        try {
+            Files.createDirectories(avatarsRoot);
+            deletePreviews(userId);
+            String filename = previewPrefix(userId) + UUID.randomUUID().toString().replace("-", "")
+                    + "." + extension;
+            Path target = avatarsRoot.resolve(filename).normalize();
+            if (!target.startsWith(avatarsRoot)) {
+                throw new IllegalStateException("非法头像路径");
+            }
+            Files.write(target, bytes);
+            return new AvatarPreviewResponse(filename, URL_PREFIX + filename);
+        } catch (IOException ex) {
+            log.error("Failed to store avatar preview for user {}", userId, ex);
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "保存头像预览失败");
+        }
+    }
+
+    /**
+     * 把用户确认的预览图片设为当前头像，并清理预览文件。
+     */
+    @Transactional
+    public UserResponse applyPreview(Long userId, String previewId) {
+        if (previewId == null || !previewId.matches("[A-Za-z0-9._-]+")
+                || !previewId.startsWith(previewPrefix(userId))) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "预览头像不存在，请重新生成");
+        }
+        Path previewFile = avatarsRoot.resolve(previewId).normalize();
+        if (!previewFile.startsWith(avatarsRoot) || !Files.isRegularFile(previewFile)) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "预览头像不存在，请重新生成");
+        }
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
+        try {
+            byte[] bytes = Files.readAllBytes(previewFile);
+            validateImage(bytes, ErrorCode.INTERNAL_ERROR, "AI 头像生成失败，请稍后重试");
+            String extension = previewId.toLowerCase().endsWith(".png") ? "png" : "jpg";
+            String filename = "user-" + userId + "-" + UUID.randomUUID().toString().replace("-", "")
+                    + "." + extension;
+            Path target = avatarsRoot.resolve(filename).normalize();
+            if (!target.startsWith(avatarsRoot)) {
+                throw new IllegalStateException("非法头像路径");
+            }
+            Files.write(target, bytes);
+            deleteOldAvatar(user.getAvatarUrl());
+            user.setAvatarUrl(URL_PREFIX + filename);
+            userRepository.saveAndFlush(user);
+        } catch (IOException ex) {
+            log.error("Failed to apply avatar preview for user {}", userId, ex);
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "保存头像失败");
+        }
+        try {
+            Files.deleteIfExists(previewFile);
+        } catch (IOException ex) {
+            log.warn("Failed to delete avatar preview {}", previewId, ex);
+        }
+        return UserResponse.from(user);
+    }
+
+    private String previewPrefix(Long userId) {
+        return "preview-user-" + userId + "-";
+    }
+
+    private void deletePreviews(Long userId) {
+        if (!Files.isDirectory(avatarsRoot)) {
+            return;
+        }
+        String prefix = previewPrefix(userId);
+        try (Stream<Path> files = Files.list(avatarsRoot)) {
+            files.filter(Files::isRegularFile)
+                    .filter(file -> file.getFileName().toString().startsWith(prefix))
+                    .forEach(file -> {
+                        try {
+                            Files.deleteIfExists(file);
+                        } catch (IOException ex) {
+                            log.warn("Failed to delete old avatar preview {}", file.getFileName(), ex);
+                        }
+                    });
+        } catch (IOException ex) {
+            log.warn("Failed to list avatar previews for user {}", userId, ex);
+        }
     }
 
     private void validateImage(byte[] bytes, ErrorCode errorCode, String errorMessage) {
