@@ -54,14 +54,45 @@ public class AvatarStorageService {
         } catch (IOException ex) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "读取头像失败");
         }
+        validateImage(bytes, ErrorCode.BAD_REQUEST, "头像必须是有效的 JPG 或 PNG 图片");
+        return storeAvatar(userId, bytes, extension);
+    }
+
+    /**
+     * 保存 AI 生成的图片并设为当前头像。
+     */
+    @Transactional
+    public UserResponse saveGenerated(Long userId, byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 头像生成失败，请稍后重试");
+        }
+        if (bytes.length > MAX_AVATAR_BYTES) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "AI 生成的头像过大，请稍后重试");
+        }
+        validateImage(bytes, ErrorCode.INTERNAL_ERROR, "AI 头像生成失败，请稍后重试");
+        String extension = isPng(bytes) ? "png" : "jpg";
+        return storeAvatar(userId, bytes, extension);
+    }
+
+    private void validateImage(byte[] bytes, ErrorCode errorCode, String errorMessage) {
         try {
             if (ImageIO.read(new ByteArrayInputStream(bytes)) == null) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "头像必须是有效的 JPG 或 PNG 图片");
+                throw new BusinessException(errorCode, errorMessage);
             }
         } catch (IOException ex) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "头像必须是有效的 JPG 或 PNG 图片");
+            throw new BusinessException(errorCode, errorMessage);
         }
+    }
 
+    private boolean isPng(byte[] bytes) {
+        return bytes.length >= 8
+                && (bytes[0] & 0xFF) == 0x89
+                && bytes[1] == 'P'
+                && bytes[2] == 'N'
+                && bytes[3] == 'G';
+    }
+
+    private UserResponse storeAvatar(Long userId, byte[] bytes, String extension) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "用户不存在"));
 
