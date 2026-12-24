@@ -93,14 +93,6 @@ export default function BookshelfScreen() {
     [filter, items],
   );
 
-  const counts = useMemo(() => {
-    const result: Record<Filter, number> = { ALL: items.length, READING: 0, WANT_TO_READ: 0, FINISHED: 0 };
-    for (const item of items) {
-      result[item.status] += 1;
-    }
-    return result;
-  }, [items]);
-
   function handleRemove(item: ShelfItem) {
     if (removingId != null) {
       return;
@@ -188,12 +180,26 @@ export default function BookshelfScreen() {
               accessibilityState={{ selected: active }}
               style={[styles.filterPill, active && styles.filterPillActive]}
             >
-              <Text style={[styles.filterLabel, active && styles.filterLabelActive]}>
-                {item.label} {counts[item.key] > 0 ? counts[item.key] : ''}
+              <Text
+                style={[styles.filterLabel, active && styles.filterLabelActive]}
+                numberOfLines={1}
+              >
+                {item.label}
               </Text>
             </Pressable>
           );
         })}
+        <Pressable
+          key="circle"
+          onPress={() => router.push('/circle')}
+          accessibilityRole="button"
+          accessibilityLabel="进入圈子"
+          style={styles.filterPill}
+        >
+          <Text style={styles.filterLabel} numberOfLines={1}>
+            圈子
+          </Text>
+        </Pressable>
       </View>
 
       {loading && items.length === 0 ? (
