@@ -44,8 +44,11 @@
 
     endTag: document.getElementById('story-end-tag'),
     endTitle: document.getElementById('story-end-title'),
+    endPage: document.getElementById('story-end-page'),
+    endSpeaker: document.getElementById('story-end-speaker'),
     endSummary: document.getElementById('story-end-summary'),
     endNote: document.getElementById('story-end-note'),
+    screenEnd: document.getElementById('screen-story-end'),
     endRestart: document.getElementById('story-restart-btn'),
     endTitleBtn: document.getElementById('story-title-btn'),
   };
@@ -66,6 +69,7 @@
   var currentNode = null;
   var pendingNext = null;
   var pendingNextChapter = null;
+  var endingPager = null;
   var busy = false;
   var typingTimer = null;
   var typingDelayTimer = null;
@@ -1305,6 +1309,8 @@
 
   function finishChapter() {
     stopNodePlayback();
+    endingPager = null;
+    hideEndingPagerChrome();
     var chapterId = chapterByNode[currentNodeId];
     var chapter = chapters[chapterId];
     if (chapter && chapter.final) {
@@ -1383,6 +1389,63 @@
     return 'embers';
   }
 
+  function hideEndingPagerChrome() {
+    if (els.endPage) {
+      els.endPage.textContent = '';
+      els.endPage.classList.add('hidden');
+    }
+    if (els.endSpeaker) {
+      els.endSpeaker.textContent = '';
+      els.endSpeaker.classList.add('hidden');
+    }
+  }
+
+  function getEndingPages(ending) {
+    if (ending && Array.isArray(ending.pages) && ending.pages.length) {
+      return ending.pages;
+    }
+    var text = ending && ending.text;
+    return [{ label: '', speaker: '旁白', text: Array.isArray(text) ? text : [text || ''] }];
+  }
+
+  function showEndingPage(index) {
+    if (!endingPager) {
+      return;
+    }
+    var pager = endingPager;
+    var page = pager.pages[index] || { text: [] };
+    var isLast = index >= pager.pages.length - 1;
+    pager.index = index;
+    els.endTag.textContent = pager.ending.tag || '主线结局';
+    els.endTitle.textContent = pager.ending.title || '';
+    if (els.endPage) {
+      var label = page.label || '';
+      els.endPage.textContent = label;
+      els.endPage.classList.toggle('hidden', !label);
+    }
+    if (els.endSpeaker) {
+      var speaker = page.speaker || '';
+      els.endSpeaker.textContent = speaker;
+      els.endSpeaker.classList.toggle('hidden', !speaker);
+    }
+    setParagraphs(els.endSummary, Array.isArray(page.text) ? page.text : [page.text || '']);
+    if (isLast) {
+      var seen = markSeen('main', pager.ending.id);
+      els.endNote.textContent =
+        '主线结局 · 已收集 ' + seen.main.length + ' / ' + endings.main.length +
+        ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length +
+        ' · 全书终';
+    } else {
+      els.endNote.textContent = '尾声 ' + (index + 1) + ' / ' + pager.pages.length;
+    }
+    if (els.endRestart) {
+      els.endRestart.textContent = isLast ? '再走一遍' : '继续';
+    }
+    if (els.screenEnd) {
+      els.screenEnd.scrollTop = 0;
+    }
+  }
+
   function finishStory() {
     stopNodePlayback();
     var endingId = resolveMainEnding();
@@ -1394,17 +1457,8 @@
     clearSave();
     currentNodeId = null;
     pendingNextChapter = null;
-    if (els.endRestart) {
-      els.endRestart.textContent = '再走一遍';
-    }
-    els.endTag.textContent = ending.tag || '主线结局';
-    els.endTitle.textContent = ending.title || '';
-    setParagraphs(els.endSummary, Array.isArray(ending.text) ? ending.text : [ending.text || '']);
-    var seen = markSeen('main', ending.id);
-    els.endNote.textContent =
-      '主线结局 · 已收集 ' + seen.main.length + ' / ' + endings.main.length +
-      ' · 死亡结局 ' + seen.death.length + ' / ' + endings.death.length +
-      ' · 全书终';
+    endingPager = { ending: ending, pages: getEndingPages(ending), index: 0 };
+    showEndingPage(0);
     if (window.JinYe) {
       window.JinYe.showScreen('storyEnd');
       if (window.JinYe.AudioFX && window.JinYe.AudioFX.transition) {
@@ -1541,6 +1595,8 @@
     currentNodeId = null;
     pendingNext = null;
     pendingNextChapter = null;
+    endingPager = null;
+    hideEndingPagerChrome();
     if (els.endRestart) {
       els.endRestart.textContent = '再走一遍';
     }
@@ -1563,6 +1619,8 @@
     }
     stopNodePlayback();
     pendingNextChapter = null;
+    endingPager = null;
+    hideEndingPagerChrome();
     window.JinYe.prepareNewRun();
     var go = function () {
       window.JinYe.showTitle();
@@ -1627,6 +1685,14 @@
     }
     if (els.endRestart) {
       els.endRestart.addEventListener('click', function () {
+        if (endingPager) {
+          if (endingPager.index < endingPager.pages.length - 1) {
+            showEndingPage(endingPager.index + 1);
+          } else {
+            restartStory();
+          }
+          return;
+        }
         if (pendingNextChapter) {
           continueToNextChapter();
         } else {

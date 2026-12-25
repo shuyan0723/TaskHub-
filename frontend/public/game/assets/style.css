@@ -1144,6 +1144,25 @@ button:focus-visible {
   color: #e3d2b2;
 }
 
+.end-page-label {
+  margin: 0 0 10px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: #b8533d;
+}
+
+.end-speaker {
+  margin: 0 0 12px;
+  padding: 3px 10px;
+  border: 1px solid rgba(197, 23, 34, 0.32);
+  background: rgba(18, 8, 9, 0.42);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #d7b889;
+}
+
 .end-summary {
   max-width: 320px;
   margin: 0 0 12px;
