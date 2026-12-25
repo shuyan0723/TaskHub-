@@ -492,7 +492,7 @@ export default function RewardsScreen() {
             />
           </View>
           <View style={{ width, height: pagerHeight || undefined }}>
-            <RewardOrders />
+            <RewardOrders active={activeTab === 'orders'} />
           </View>
         </ScrollView>
       ) : null}
