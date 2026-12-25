@@ -542,7 +542,7 @@ const baseStyles = StyleSheet.create({
   masonry: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    gap: 12,
+    gap: 8,
   },
   masonryColumn: {
     flex: 1,

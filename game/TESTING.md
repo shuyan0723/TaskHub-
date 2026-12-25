@@ -1,6 +1,6 @@
-# 烬夜西苑 · 剧情与素材回归测试
+# 夜话书场 · 游戏回归测试说明
 
-这份测试面向整部游戏的**数据、配音、图片、各类卡片和全部选项分支**，不是只抽查某一条路线。
+这份测试覆盖《烬夜西苑》完整卷与《临安夜审》《长夜客栈》两款试玩卷的**数据、配音、图片、各类卡片和全部选项分支**，以及游戏大厅的入口与切换。
 
 ## 覆盖范围
 
@@ -21,18 +21,34 @@
 
 其中 27 张图片里包含 18 个节点背景、6 个节点中使用的角色画像，另 3 张开场/回退/预留素材也一并纳入加载检查。24 个节点和所有选项结果都逐一进入真实页面检查，不是只做 JSON 静态判断。
 
+## 试玩卷与大厅
+
+| 项目 | 临安夜审 | 长夜客栈 |
+|---|---:|---:|
+| 节点 | 3 | 3 |
+| 选择 | 9 | 9 |
+| 结局 | 4 | 4 |
+| 线索/证物卡 | 5 | 6 |
+| 配音文件 | 9 | 9 |
+| 封面/场景图 | 2 | 2 |
+
+- `node game/tools/test-demos.mjs`：检查两款试玩卷的 story.json、18 个选择、8 个结局、11 张线索卡、18 段配音、4 张新图片、大厅目录的入口与封面，以及 Web 镜像一致性；共 270 项断言。
+- 试玩浏览器走查：两卷全部 8 个结局均已走通（临安：明镜高悬、半纸供状、雨夜封卷、临安夜雨；长夜：雪夜归人、错认、错杀、长夜将尽）；线索/证物弹层、音乐音量面板、真实配音播放与真实 BGM 音量均检查通过。
+- 游戏大厅走查：在 Expo Web 中以登录态从「我的 → 游戏中心」进入，430×900 与 375×667 下三张卷宗卡片、试玩卷、完整卷和返回大厅均可用；原始游戏加载与从游戏内「书场」返回均通过。
+
 ## 最近一次全量运行
 
-2026-12-24 在本机验证通过：
+2026-12-25 在本机验证通过：
 
 ```text
-test-game-assets: 1557/1557 checks passed
+test-game-assets: 1613/1613 checks passed
+test-demos:       270/270 checks passed
 test-game-e2e:    groups=14/14
                   nodes=24/24  choices=72/72
                   results=64   deaths=8
                   chapterEnds=3 mainEndings=4
                   clues=25 images=27 audio=107 intro=8
-                  elapsed=159.6s
+                  elapsed=223.0s
 ```
 
 浏览器运行过程中没有页面异常或控制台错误。
@@ -43,6 +59,7 @@ test-game-e2e:    groups=14/14
 
 ```powershell
 node game/tools/test-game-assets.mjs
+node game/tools/test-demos.mjs
 ```
 
 浏览器实机回归：
@@ -202,4 +219,4 @@ $env:GAME_TEST_FILTER='STORY'; node game/tools/test-game-e2e.mjs
 
 ## 维护
 
-剧情节点数、选项数、结局卡或素材数量发生变化时，更新 `game/tools/test-game-assets.mjs` 顶部的 `EXPECTED` 和本文件的数量，再重跑四个校验命令。交互/版式约定仍以 `.dsh/skills/bookhub-game/SKILL.md` 为准。
+剧情节点数、选项数、结局卡或素材数量发生变化时，更新 `game/tools/test-game-assets.mjs` 顶部的 `EXPECTED`、`game/tools/test-demos.mjs` 的试玩卷数量以及本文件的数量，再重跑上述校验和测试命令。交互/版式约定仍以 `.dsh/skills/bookhub-game/SKILL.md` 为准。
