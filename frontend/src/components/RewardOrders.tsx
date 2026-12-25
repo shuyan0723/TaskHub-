@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -17,6 +17,10 @@ import { useThemedStyles } from '@/themedStyles';
 import type { MallOrder } from '@/types/mall';
 import { getErrorMessage } from '@/utils/error';
 
+interface RewardOrdersProps {
+  active: boolean;
+}
+
 function formatYuan(cents: number): string {
   return `¥${(cents / 100).toFixed(2)}`;
 }
@@ -30,23 +34,25 @@ function formatTime(value: string): string {
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export function RewardOrders() {
+export function RewardOrders({ active }: RewardOrdersProps) {
   const styles = useThemedStyles(baseStyles);
   const accent = useRewardAccent();
   const [orders, setOrders] = useState<MallOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const loadedOnce = useRef(false);
 
-  const load = useCallback(async (mode: 'initial' | 'refresh') => {
+  const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent') => {
     if (mode === 'initial') {
       setLoading(true);
-    } else {
+    } else if (mode === 'refresh') {
       setRefreshing(true);
     }
     setError(null);
     try {
       setOrders(await mallApi.orders());
+      loadedOnce.current = true;
     } catch (err) {
       setError(getErrorMessage(err, '加载订单失败'));
     } finally {
@@ -56,8 +62,11 @@ export function RewardOrders() {
   }, []);
 
   useEffect(() => {
-    void load('initial');
-  }, [load]);
+    if (!active) {
+      return;
+    }
+    void load(loadedOnce.current ? 'silent' : 'initial');
+  }, [active, load]);
 
   if (loading) {
     return (

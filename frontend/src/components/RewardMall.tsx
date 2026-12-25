@@ -52,13 +52,13 @@ function splitIntoColumns(products: MallProduct[]): [MallProduct[], MallProduct[
 function MallProductCard({
   product,
   coinBalance,
-  onBuy,
+  onOpen,
   styles,
   accent,
 }: {
   product: MallProduct;
   coinBalance: number;
-  onBuy: (product: MallProduct) => void;
+  onOpen: (product: MallProduct) => void;
   styles: typeof baseStyles;
   accent: RewardAccent;
 }) {
@@ -68,7 +68,7 @@ function MallProductCard({
   return (
     <Card style={styles.productCard} mode="outlined">
       <Pressable
-        onPress={() => onBuy(product)}
+        onPress={() => onOpen(product)}
         accessibilityRole="button"
         accessibilityLabel={`${product.name}，点击查看兑换`}
         style={({ pressed }) => [styles.productCardPressable, pressed && styles.productCardPressed]}
@@ -103,6 +103,247 @@ function MallProductCard({
   );
 }
 
+type MallView = 'list' | 'detail' | 'order' | 'cart';
+type OrderOrigin = 'detail' | 'cart';
+
+function MallProductDetailView({
+  product,
+  coinBalance,
+  cartCount,
+  onBack,
+  onOpenCart,
+  onAddToCart,
+  onBuy,
+  styles,
+  accent,
+}: {
+  product: MallProduct;
+  coinBalance: number;
+  cartCount: number;
+  onBack: () => void;
+  onOpenCart: () => void;
+  onAddToCart: () => void;
+  onBuy: () => void;
+  styles: typeof baseStyles;
+  accent: RewardAccent;
+}) {
+  const media = getMallProductMedia(product.icon);
+  const maxCoins = maxCoinsFor(product, coinBalance);
+
+  return (
+    <View style={styles.screen}>
+      <ScrollView style={styles.screen} contentContainerStyle={styles.detailContent}>
+        <View style={styles.detailTopRow}>
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="返回福利商城"
+            style={[styles.backRow, styles.backRowCompact]}
+          >
+            <MaterialCommunityIcons name="chevron-left" size={22} color={accent.link} />
+            <Text style={[styles.backText, { color: accent.link }]}>返回福利商城</Text>
+          </Pressable>
+          <Pressable
+            onPress={onOpenCart}
+            accessibilityRole="button"
+            accessibilityLabel={`购物车${cartCount > 0 ? `，${cartCount} 件商品` : ''}`}
+            hitSlop={8}
+            style={[styles.cartShortcut, { backgroundColor: accent.soft }]}
+          >
+            <MaterialCommunityIcons name="cart-outline" size={20} color={accent.onSoft} />
+            {cartCount > 0 ? (
+              <View style={[styles.cartBadge, { backgroundColor: accent.primary }]}>
+                <Text style={[styles.cartBadgeText, { color: accent.onPrimary }]}>
+                  {cartCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        </View>
+
+        <Card style={styles.checkoutCard} mode="outlined">
+          <View style={styles.checkoutHero}>
+            <Image
+              source={media.source}
+              style={styles.checkoutImage}
+              contentFit="cover"
+              transition={180}
+            />
+            <View
+              style={[
+                styles.categoryPill,
+                styles.checkoutCategoryPill,
+                { backgroundColor: accent.primary },
+              ]}
+            >
+              <Text style={[styles.categoryPillText, { color: accent.onPrimary }]}>
+                {product.category}
+              </Text>
+            </View>
+          </View>
+          <Card.Content>
+            <Text variant="titleLarge" style={styles.checkoutName}>
+              {product.name}
+            </Text>
+            <Text style={styles.checkoutDescription}>{product.description}</Text>
+
+            <View style={styles.priceRow}>
+              <Text style={styles.muted}>商品价格</Text>
+              <Text style={styles.priceValue}>{formatYuan(product.priceCents)}</Text>
+            </View>
+            <View style={styles.priceRow}>
+              <Text style={styles.muted}>当前最多可用</Text>
+              <Text style={[styles.balanceValue, { color: accent.link }]}>
+                {formatCoins(maxCoins)} 金币
+              </Text>
+            </View>
+            <View style={styles.priceRow}>
+              <Text style={styles.muted}>我的金币</Text>
+              <Text style={styles.priceValue}>{formatCoins(coinBalance)} 金币</Text>
+            </View>
+
+            <Text style={styles.detailHint}>确认购买后可选择金币抵扣并提交订单。</Text>
+          </Card.Content>
+        </Card>
+      </ScrollView>
+
+      <View style={styles.detailActionBar}>
+        <Button
+          mode="contained-tonal"
+          icon="cart-plus"
+          buttonColor={accent.soft}
+          textColor={accent.onSoft}
+          onPress={onAddToCart}
+          style={styles.detailActionButton}
+          contentStyle={styles.detailActionContent}
+        >
+          加入购物车
+        </Button>
+        <Button
+          mode="contained"
+          icon="cart-check"
+          buttonColor={accent.primary}
+          textColor={accent.onPrimary}
+          onPress={onBuy}
+          style={styles.detailActionButton}
+          contentStyle={styles.detailActionContent}
+        >
+          确认购买
+        </Button>
+      </View>
+    </View>
+  );
+}
+
+function MallCartView({
+  items,
+  coinBalance,
+  onBack,
+  onRemove,
+  onClear,
+  onOrder,
+  styles,
+  accent,
+}: {
+  items: MallProduct[];
+  coinBalance: number;
+  onBack: () => void;
+  onRemove: (productId: number) => void;
+  onClear: () => void;
+  onOrder: (product: MallProduct) => void;
+  styles: typeof baseStyles;
+  accent: RewardAccent;
+}) {
+  return (
+    <View style={styles.screen}>
+      <ScrollView style={styles.screen} contentContainerStyle={styles.cartContent}>
+        <View style={styles.cartTopRow}>
+          <Pressable
+            onPress={onBack}
+            accessibilityRole="button"
+            accessibilityLabel="返回福利商城"
+            style={[styles.backRow, styles.backRowCompact]}
+          >
+            <MaterialCommunityIcons name="chevron-left" size={22} color={accent.link} />
+            <Text style={[styles.backText, { color: accent.link }]}>返回福利商城</Text>
+          </Pressable>
+          {items.length > 0 ? (
+            <Button compact mode="text" textColor={accent.link} onPress={onClear}>
+              清空
+            </Button>
+          ) : null}
+        </View>
+        <Text style={styles.cartTitle}>购物车</Text>
+
+        {items.length === 0 ? (
+          <View style={styles.stateBox}>
+            <MaterialCommunityIcons
+              name="cart-outline"
+              size={46}
+              color={COLORS.textMuted}
+            />
+            <Text style={styles.stateTitle}>购物车还是空的</Text>
+            <Text style={styles.stateText}>去福利商城挑几件喜欢的商品吧。</Text>
+            <Button
+              mode="contained"
+              buttonColor={accent.primary}
+              textColor={accent.onPrimary}
+              onPress={onBack}
+            >
+              去逛逛
+            </Button>
+          </View>
+        ) : (
+          items.map((item) => {
+            const media = getMallProductMedia(item.icon);
+            return (
+              <Card key={item.id} style={styles.cartCard} mode="outlined">
+                <View style={styles.cartItemRow}>
+                  <Image
+                    source={media.source}
+                    style={styles.cartImage}
+                    contentFit="cover"
+                    transition={150}
+                  />
+                  <View style={styles.cartInfo}>
+                    <Text style={styles.cartName} numberOfLines={1}>
+                      {item.name}
+                    </Text>
+                    <Text style={styles.cartMeta} numberOfLines={1}>
+                      {item.category} · 最高可用 {formatCoins(maxCoinsFor(item, coinBalance))} 金币
+                    </Text>
+                    <Text style={styles.cartPrice}>{formatYuan(item.priceCents)}</Text>
+                  </View>
+                  <Pressable
+                    onPress={() => onRemove(item.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`移除 ${item.name}`}
+                    hitSlop={8}
+                    style={styles.cartRemove}
+                  >
+                    <MaterialCommunityIcons name="close" size={18} color={COLORS.textMuted} />
+                  </Pressable>
+                </View>
+                <View style={styles.cartActions}>
+                  <Button
+                    compact
+                    mode="contained-tonal"
+                    buttonColor={accent.soft}
+                    textColor={accent.onSoft}
+                    onPress={() => onOrder(item)}
+                  >
+                    去下单
+                  </Button>
+                </View>
+              </Card>
+            );
+          })
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
 export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   const styles = useThemedStyles(baseStyles);
   const accent = useRewardAccent();
@@ -111,6 +352,10 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<MallProduct | null>(null);
+  const [view, setView] = useState<MallView>('list');
+  const [cart, setCart] = useState<MallProduct[]>([]);
+  const [orderOrigin, setOrderOrigin] = useState<OrderOrigin>('detail');
+  const [cartOrigin, setCartOrigin] = useState<'list' | 'detail'>('list');
   const [coinsInput, setCoinsInput] = useState('0');
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -138,18 +383,59 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
 
   const columns = useMemo(() => splitIntoColumns(products), [products]);
 
-  function openCheckout(product: MallProduct) {
+  function openProductDetail(product: MallProduct) {
+    setSelected(product);
+    setPurchaseError(null);
+    setView('detail');
+  }
+
+  function closeDetail() {
+    setSelected(null);
+    setPurchaseError(null);
+    setView('list');
+  }
+
+  function openOrder(product: MallProduct, origin: OrderOrigin) {
     setSelected(product);
     setCoinsInput(String(maxCoinsFor(product, coinBalance)));
     setPurchaseError(null);
+    setOrderOrigin(origin);
+    setView('order');
   }
 
-  function closeCheckout() {
+  function closeOrder() {
     if (submitting) {
       return;
     }
-    setSelected(null);
     setPurchaseError(null);
+    setView(orderOrigin === 'cart' ? 'cart' : 'detail');
+  }
+
+  function openCart(origin: 'list' | 'detail') {
+    setCartOrigin(origin);
+    setView('cart');
+  }
+
+  function closeCart() {
+    if (cartOrigin === 'detail') {
+      setView('detail');
+      return;
+    }
+    setSelected(null);
+    setView('list');
+  }
+
+  function addToCart(product: MallProduct) {
+    if (cart.some((item) => item.id === product.id)) {
+      showMessage('已在购物车', '同一商品只需添加一次');
+      return;
+    }
+    setCart((current) => [...current, product]);
+    showMessage('已加入购物车', '可点击右上角购物车查看');
+  }
+
+  function removeFromCart(productId: number) {
+    setCart((current) => current.filter((item) => item.id !== productId));
   }
 
   async function handleBuy() {
@@ -174,6 +460,10 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
     setPurchaseError(null);
     try {
       await mallApi.createOrder(selected.id, coins);
+      setCart((current) => current.filter((item) => item.id !== selected.id));
+      setSelected(null);
+      setPurchaseError(null);
+      setView('list');
       onOrderCreated();
     } catch (err) {
       const message = getErrorMessage(err, '下单失败，请稍后重试');
@@ -184,9 +474,10 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
     }
   }
 
-  if (selected) {
+  if (view === 'order' && selected) {
     const maxCoins = maxCoinsFor(selected, coinBalance);
     const media = getMallProductMedia(selected.icon);
+    const backLabel = orderOrigin === 'cart' ? '返回购物车' : '返回商品详情';
     const parsedCoins = Number(coinsInput || '0');
     const validCoins = Number.isFinite(parsedCoins) ? Math.max(0, parsedCoins) : 0;
     const discountCents = Math.min(
@@ -202,14 +493,18 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
         keyboardShouldPersistTaps="handled"
       >
         <Pressable
-          onPress={closeCheckout}
+          onPress={closeOrder}
           accessibilityRole="button"
-          accessibilityLabel="返回福利商城"
+          accessibilityLabel={backLabel}
           style={styles.backRow}
         >
           <MaterialCommunityIcons name="chevron-left" size={22} color={accent.link} />
-          <Text style={[styles.backText, { color: accent.link }]}>返回福利商城</Text>
+          <Text style={[styles.backText, { color: accent.link }]}>{backLabel}</Text>
         </Pressable>
+
+        <Text variant="titleLarge" style={styles.orderTitle}>
+          确认订单
+        </Text>
 
         <Card style={styles.checkoutCard} mode="outlined">
           <View style={styles.checkoutHero}>
@@ -318,7 +613,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
               }}
               style={styles.buyButton}
             >
-              确认购买 {formatYuan(cashCents)}
+              提交订单 {formatYuan(cashCents)}
             </Button>
           </Card.Content>
         </Card>
@@ -326,21 +621,53 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
     );
   }
 
+  if (view === 'detail' && selected) {
+    return (
+      <MallProductDetailView
+        product={selected}
+        coinBalance={coinBalance}
+        cartCount={cart.length}
+        onBack={closeDetail}
+        onOpenCart={() => openCart('detail')}
+        onAddToCart={() => addToCart(selected)}
+        onBuy={() => openOrder(selected, 'detail')}
+        styles={styles}
+        accent={accent}
+      />
+    );
+  }
+
+  if (view === 'cart') {
+    return (
+      <MallCartView
+        items={cart}
+        coinBalance={coinBalance}
+        onBack={closeCart}
+        onRemove={removeFromCart}
+        onClear={() => setCart([])}
+        onOrder={(product) => openOrder(product, 'cart')}
+        styles={styles}
+        accent={accent}
+      />
+    );
+  }
+
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-      refreshControl={
-        <RefreshControl
-          refreshing={refreshing}
-          onRefresh={() => {
-            void load('refresh');
-          }}
-          colors={[accent.link]}
-          tintColor={accent.link}
-        />
-      }
-    >
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[styles.content, cart.length > 0 && styles.contentWithCart]}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              void load('refresh');
+            }}
+            colors={[accent.link]}
+            tintColor={accent.link}
+          />
+        }
+      >
       <View style={styles.walletCard}>
         <View style={styles.walletGlow} />
         <View style={styles.walletHeader}>
@@ -401,7 +728,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
                   key={product.id}
                   product={product}
                   coinBalance={coinBalance}
-                  onBuy={openCheckout}
+                  onOpen={openProductDetail}
                   styles={styles}
                   accent={accent}
                 />
@@ -410,7 +737,23 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
           ))}
         </View>
       )}
-    </ScrollView>
+      </ScrollView>
+      {cart.length > 0 ? (
+        <Pressable
+          onPress={() => openCart('list')}
+          accessibilityRole="button"
+          accessibilityLabel={`购物车，${cart.length} 件商品`}
+          style={[styles.cartFab, { backgroundColor: accent.primary }]}
+        >
+          <MaterialCommunityIcons name="cart-outline" size={24} color={accent.onPrimary} />
+          <View style={[styles.cartFabBadge, { backgroundColor: accent.goldSoft }]}>
+            <Text style={[styles.cartFabBadgeText, { color: accent.onGoldSoft }]}>
+              {cart.length}
+            </Text>
+          </View>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -423,10 +766,171 @@ const baseStyles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 30,
   },
+  contentWithCart: {
+    paddingBottom: 96,
+  },
   checkoutContent: {
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 30,
+  },
+  detailContent: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 24,
+  },
+  detailTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  cartShortcut: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 4,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  detailHint: {
+    marginTop: 14,
+    color: COLORS.textMuted,
+    fontSize: 12,
+    lineHeight: 18,
+  },
+  detailActionBar: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: COLORS.surface,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  detailActionButton: {
+    flex: 1,
+  },
+  detailActionContent: {
+    paddingHorizontal: 4,
+  },
+  orderTitle: {
+    marginBottom: 12,
+    color: COLORS.text,
+    fontWeight: '700',
+  },
+  cartFab: {
+    position: 'absolute',
+    right: 18,
+    bottom: 18,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 10,
+    elevation: 6,
+    shadowColor: '#000000',
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  cartFabBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartFabBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+  },
+  cartContent: {
+    paddingHorizontal: 18,
+    paddingTop: 12,
+    paddingBottom: 30,
+  },
+  cartTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  cartTitle: {
+    marginTop: 2,
+    marginBottom: 12,
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  cartCard: {
+    marginBottom: 12,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.border,
+    borderRadius: 16,
+  },
+  cartItemRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+  },
+  cartImage: {
+    width: 76,
+    height: 76,
+    borderRadius: 14,
+    backgroundColor: '#e2e8f0',
+  },
+  cartInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  cartName: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  cartMeta: {
+    marginTop: 3,
+    color: COLORS.textMuted,
+    fontSize: 11,
+  },
+  cartPrice: {
+    marginTop: 5,
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '800',
+  },
+  cartRemove: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  cartActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 12,
+    paddingBottom: 10,
   },
   walletCard: {
     backgroundColor: COLORS.surface,
@@ -702,6 +1206,9 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
     alignSelf: 'flex-start',
+  },
+  backRowCompact: {
+    marginBottom: 0,
   },
   backText: {
     fontSize: 14,
