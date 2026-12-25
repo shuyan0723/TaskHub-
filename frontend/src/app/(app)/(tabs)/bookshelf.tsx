@@ -24,13 +24,11 @@ import { SHELF_STATUS_LABELS } from '@/types/shelf';
 import { confirmAction, showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
-type Filter = 'ALL' | ShelfStatus;
+type Filter = 'COLLECTION' | 'FINISHED';
 
 const FILTERS: { key: Filter; label: string }[] = [
-  { key: 'ALL', label: '全部' },
-  { key: 'READING', label: '在读' },
-  { key: 'WANT_TO_READ', label: '想读' },
   { key: 'FINISHED', label: '已读' },
+  { key: 'COLLECTION', label: '收藏' },
 ];
 
 export default function BookshelfScreen() {
@@ -38,7 +36,7 @@ export default function BookshelfScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState<ShelfItem[]>([]);
-  const [filter, setFilter] = useState<Filter>('ALL');
+  const [filter, setFilter] = useState<Filter>('COLLECTION');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -89,7 +87,10 @@ export default function BookshelfScreen() {
   );
 
   const filtered = useMemo(
-    () => (filter === 'ALL' ? items : items.filter((item) => item.status === filter)),
+    () =>
+      filter === 'FINISHED'
+        ? items.filter((item) => item.status === 'FINISHED')
+        : items,
     [filter, items],
   );
 
@@ -259,8 +260,8 @@ export default function BookshelfScreen() {
               <Text variant="bodySmall" style={styles.errorText}>
                 换一个筛选，或者去首页继续找书。
               </Text>
-              <Button mode="outlined" onPress={() => handleFilterChange('ALL')}>
-                查看全部
+              <Button mode="outlined" onPress={() => handleFilterChange('COLLECTION')}>
+                查看收藏
               </Button>
             </View>
           ) : (

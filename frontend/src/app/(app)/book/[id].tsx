@@ -20,7 +20,6 @@ import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { Book } from '@/types/book';
 import type { ReadingProgress, ShelfItem, ShelfStatus } from '@/types/shelf';
-import { SHELF_STATUS_LABELS } from '@/types/shelf';
 import { translateBookTag } from '@/utils/bookTags';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
@@ -46,6 +45,10 @@ export default function BookDetailScreen() {
   const [progress, setProgress] = useState<ReadingProgress | null>(null);
   const [changingShelf, setChangingShelf] = useState(false);
   const [descriptionVisible, setDescriptionVisible] = useState(false);
+  const isCollected =
+    shelfItem?.status === 'WANT_TO_READ' || shelfItem?.status === 'READING';
+  const isFinished = shelfItem?.status === 'FINISHED';
+  const shelfStatusLabel = !shelfItem ? '未收藏' : isFinished ? '已读' : '已收藏';
   const descriptionScrollHeight = Math.max(180, Math.min(height * 0.48, 420));
   const coverHeight = Math.max(170, Math.min(220, height * 0.26));
 
@@ -112,6 +115,20 @@ export default function BookDetailScreen() {
     } finally {
       setChangingShelf(false);
     }
+  }
+
+  function handleCollectBook() {
+    if (isCollected) {
+      return;
+    }
+    void handleShelfStatus('WANT_TO_READ');
+  }
+
+  function handleMarkRead() {
+    if (isFinished) {
+      return;
+    }
+    void handleShelfStatus('FINISHED');
   }
 
   async function handleRemoveShelf() {
@@ -253,24 +270,28 @@ export default function BookDetailScreen() {
                   书架状态
                 </Text>
                 <Text variant="labelSmall" style={styles.shelfStatusText}>
-                  {shelfItem ? SHELF_STATUS_LABELS[shelfItem.status] : '未加入书架'}
+                  {shelfStatusLabel}
                 </Text>
               </View>
               <View style={styles.shelfStatusRow}>
-                {(['WANT_TO_READ', 'READING', 'FINISHED'] as ShelfStatus[]).map((status) => (
-                  <Chip
-                    key={status}
-                    compact
-                    selected={shelfItem?.status === status}
-                    disabled={changingShelf}
-                    onPress={() => {
-                      void handleShelfStatus(status);
-                    }}
-                    style={[styles.shelfChip, shelfItem?.status === status && styles.shelfChipActive]}
-                  >
-                    {SHELF_STATUS_LABELS[status]}
-                  </Chip>
-                ))}
+                <Chip
+                  compact
+                  selected={isCollected}
+                  disabled={changingShelf}
+                  onPress={handleCollectBook}
+                  style={[styles.shelfChip, isCollected && styles.shelfChipActive]}
+                >
+                  收藏
+                </Chip>
+                <Chip
+                  compact
+                  selected={isFinished}
+                  disabled={changingShelf}
+                  onPress={handleMarkRead}
+                  style={[styles.shelfChip, isFinished && styles.shelfChipActive]}
+                >
+                  已读
+                </Chip>
               </View>
               {progress ? (
                 <Text variant="bodySmall" style={styles.shelfHint}>
