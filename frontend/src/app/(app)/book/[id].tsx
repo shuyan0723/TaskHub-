@@ -238,7 +238,13 @@ export default function BookDetailScreen() {
             ))}
           </View>
 
-          <Card style={styles.card} mode="outlined">
+          <Card
+            style={styles.card}
+            mode="outlined"
+            onPress={() => setDescriptionVisible(true)}
+            accessibilityRole="button"
+            accessibilityLabel="查看完整简介"
+          >
             <Card.Content style={[styles.cardContent, styles.descriptionRow]}>
               <Text variant="labelLarge" style={styles.inlineLabel}>
                 简介
@@ -251,15 +257,10 @@ export default function BookDetailScreen() {
               >
                 {book.description || '这本书暂时没有简介。'}
               </Text>
-              <Pressable
-                onPress={() => setDescriptionVisible(true)}
-                accessibilityRole="button"
-                accessibilityLabel="查看完整简介"
-                style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
-              >
+              <View style={styles.moreButton}>
                 <Text style={styles.moreText}>更多</Text>
                 <MaterialCommunityIcons name="chevron-right" size={16} color={DETAIL_ACCENT} />
-              </Pressable>
+              </View>
             </Card.Content>
           </Card>
 
@@ -504,9 +505,6 @@ const baseStyles = StyleSheet.create({
     color: DETAIL_ACCENT,
     fontSize: 12,
     fontWeight: '600',
-  },
-  pressed: {
-    opacity: 0.7,
   },
   modalOverlay: {
     flex: 1,
