@@ -17,6 +17,10 @@ import { useWindowDimensions } from 'react-native';
 
 import { booksApi } from '@/api/books';
 import { shelfApi } from '@/api/shelf';
+import {
+  isReaderAudioBook,
+  ReaderAudioButton,
+} from '@/components/reader/ReaderAudioButton';
 import { useReadingReward } from '@/hooks/useReadingReward';
 import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
@@ -397,6 +401,15 @@ export default function ReaderScreen() {
     setChapterIndex(index);
   }, [chapterIndex, chapters.length]);
 
+  const handleAudioChapterChange = useCallback((index: number) => {
+    if (index < 0 || index >= chapters.length || index === chapterIndex) {
+      return;
+    }
+    setPageIndex(0);
+    pendingPageRef.current = 0;
+    setChapterIndex(index);
+  }, [chapterIndex, chapters.length]);
+
   const readerPanResponder = useMemo(
     () =>
       PanResponder.create({
@@ -632,6 +645,17 @@ export default function ReaderScreen() {
               左右滑动或点击两侧翻页 · 点击中间打开菜单
             </Text>
           </View>
+
+          {book && chapters.length > 0 && isReaderAudioBook(bookId) ? (
+            <ReaderAudioButton
+              bookId={bookId}
+              bookTitle={book.title}
+              coverUrl={book.coverUrl ?? undefined}
+              chapterIndex={chapterIndex}
+              chapters={chapters}
+              onChapterChange={handleAudioChapterChange}
+            />
+          ) : null}
 
           {readerBrightness < 1 ? (
             <View

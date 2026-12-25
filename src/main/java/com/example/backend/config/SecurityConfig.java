@@ -84,7 +84,13 @@ public class SecurityConfig {
                                 "/actuator/info",
                                 "/error"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/game/**", "/api/files/avatars/**", "/api/files/covers/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/game/**",
+                                "/api/files/avatars/**",
+                                "/api/files/covers/**",
+                                "/api/files/audio/**"
+                        ).permitAll()
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(restAuthenticationEntryPoint)
@@ -130,7 +136,14 @@ public class SecurityConfig {
                         .toList()
         );
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        configuration.setAllowedHeaders(List.of(
+                "Authorization",
+                "Content-Type",
+                "Accept",
+                "Range",
+                "If-Range"
+        ));
+        configuration.setExposedHeaders(List.of("Content-Range", "Accept-Ranges", "Content-Length"));
         configuration.setAllowCredentials(false);
         configuration.setMaxAge(3600L);
 

@@ -9,7 +9,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon",
-      "bundleIdentifier": "com.shuyan.bookhub"
+      "bundleIdentifier": "com.shuyan.bookhub",
+      "infoPlist": {
+        "UIBackgroundModes": ["audio"]
+      }
     },
     "android": {
       "package": "com.shuyan.bookhub",
@@ -40,6 +43,15 @@
         "expo-image-picker",
         {
           "photosPermission": "BookHub 需要访问相册来更换头像。"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "recordAudioAndroid": false,
+          "microphonePermission": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": true
         }
       ]
     ],
