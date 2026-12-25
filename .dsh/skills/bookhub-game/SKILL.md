@@ -1,20 +1,36 @@
 ---
 name: bookhub-game
-description: Use when working on the BookHub story game "烬夜西苑" (story JSON, narration/choice UI, MiniMax TTS, endings, audio, or layout). Captures the owner's required story completeness, typewriter/voice behavior, silence rules, BGM volume control, stable narration layout, canon, and regression checks.
+description: Use when working on the BookHub game center "夜话书场", its games (including "烬夜西苑" and the "临安夜审"/"长夜客栈" demos), or the shared story JSON, narration/choice UI, MiniMax TTS, endings, audio, or layout. Captures the owner's required story completeness, typewriter/voice behavior, silence rules, BGM volume control, game hall structure, canon, and regression checks.
 ---
 
-# BookHub 游戏《烬夜西苑》开发与叙事规范
+# BookHub 游戏《夜话书场》与《烬夜西苑》开发规范
 
 ## 使用时机
 
-在修改 BookHub 的游戏页面、`src/main/resources/static/game/`、`frontend/public/game/`、剧情 JSON、旁白/选项引擎、TTS 配音、结局页或音频控制前读取本 skill。先看：
+在修改 BookHub 的游戏大厅、游戏页面、`src/main/resources/static/game/`、`frontend/public/game/`、剧情 JSON、试玩卷、旁白/选项引擎、TTS 配音、结局页或音频控制前读取本 skill。先看：
 
 - `game/README.md`
+- `game/TESTING.md`
 - `game/STORY_SCRIPT.md`（完整可读剧本，以 `story/*.json` 为源）
+- `src/main/resources/static/game/demos/shared/demo.js`（两款试玩卷的共用引擎）
 - `src/main/resources/static/game/src/story-engine.js`
 - `src/main/resources/static/game/src/main.js`
 
 游戏文件可以按页面归属修改，但仍使用自己的 worktree/分支；改动后先 `node scripts/sync-game.mjs` 同步 `frontend/public/game`，再跑校验和实机检查。
+
+## 多游戏大厅与试玩卷（2026-12-25 新增）
+
+- 游戏中心入口 `frontend/src/app/(app)/game.tsx` 现在是**原生游戏大厅**，不再一进页面就加载《烬夜西苑》。`GAME_CATALOG` 当前三张卷宗：
+  - 卷一《烬夜西苑》（完整版）：`/game/index.html`
+  - 卷二《临安夜审》（试玩）：`/game/demos/linan/index.html`
+  - 卷三《长夜客栈》（试玩）：`/game/demos/changye/index.html`
+- 大厅品牌叫「夜话书场」；标题栏仍是「游戏中心」，进入游戏后标题变为游戏名，左侧出现「书场」按钮，Android 返回键先回大厅。大厅背景是 `assets/art/study.jpg`，三张封面依次为 `assets/art/cg-dawn.jpg`、`assets/games/linan-cover.jpg`、`assets/games/changye-cover.jpg`。
+- 选游戏后才加载 Web iframe / 原生 WebView。不要为了“修复大厅”把 `GAME_CATALOG` 变回单个 URL，也不要在 `game.tsx` 里删掉 iframe/WebView 分支。
+- 两款试玩卷共用 `demos/shared/demo.js` 与 `demo.css`，每个卷只维护 `story.json`、`index.html`、封面/场景图与 `audio/`。试玩数据支持 `requiresAll`、`requiresAny`、`fallback` 三个结局条件字段；线索卡和证物卡都从 `story.clues` 渲染。
+- 试玩卷当前数据：临安夜审 3 节点/9 选择/4 结局/5 张证物卡；长夜客栈 3 节点/9 选择/4 结局/6 张线索卡。两卷的节点旁白和选择结果有 MiniMax 配音；结局是纯文本多段卡。试玩标题入卷有合成提示音，普通按钮仍静音，BGM 音量面板共用 `jinye.bgmVolume`。
+- 新增游戏时：在 `GAME_CATALOG` 加卡片和封面，把入口放进 `static/game/demos/<id>/`（或独立目录），并更新 `scripts/sync-game.mjs` 的同步结果、`game/tools/test-demos.mjs` 和 README。
+- 新素材生成：试玩封面/场景图用 MiniMax `image_generation`（本机 `MINIMAX_AVATAR_API_KEY` 可用），新 TTS 用 `MINIMAX_MEDIA_API_KEY` + `speech-02-turbo`（临安 `audiobook_male_1`，长夜 `audiobook_male_2`）。密钥只从 `C:\Users\User\Desktop\backend\.env.local` 读取，绝不打印或提交，也不要提交 `.local/`。
+- 已知开发注意：在 Web 地址栏直接打开 `/game` 会被 `frontend/public/game` 静态目录抢先命中《烬夜西苑》；验证大厅要走 App 内「游戏中心」入口（例如从「我的」页点击）。不要因此误删静态目录。
 
 ## 用户的硬性要求
 
@@ -86,10 +102,11 @@ description: Use when working on the BookHub story game "烬夜西苑" (story JS
 - 旁白/角色旁白：打字前中后 `story-text` 与 `story-narration` 顶部坐标一致；内容完成不掉落。
 - 背景音乐：点音乐图标开弹窗；滑到例如 65% 后当前 BGM 的 `audio.volume` 真的变化；刷新后仍保持；输入为 0 时图标可呈静音态。
 - 四结局：在 375×667 与 396×840 下都能看到完整多段尾声；`screen-story-end` 可滚动；结尾文案和末尾「全书终」能出现。
-- 收尾命令：`node game/tools/validate-story.mjs`、`node game/tools/test-routes.mjs`、`pnpm typecheck`、`node scripts/sync-game.mjs`。
+- 收尾命令：`node game/tools/validate-story.mjs`、`node game/tools/test-routes.mjs`、`node game/tools/test-game-assets.mjs`、`node game/tools/test-game-e2e.mjs`、`node game/tools/test-demos.mjs`、`pnpm typecheck`、`node scripts/sync-game.mjs`。
 - 发布环境：用户可能把主工作树切到旧分支 `fix/game-audio-noise`，那会让 8088 显示最早 demo；发现后切回 `main` 并重新加载。不要因此误改页面代码。
 
 ## 当前可读剧本
 
 - `game/STORY_SCRIPT.md`：完整五章、72 个选择的结果、8 个死亡结局、4 个主线结局尾声及「全书终」。
 - 剧情数据唯一来源仍是 `src/main/resources/static/game/story/*.json`；改数据后应同步更新 `STORY_SCRIPT.md`。
+- 两款试玩卷的剧情数据在 `src/main/resources/static/game/demos/linan/story.json` 与 `.../changye/story.json`。
