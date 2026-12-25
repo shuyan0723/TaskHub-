@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -268,6 +269,45 @@ export default function RewardsScreen() {
               void handleCheckin();
             }}
           />
+
+          <Pressable
+            onPress={() => router.push('/game')}
+            accessibilityRole="button"
+            accessibilityLabel="去玩游戏，玩游戏也能赚金币"
+            style={({ pressed }) => [styles.gameEntry, pressed && styles.gameEntryPressed]}
+          >
+            <LinearGradient
+              colors={isDark
+                ? (['#123a30', '#111827'] as const)
+                : (['#e8fbf3', '#f7fefb', '#ffffff'] as const)}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.gameEntryGradient}
+            >
+              <View style={styles.gameGlow} />
+              <View style={styles.gameIconBadge}>
+                <MaterialCommunityIcons
+                  name="gamepad-variant-outline"
+                  size={26}
+                  color={isDark ? '#fbbf24' : '#b45309'}
+                />
+              </View>
+              <View style={styles.gameInfo}>
+                <Text style={styles.gameTitle}>玩游戏也能赚金币</Text>
+                <Text style={styles.gameHint} numberOfLines={2}>
+                  去游戏中心体验剧情，边玩边赚
+                </Text>
+              </View>
+              <View style={[styles.gameCta, { backgroundColor: accent.primary }]}>
+                <Text style={[styles.gameCtaText, { color: accent.onPrimary }]}>去玩游戏</Text>
+                <MaterialCommunityIcons
+                  name="chevron-right"
+                  size={15}
+                  color={accent.onPrimary}
+                />
+              </View>
+            </LinearGradient>
+          </Pressable>
 
           <Card style={styles.card} mode="outlined">
             <Card.Content>
@@ -561,6 +601,70 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderColor: COLORS.border,
     borderRadius: 16,
+  },
+  gameEntry: {
+    marginBottom: 14,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  gameEntryPressed: {
+    opacity: 0.88,
+  },
+  gameEntryGradient: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#d1fae5',
+    overflow: 'hidden',
+  },
+  gameGlow: {
+    position: 'absolute',
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    backgroundColor: '#fef3c7',
+    opacity: 0.55,
+    right: -40,
+    top: -55,
+  },
+  gameIconBadge: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: '#fef3c7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gameInfo: {
+    flex: 1,
+    minWidth: 0,
+  },
+  gameTitle: {
+    color: COLORS.text,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  gameHint: {
+    marginTop: 3,
+    color: COLORS.textMuted,
+    fontSize: 11,
+    lineHeight: 16,
+  },
+  gameCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 999,
+  },
+  gameCtaText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   sectionTitle: {
     fontWeight: '700',
