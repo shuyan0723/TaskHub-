@@ -242,85 +242,80 @@ export default function ProfileScreen() {
         </Pressable>
       </Card>
 
-      <Card style={styles.card} mode="outlined">
-        <Card.Content>
-          <Text variant="titleSmall" style={styles.cardTitle}>
-            阅读概览
-          </Text>
-          <View style={styles.statsRow}>
-            <Pressable
-              onPress={() => router.push('/bookshelf')}
-              accessibilityRole="button"
-              accessibilityLabel="查看我的书架"
-              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
-            >
-              <Text style={styles.statValue}>{stats ? stats.shelfCount : '—'}</Text>
-              <Text style={styles.statLabel}>书架</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/history')}
-              accessibilityRole="button"
-              accessibilityLabel="查看今日阅读"
-              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
-            >
-              <Text style={styles.statValue}>
-                {stats ? formatReadingTime(stats.todayReadingSeconds) : '—'}
+      <Pressable
+        onPress={() => router.push('/reading-stats')}
+        accessibilityRole="button"
+        accessibilityLabel="查看阅读明细"
+        style={({ pressed }) => [pressed && styles.pressed]}
+      >
+        <Card style={styles.card} mode="outlined">
+          <Card.Content>
+            <View style={styles.overviewHeader}>
+              <Text variant="titleSmall" style={styles.cardTitle}>
+                阅读概览
               </Text>
-              <Text style={styles.statLabel}>今日阅读</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => router.push('/rewards')}
-              accessibilityRole="button"
-              accessibilityLabel="查看金币账户"
-              style={({ pressed }) => [styles.statItem, pressed && styles.pressed]}
-            >
-              <Text style={styles.statValue}>{stats ? stats.coinBalance.toLocaleString() : '—'}</Text>
-              <Text style={styles.statLabel}>金币</Text>
-            </Pressable>
-          </View>
-
-          <View style={styles.shelfOverview}>
-            {shelfTotal > 0 ? (
-              <>
-                <View style={styles.shelfBar}>
-                  {shelfLegend.map((item) =>
-                    item.count > 0 ? (
-                      <View
-                        key={item.label}
-                        style={[styles.shelfBarSegment, { flex: item.count, backgroundColor: item.color }]}
-                      />
-                    ) : null,
-                  )}
-                </View>
-                <View style={styles.shelfLegendRow}>
-                  {shelfLegend.map((item) => (
-                    <View key={item.label} style={styles.shelfLegendItem}>
-                      <View style={[styles.shelfLegendDot, { backgroundColor: item.color }]} />
-                      <Text style={styles.shelfLegendText}>
-                        {item.label} {item.count}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </>
-            ) : (
-              <Pressable
-                onPress={() => router.push('/bookshelf')}
-                accessibilityRole="button"
-                accessibilityLabel="去书架挑一本书"
-                style={({ pressed }) => [styles.emptyShelf, pressed && styles.pressed]}
-              >
-                <Text style={styles.emptyShelfText}>
-                  {stats ? '书架还空着，去挑一本喜欢的书吧' : '正在整理你的阅读足迹…'}
+              <View style={styles.overviewMore}>
+                <Text style={styles.overviewMoreText}>查看明细</Text>
+                <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
+              </View>
+            </View>
+            <View style={styles.statsRow}>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>{stats ? stats.shelfCount : '—'}</Text>
+                <Text style={styles.statLabel}>书架</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>
+                  {stats ? formatReadingTime(stats.todayReadingSeconds) : '—'}
                 </Text>
-                {stats ? (
-                  <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
-                ) : null}
-              </Pressable>
-            )}
-          </View>
-        </Card.Content>
-      </Card>
+                <Text style={styles.statLabel}>今日阅读</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>
+                  {stats ? stats.coinBalance.toLocaleString() : '—'}
+                </Text>
+                <Text style={styles.statLabel}>金币</Text>
+              </View>
+            </View>
+
+            <View style={styles.shelfOverview}>
+              {shelfTotal > 0 ? (
+                <>
+                  <View style={styles.shelfBar}>
+                    {shelfLegend.map((item) =>
+                      item.count > 0 ? (
+                        <View
+                          key={item.label}
+                          style={[styles.shelfBarSegment, { flex: item.count, backgroundColor: item.color }]}
+                        />
+                      ) : null,
+                    )}
+                  </View>
+                  <View style={styles.shelfLegendRow}>
+                    {shelfLegend.map((item) => (
+                      <View key={item.label} style={styles.shelfLegendItem}>
+                        <View style={[styles.shelfLegendDot, { backgroundColor: item.color }]} />
+                        <Text style={styles.shelfLegendText}>
+                          {item.label} {item.count}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </>
+              ) : (
+                <View style={styles.emptyShelf}>
+                  <Text style={styles.emptyShelfText}>
+                    {stats ? '书架还空着，去挑一本喜欢的书吧' : '正在整理你的阅读足迹…'}
+                  </Text>
+                  {stats ? (
+                    <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
+                  ) : null}
+                </View>
+              )}
+            </View>
+          </Card.Content>
+        </Card>
+      </Pressable>
 
       <Text variant="titleMedium" style={styles.sectionTitle}>
         常用功能
@@ -528,8 +523,22 @@ const baseStyles = StyleSheet.create({
     color: COLORS.textMuted,
     fontSize: 12,
   },
-  cardTitle: {
+  overviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 12,
+  },
+  overviewMore: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  overviewMoreText: {
+    color: COLORS.textMuted,
+    fontSize: 12,
+  },
+  cardTitle: {
     color: COLORS.text,
     fontWeight: '700',
   },
