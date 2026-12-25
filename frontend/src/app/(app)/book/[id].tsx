@@ -25,6 +25,12 @@ import { translateBookTag } from '@/utils/bookTags';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
+const DETAIL_HEADER_BG = '#dbeafe';
+const DETAIL_HEADER_TEXT = '#1e3a8a';
+const DETAIL_ACTION_BG = '#93c5fd';
+const DETAIL_ACTION_TEXT = '#1e3a8a';
+const DETAIL_ACCENT = '#3b82f6';
+
 export default function BookDetailScreen() {
   const styles = useThemedStyles(baseStyles);
   const params = useLocalSearchParams<{ id: string }>();
@@ -156,14 +162,15 @@ export default function BookDetailScreen() {
         options={{
           headerShown: true,
           title: '书籍详情',
-          headerStyle: { backgroundColor: COLORS.header },
-          headerTintColor: '#ffffff',
+          headerStyle: { backgroundColor: DETAIL_HEADER_BG },
+          headerTintColor: DETAIL_HEADER_TEXT,
+          headerShadowVisible: false,
         }}
       />
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={DETAIL_ACCENT} />
         </View>
       ) : error || !book ? (
         <View style={styles.center}>
@@ -173,6 +180,8 @@ export default function BookDetailScreen() {
           </Text>
           <Button
             mode="contained"
+            buttonColor={DETAIL_ACTION_BG}
+            textColor={DETAIL_ACTION_TEXT}
             onPress={() => {
               void load();
             }}
@@ -232,7 +241,7 @@ export default function BookDetailScreen() {
                 style={({ pressed }) => [styles.moreButton, pressed && styles.pressed]}
               >
                 <Text style={styles.moreText}>更多</Text>
-                <MaterialCommunityIcons name="chevron-right" size={16} color={COLORS.primary} />
+                <MaterialCommunityIcons name="chevron-right" size={16} color={DETAIL_ACCENT} />
               </Pressable>
             </Card.Content>
           </Card>
@@ -292,6 +301,8 @@ export default function BookDetailScreen() {
               </Text>
               <Button
                 mode="contained"
+                buttonColor={DETAIL_ACTION_BG}
+                textColor={DETAIL_ACTION_TEXT}
                 icon="book-open-page-variant-outline"
                 onPress={() => router.push(`/reader/${book.id}`)}
                 style={styles.readButton}
@@ -353,6 +364,8 @@ export default function BookDetailScreen() {
               </Card>
               <Button
                 mode="contained"
+                buttonColor={DETAIL_ACTION_BG}
+                textColor={DETAIL_ACTION_TEXT}
                 icon="book-open-page-variant-outline"
                 onPress={() => {
                   setDescriptionVisible(false);
@@ -467,7 +480,7 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 2,
   },
   moreText: {
-    color: COLORS.primary,
+    color: DETAIL_ACCENT,
     fontSize: 12,
     fontWeight: '600',
   },
