@@ -15,7 +15,7 @@ import {
   evaluatePersonQuiz,
   findPersonQuiz,
 } from '@/constants/personQuiz';
-import { useThemedStyles } from '@/themedStyles';
+import { getQuizTheme, type ClassicTheme } from '@/constants/classicThemes';
 
 const SERIF_FONT = Platform.select({
   web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
@@ -24,25 +24,14 @@ const SERIF_FONT = Platform.select({
   default: 'serif',
 });
 
-const CLASSIC = {
-  paper: '#efe3c8',
-  card: '#fbf5e5',
-  ink: '#2f2418',
-  inkSoft: '#7a6650',
-  cinnabar: '#8f3a2d',
-  cinnabarDeep: '#733024',
-  gold: '#b08a4a',
-  line: '#c9b58f',
-  optionSelected: '#f4e8d0',
-} as const;
-
 export default function PersonQuizScreen() {
-  const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ quiz?: string | string[] }>();
   const rawQuizId = Array.isArray(params.quiz) ? params.quiz[0] : params.quiz;
   const quiz = findPersonQuiz(rawQuizId);
+  const theme = useMemo(() => getQuizTheme(quiz.id), [quiz.id]);
+  const styles = useMemo(() => createStyles(theme), [theme]);
   const questionCount = quiz.questions.length;
   const totalCards = questionCount + 1;
   const [step, setStep] = useState(0);
@@ -60,8 +49,8 @@ export default function PersonQuizScreen() {
     () => (step >= questionCount ? evaluatePersonQuiz(quiz, answers) : null),
     [answers, questionCount, quiz, step],
   );
-  const accent = quiz.accent ?? CLASSIC.cinnabar;
-  const accentDeep = quiz.accentDeep ?? CLASSIC.cinnabarDeep;
+  const accent = theme.accent;
+  const accentDeep = theme.accentDeep;
   const progress = (Math.min(step + 1, totalCards) / totalCards) * 100;
 
   function selectOption(optionKey: string) {
@@ -96,8 +85,8 @@ export default function PersonQuizScreen() {
         options={{
           headerShown: true,
           title: quiz.title,
-          headerStyle: { backgroundColor: CLASSIC.paper },
-          headerTintColor: CLASSIC.ink,
+          headerStyle: { backgroundColor: theme.paper },
+          headerTintColor: theme.ink,
           headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
           headerShadowVisible: false,
         }}
@@ -184,7 +173,7 @@ export default function PersonQuizScreen() {
                         <MaterialCommunityIcons
                           name={selected ? 'check-circle' : 'chevron-right'}
                           size={20}
-                          color={selected ? accent : '#a08e73'}
+                          color={selected ? accent : theme.inkSoft}
                         />
                       </Pressable>
                     );
@@ -242,7 +231,7 @@ export default function PersonQuizScreen() {
                     onPress={() => router.back()}
                     style={styles.actionButton}
                     buttonColor={accent}
-                    textColor={CLASSIC.card}
+                    textColor={theme.card}
                     labelStyle={styles.buttonLabel}
                   >
                     返回小程序
@@ -276,10 +265,11 @@ export default function PersonQuizScreen() {
   );
 }
 
-const baseStyles = StyleSheet.create({
+function createStyles(theme: ClassicTheme) {
+  return StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: CLASSIC.paper,
+    backgroundColor: theme.paper,
   },
   watermark: {
     position: 'absolute',
@@ -288,7 +278,8 @@ const baseStyles = StyleSheet.create({
     zIndex: 0,
   },
   watermarkText: {
-    color: 'rgba(143, 58, 45, 0.06)',
+    color: theme.accent,
+    opacity: 0.06,
     fontFamily: SERIF_FONT,
     fontSize: 240,
     fontWeight: '700',
@@ -311,14 +302,14 @@ const baseStyles = StyleSheet.create({
     marginBottom: 8,
   },
   progressText: {
-    color: CLASSIC.cinnabar,
+    color: theme.accent,
     fontSize: 13,
     fontWeight: '700',
     letterSpacing: 1,
     fontFamily: SERIF_FONT,
   },
   progressHint: {
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontSize: 11,
     fontFamily: SERIF_FONT,
   },
@@ -328,21 +319,21 @@ const baseStyles = StyleSheet.create({
     height: 6,
     borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: '#ddcdae',
+    backgroundColor: theme.track,
     marginBottom: 18,
   },
   progressFill: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: CLASSIC.cinnabar,
+    backgroundColor: theme.accent,
   },
   card: {
     width: '100%',
     maxWidth: 400,
     alignSelf: 'center',
     marginBottom: 14,
-    backgroundColor: CLASSIC.card,
-    borderColor: '#8f6f45',
+    backgroundColor: theme.card,
+    borderColor: theme.border,
     borderWidth: 2,
     borderRadius: 8,
     padding: 4,
@@ -351,21 +342,21 @@ const baseStyles = StyleSheet.create({
   },
   cardContent: {
     borderWidth: 1,
-    borderColor: CLASSIC.line,
+    borderColor: theme.line,
     borderRadius: 4,
     paddingHorizontal: 16,
     paddingVertical: 18,
   },
   seal: {
     alignSelf: 'center',
-    backgroundColor: CLASSIC.cinnabar,
+    backgroundColor: theme.accent,
     borderRadius: 3,
     paddingHorizontal: 10,
     paddingVertical: 4,
     marginBottom: 10,
   },
   sealText: {
-    color: CLASSIC.card,
+    color: theme.card,
     fontSize: 11,
     fontFamily: SERIF_FONT,
     fontWeight: '700',
@@ -373,7 +364,7 @@ const baseStyles = StyleSheet.create({
   },
   cardTitle: {
     marginTop: 0,
-    color: CLASSIC.ink,
+    color: theme.ink,
     fontFamily: SERIF_FONT,
     fontWeight: '700',
     lineHeight: 32,
@@ -382,7 +373,7 @@ const baseStyles = StyleSheet.create({
   },
   cardHint: {
     marginTop: 8,
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 12,
     lineHeight: 19,
@@ -399,12 +390,12 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#d8c29a',
-    backgroundColor: '#fdf8ec',
+    borderColor: theme.optionBorder,
+    backgroundColor: theme.optionBg,
   },
   optionSelected: {
-    borderColor: CLASSIC.cinnabar,
-    backgroundColor: CLASSIC.optionSelected,
+    borderColor: theme.accent,
+    backgroundColor: theme.optionSelected,
   },
   pressed: {
     opacity: 0.8,
@@ -414,30 +405,30 @@ const baseStyles = StyleSheet.create({
     height: 28,
     borderRadius: 4,
     borderWidth: 1,
-    borderColor: CLASSIC.gold,
+    borderColor: theme.gold,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'transparent',
     marginRight: 10,
   },
   optionLetterSelected: {
-    backgroundColor: CLASSIC.cinnabar,
-    borderColor: CLASSIC.cinnabar,
+    backgroundColor: theme.accent,
+    borderColor: theme.accent,
   },
   optionLetterText: {
-    color: CLASSIC.cinnabar,
+    color: theme.accent,
     fontSize: 12,
     fontFamily: SERIF_FONT,
     fontWeight: '700',
   },
   optionLetterTextSelected: {
-    color: CLASSIC.card,
+    color: theme.card,
   },
   optionTextWrap: {
     flex: 1,
   },
   optionLabel: {
-    color: CLASSIC.ink,
+    color: theme.ink,
     fontFamily: SERIF_FONT,
     fontSize: 14,
     fontWeight: '600',
@@ -445,7 +436,7 @@ const baseStyles = StyleSheet.create({
   },
   optionSublabel: {
     marginTop: 4,
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 11,
     lineHeight: 18,
@@ -460,13 +451,13 @@ const baseStyles = StyleSheet.create({
     minHeight: 40,
   },
   nextHint: {
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 11,
   },
   resultName: {
     marginTop: 16,
-    color: CLASSIC.cinnabar,
+    color: theme.accent,
     fontFamily: SERIF_FONT,
     fontSize: 34,
     fontWeight: '700',
@@ -475,7 +466,7 @@ const baseStyles = StyleSheet.create({
   },
   resultTagline: {
     marginTop: 6,
-    color: CLASSIC.ink,
+    color: theme.ink,
     fontFamily: SERIF_FONT,
     fontSize: 14,
     fontWeight: '600',
@@ -495,16 +486,16 @@ const baseStyles = StyleSheet.create({
     borderRadius: 3,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#c9a76b',
-    backgroundColor: '#f1e4c8',
-    color: CLASSIC.cinnabarDeep,
+    borderColor: theme.tagBorder,
+    backgroundColor: theme.tagBg,
+    color: theme.accentDeep,
     fontFamily: SERIF_FONT,
     fontSize: 12,
     fontWeight: '700',
   },
   resultHint: {
     marginTop: 14,
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 11,
     lineHeight: 18,
@@ -512,7 +503,7 @@ const baseStyles = StyleSheet.create({
   },
   resultDesc: {
     marginTop: 12,
-    color: CLASSIC.ink,
+    color: theme.ink,
     fontFamily: SERIF_FONT,
     fontSize: 14,
     lineHeight: 25,
@@ -526,7 +517,7 @@ const baseStyles = StyleSheet.create({
     marginTop: 14,
   },
   trait: {
-    color: CLASSIC.cinnabarDeep,
+    color: theme.accentDeep,
     fontFamily: SERIF_FONT,
     fontSize: 13,
     fontWeight: '700',
@@ -534,7 +525,7 @@ const baseStyles = StyleSheet.create({
   },
   resultQuote: {
     marginTop: 16,
-    color: CLASSIC.inkSoft,
+    color: theme.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 13,
     fontStyle: 'italic',
@@ -550,11 +541,12 @@ const baseStyles = StyleSheet.create({
     flex: 1,
   },
   outlinedButton: {
-    borderColor: CLASSIC.cinnabar,
+    borderColor: theme.accent,
   },
   buttonLabel: {
     fontFamily: SERIF_FONT,
     fontWeight: '700',
     letterSpacing: 1,
   },
-});
+  });
+}

@@ -7,6 +7,7 @@ import { Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PERSON_QUIZZES } from '@/constants/personQuiz';
+import { getQuizTheme, HUB_THEME } from '@/constants/classicThemes';
 import { useThemedStyles } from '@/themedStyles';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
@@ -18,21 +19,11 @@ const SERIF_FONT = Platform.select({
   default: 'serif',
 });
 
-const CLASSIC = {
-  paper: '#efe3c8',
-  card: '#fbf5e5',
-  ink: '#2f2418',
-  inkSoft: '#7a6650',
-  cinnabar: '#8f3a2d',
-  cinnabarDeep: '#733024',
-  gold: '#b08a4a',
-  line: '#c9b58f',
-} as const;
-
 export default function MiniProgramsScreen() {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const hubTheme = HUB_THEME;
 
   return (
     <>
@@ -40,13 +31,13 @@ export default function MiniProgramsScreen() {
         options={{
           headerShown: true,
           title: '小程序',
-          headerStyle: { backgroundColor: CLASSIC.paper },
-          headerTintColor: CLASSIC.ink,
+          headerStyle: { backgroundColor: hubTheme.paper },
+          headerTintColor: hubTheme.ink,
           headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
           headerShadowVisible: false,
         }}
       />
-      <View style={styles.screen}>
+      <View style={[styles.screen, { backgroundColor: hubTheme.paper }]}>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[
@@ -54,28 +45,56 @@ export default function MiniProgramsScreen() {
             { paddingBottom: insets.bottom + 32 },
           ]}
         >
-          <Text style={styles.intro}>BookHub 小程序中心</Text>
-          <Text style={styles.introHint}>用几张轻松的小卡片，找到下一本适合你的书，也测测你的性格</Text>
+          <Text style={[styles.intro, { color: hubTheme.ink }]}>BookHub 小程序中心</Text>
+          <Text style={[styles.introHint, { color: hubTheme.inkSoft }]}>
+            用几张轻松的小卡片，找到下一本适合你的书，也测测你的性格
+          </Text>
 
-          <Card style={styles.featureCard} mode="outlined">
+          <Card
+            style={[
+              styles.featureCard,
+              { backgroundColor: hubTheme.card, borderColor: hubTheme.border },
+            ]}
+            mode="outlined"
+          >
             <Card.Content style={styles.featureContent}>
-              <View style={styles.iconWrap}>
+              <View
+                style={[
+                  styles.iconWrap,
+                  { backgroundColor: hubTheme.iconBg, borderColor: hubTheme.gold },
+                ]}
+              >
                 <MaterialCommunityIcons
                   name="book-open-page-variant-outline"
                   size={34}
-                  color={CLASSIC.cinnabar}
+                  color={hubTheme.accent}
                 />
               </View>
-              <Text variant="titleLarge" style={styles.featureTitle}>
+              <Text
+                variant="titleLarge"
+                style={[styles.featureTitle, { color: hubTheme.ink }]}
+              >
                 测测你适合读什么书
               </Text>
-              <Text style={styles.featureDesc}>
+              <Text style={[styles.featureDesc, { color: hubTheme.inkSoft }]}>
                 5 张卡片，每张 3 个选项。从一页书开始，找到此刻最适合你的书。
               </Text>
               <View style={styles.tagRow}>
-                <Text style={styles.tag}>5 张卡片</Text>
-                <Text style={styles.tag}>3 选 1</Text>
-                <Text style={styles.tag}>专属书单</Text>
+                {['5 张卡片', '3 选 1', '专属书单'].map((label) => (
+                  <Text
+                    key={label}
+                    style={[
+                      styles.tag,
+                      {
+                        borderColor: hubTheme.tagBorder,
+                        backgroundColor: hubTheme.tagBg,
+                        color: hubTheme.accentDeep,
+                      },
+                    ]}
+                  >
+                    {label}
+                  </Text>
+                ))}
               </View>
               <Button
                 mode="contained"
@@ -83,8 +102,8 @@ export default function MiniProgramsScreen() {
                 onPress={() => router.push('/book-test')}
                 style={styles.startButton}
                 contentStyle={styles.startButtonContent}
-                buttonColor={CLASSIC.cinnabar}
-                textColor={CLASSIC.card}
+                buttonColor={hubTheme.accent}
+                textColor={hubTheme.card}
                 labelStyle={styles.buttonLabel}
               >
                 开始测试
@@ -92,39 +111,78 @@ export default function MiniProgramsScreen() {
             </Card.Content>
           </Card>
 
-          <Text style={styles.sectionTitle}>更多性格测试</Text>
-          {PERSON_QUIZZES.map((quiz) => (
-            <Pressable
-              key={quiz.id}
-              accessibilityRole="button"
-              accessibilityLabel={quiz.title}
-              onPress={() => router.push(`/ancient-test?quiz=${quiz.id}`)}
-              style={({ pressed }) => [styles.quizCardWrap, pressed && styles.pressed]}
-            >
-              <Card style={styles.quizCard} mode="outlined">
-                <Card.Content style={styles.quizContent}>
-                  <View style={styles.quizIconWrap}>
-                    <MaterialCommunityIcons
-                      name={quiz.icon as IconName}
-                      size={24}
-                      color={quiz.accent ?? CLASSIC.cinnabar}
-                    />
-                  </View>
-                  <View style={styles.quizInfo}>
-                    <Text style={styles.quizTitle}>{quiz.title}</Text>
-                    <Text style={styles.quizTagline} numberOfLines={2}>{quiz.tagline}</Text>
-                    <View style={styles.quizTags}>
-                      {quiz.tags.map((tag) => (
-                        <Text key={tag} style={styles.quizTag}>{tag}</Text>
-                      ))}
+          <Text style={[styles.sectionTitle, { color: hubTheme.ink }]}>更多性格测试</Text>
+          {PERSON_QUIZZES.map((quiz) => {
+            const quizTheme = getQuizTheme(quiz.id);
+            return (
+              <Pressable
+                key={quiz.id}
+                accessibilityRole="button"
+                accessibilityLabel={quiz.title}
+                onPress={() => router.push(`/ancient-test?quiz=${quiz.id}`)}
+                style={({ pressed }) => [styles.quizCardWrap, pressed && styles.pressed]}
+              >
+                <Card
+                  style={[
+                    styles.quizCard,
+                    { backgroundColor: quizTheme.card, borderColor: quizTheme.border },
+                  ]}
+                  mode="outlined"
+                >
+                  <Card.Content style={[styles.quizContent, { borderColor: quizTheme.line }]}>
+                    <View
+                      style={[
+                        styles.quizIconWrap,
+                        { borderColor: quizTheme.gold, backgroundColor: quizTheme.iconBg },
+                      ]}
+                    >
+                      <MaterialCommunityIcons
+                        name={quiz.icon as IconName}
+                        size={24}
+                        color={quizTheme.accent}
+                      />
                     </View>
-                  </View>
-                  <MaterialCommunityIcons name="chevron-right" size={20} color="#a08e73" />
-                </Card.Content>
-              </Card>
-            </Pressable>
-          ))}
-          <Text style={styles.moreNote}>更多小测试还在准备中</Text>
+                    <View style={styles.quizInfo}>
+                      <Text style={[styles.quizTitle, { color: quizTheme.ink }]}>
+                        {quiz.title}
+                      </Text>
+                      <Text
+                        style={[styles.quizTagline, { color: quizTheme.inkSoft }]}
+                        numberOfLines={2}
+                      >
+                        {quiz.tagline}
+                      </Text>
+                      <View style={styles.quizTags}>
+                        {quiz.tags.map((tag) => (
+                          <Text
+                            key={tag}
+                            style={[
+                              styles.quizTag,
+                              {
+                                borderColor: quizTheme.tagBorder,
+                                backgroundColor: quizTheme.tagBg,
+                                color: quizTheme.accentDeep,
+                              },
+                            ]}
+                          >
+                            {tag}
+                          </Text>
+                        ))}
+                      </View>
+                    </View>
+                    <MaterialCommunityIcons
+                      name="chevron-right"
+                      size={20}
+                      color={quizTheme.inkSoft}
+                    />
+                  </Card.Content>
+                </Card>
+              </Pressable>
+            );
+          })}
+          <Text style={[styles.moreNote, { color: hubTheme.inkSoft }]}>
+            更多小测试还在准备中
+          </Text>
         </ScrollView>
       </View>
     </>
@@ -134,7 +192,7 @@ export default function MiniProgramsScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: CLASSIC.paper,
+    backgroundColor: HUB_THEME.paper,
   },
   scroll: {
     flex: 1,
@@ -145,7 +203,7 @@ const baseStyles = StyleSheet.create({
     paddingTop: 20,
   },
   intro: {
-    color: CLASSIC.ink,
+    color: HUB_THEME.ink,
     fontFamily: SERIF_FONT,
     fontSize: 17,
     fontWeight: '700',
@@ -155,7 +213,7 @@ const baseStyles = StyleSheet.create({
   introHint: {
     marginTop: 5,
     marginBottom: 18,
-    color: CLASSIC.inkSoft,
+    color: HUB_THEME.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 12,
     textAlign: 'center',
@@ -164,8 +222,8 @@ const baseStyles = StyleSheet.create({
     width: '100%',
     maxWidth: 400,
     marginBottom: 20,
-    backgroundColor: CLASSIC.card,
-    borderColor: '#8f6f45',
+    backgroundColor: HUB_THEME.card,
+    borderColor: HUB_THEME.border,
     borderWidth: 2,
     borderRadius: 8,
     padding: 4,
@@ -175,7 +233,7 @@ const baseStyles = StyleSheet.create({
   featureContent: {
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: CLASSIC.line,
+    borderColor: HUB_THEME.line,
     borderRadius: 4,
     paddingHorizontal: 16,
     paddingVertical: 24,
@@ -185,14 +243,14 @@ const baseStyles = StyleSheet.create({
     height: 60,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: CLASSIC.gold,
+    borderColor: HUB_THEME.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fdf8ec',
+    backgroundColor: HUB_THEME.iconBg,
   },
   featureTitle: {
     marginTop: 16,
-    color: CLASSIC.ink,
+    color: HUB_THEME.ink,
     fontFamily: SERIF_FONT,
     fontWeight: '700',
     letterSpacing: 1,
@@ -200,7 +258,7 @@ const baseStyles = StyleSheet.create({
   },
   featureDesc: {
     marginTop: 8,
-    color: CLASSIC.inkSoft,
+    color: HUB_THEME.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 13,
     lineHeight: 21,
@@ -219,9 +277,9 @@ const baseStyles = StyleSheet.create({
     borderRadius: 3,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#c9a76b',
-    backgroundColor: '#f1e4c8',
-    color: CLASSIC.cinnabarDeep,
+    borderColor: HUB_THEME.tagBorder,
+    backgroundColor: HUB_THEME.tagBg,
+    color: HUB_THEME.accentDeep,
     fontFamily: SERIF_FONT,
     fontSize: 11,
     fontWeight: '700',
@@ -244,7 +302,7 @@ const baseStyles = StyleSheet.create({
     maxWidth: 400,
     marginBottom: 10,
     marginTop: 4,
-    color: CLASSIC.ink,
+    color: HUB_THEME.ink,
     fontFamily: SERIF_FONT,
     fontSize: 15,
     fontWeight: '700',
@@ -260,8 +318,8 @@ const baseStyles = StyleSheet.create({
     opacity: 0.82,
   },
   quizCard: {
-    backgroundColor: CLASSIC.card,
-    borderColor: '#8f6f45',
+    backgroundColor: HUB_THEME.card,
+    borderColor: HUB_THEME.border,
     borderWidth: 2,
     borderRadius: 8,
     padding: 4,
@@ -273,7 +331,7 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     borderWidth: 1,
-    borderColor: CLASSIC.line,
+    borderColor: HUB_THEME.line,
     borderRadius: 4,
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -283,16 +341,16 @@ const baseStyles = StyleSheet.create({
     height: 46,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: CLASSIC.gold,
+    borderColor: HUB_THEME.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fdf8ec',
+    backgroundColor: HUB_THEME.iconBg,
   },
   quizInfo: {
     flex: 1,
   },
   quizTitle: {
-    color: CLASSIC.ink,
+    color: HUB_THEME.ink,
     fontFamily: SERIF_FONT,
     fontSize: 15,
     fontWeight: '700',
@@ -300,7 +358,7 @@ const baseStyles = StyleSheet.create({
   },
   quizTagline: {
     marginTop: 4,
-    color: CLASSIC.inkSoft,
+    color: HUB_THEME.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 11,
     lineHeight: 17,
@@ -316,16 +374,16 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 2,
     borderRadius: 2,
     borderWidth: 1,
-    borderColor: '#c9a76b',
-    backgroundColor: '#f1e4c8',
-    color: CLASSIC.cinnabarDeep,
+    borderColor: HUB_THEME.tagBorder,
+    backgroundColor: HUB_THEME.tagBg,
+    color: HUB_THEME.accentDeep,
     fontFamily: SERIF_FONT,
     fontSize: 9,
     fontWeight: '700',
   },
   moreNote: {
     marginTop: 4,
-    color: CLASSIC.inkSoft,
+    color: HUB_THEME.inkSoft,
     fontFamily: SERIF_FONT,
     fontSize: 11,
     textAlign: 'center',

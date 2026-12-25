@@ -20,6 +20,7 @@ import {
   PERSONALITY_CARD,
   READING_CARD,
 } from '@/constants/bookTest';
+import { BOOK_TEST_THEME } from '@/constants/classicThemes';
 import { useThemedStyles } from '@/themedStyles';
 import type {
   BookTestAnswers,
@@ -46,15 +47,21 @@ const SERIF_FONT = Platform.select({
 });
 
 const CLASSIC = {
-  paper: '#efe3c8',
-  card: '#fbf5e5',
-  ink: '#2f2418',
-  inkSoft: '#7a6650',
-  cinnabar: '#8f3a2d',
-  cinnabarDeep: '#733024',
-  gold: '#b08a4a',
-  line: '#c9b58f',
-  optionSelected: '#f4e8d0',
+  paper: BOOK_TEST_THEME.paper,
+  card: BOOK_TEST_THEME.card,
+  ink: BOOK_TEST_THEME.ink,
+  inkSoft: BOOK_TEST_THEME.inkSoft,
+  cinnabar: BOOK_TEST_THEME.accent,
+  cinnabarDeep: BOOK_TEST_THEME.accentDeep,
+  gold: BOOK_TEST_THEME.gold,
+  line: BOOK_TEST_THEME.line,
+  optionSelected: BOOK_TEST_THEME.optionSelected,
+  optionBg: BOOK_TEST_THEME.optionBg,
+  optionBorder: BOOK_TEST_THEME.optionBorder,
+  border: BOOK_TEST_THEME.border,
+  track: BOOK_TEST_THEME.track,
+  tagBg: BOOK_TEST_THEME.tagBg,
+  tagBorder: BOOK_TEST_THEME.tagBorder,
 } as const;
 
 export default function BookTestScreen() {
@@ -189,7 +196,7 @@ export default function BookTestScreen() {
               <MaterialCommunityIcons
                 name={selected ? 'check-circle' : 'chevron-right'}
                 size={20}
-                color={selected ? CLASSIC.cinnabar : '#a08e73'}
+                color={selected ? CLASSIC.cinnabar : CLASSIC.inkSoft}
               />
             </Pressable>
           );
@@ -298,7 +305,7 @@ export default function BookTestScreen() {
                             <MaterialCommunityIcons
                               name={selected ? 'check-circle' : 'chevron-right'}
                               size={20}
-                              color={selected ? CLASSIC.cinnabar : '#a08e73'}
+                              color={selected ? CLASSIC.cinnabar : CLASSIC.inkSoft}
                             />
                           </Pressable>
                         );
@@ -334,7 +341,7 @@ export default function BookTestScreen() {
                           <MaterialCommunityIcons
                             name="chevron-right"
                             size={20}
-                            color="#a08e73"
+                            color={CLASSIC.inkSoft}
                           />
                         </Pressable>
                       ))}
@@ -439,7 +446,7 @@ export default function BookTestScreen() {
                               <MaterialCommunityIcons
                                 name="chevron-right"
                                 size={20}
-                                color="#a08e73"
+                                color={CLASSIC.inkSoft}
                               />
                             </Card.Content>
                           </Card>
@@ -540,7 +547,8 @@ const baseStyles = StyleSheet.create({
     zIndex: 0,
   },
   watermarkText: {
-    color: 'rgba(143, 58, 45, 0.06)',
+    color: CLASSIC.cinnabar,
+    opacity: 0.06,
     fontFamily: SERIF_FONT,
     fontSize: 240,
     fontWeight: '700',
@@ -580,7 +588,7 @@ const baseStyles = StyleSheet.create({
     height: 6,
     borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: '#ddcdae',
+    backgroundColor: CLASSIC.track,
     marginBottom: 18,
   },
   progressFill: {
@@ -594,7 +602,7 @@ const baseStyles = StyleSheet.create({
     alignSelf: 'center',
     marginBottom: 14,
     backgroundColor: CLASSIC.card,
-    borderColor: '#8f6f45',
+    borderColor: CLASSIC.border,
     borderWidth: 2,
     borderRadius: 8,
     padding: 4,
@@ -651,8 +659,8 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 6,
     borderWidth: 1,
-    borderColor: '#d8c29a',
-    backgroundColor: '#fdf8ec',
+    borderColor: CLASSIC.optionBorder,
+    backgroundColor: CLASSIC.optionBg,
   },
   optionSelected: {
     borderColor: CLASSIC.cinnabar,
@@ -744,9 +752,9 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 3,
     overflow: 'hidden',
-    backgroundColor: '#f1e4c8',
+    backgroundColor: CLASSIC.tagBg,
     borderWidth: 1,
-    borderColor: '#c9a76b',
+    borderColor: CLASSIC.tagBorder,
     color: CLASSIC.cinnabarDeep,
     fontFamily: SERIF_FONT,
     fontSize: 12,
@@ -773,8 +781,8 @@ const baseStyles = StyleSheet.create({
     marginTop: 14,
   },
   bookCard: {
-    backgroundColor: '#fdf8ec',
-    borderColor: '#d8c29a',
+    backgroundColor: CLASSIC.optionBg,
+    borderColor: CLASSIC.optionBorder,
     borderRadius: 6,
   },
   bookRow: {
