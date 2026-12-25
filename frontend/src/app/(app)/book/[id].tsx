@@ -26,8 +26,8 @@ import { getErrorMessage } from '@/utils/error';
 
 const DETAIL_HEADER_BG = '#dbeafe';
 const DETAIL_HEADER_TEXT = '#1e3a8a';
-const DETAIL_ACTION_BG = '#93c5fd';
-const DETAIL_ACTION_TEXT = '#1e3a8a';
+const DETAIL_ACTION_BG = '#e5e7eb';
+const DETAIL_ACTION_TEXT = '#334155';
 const DETAIL_ACCENT = '#3b82f6';
 
 export default function BookDetailScreen() {
