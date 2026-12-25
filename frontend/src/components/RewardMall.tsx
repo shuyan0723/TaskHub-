@@ -44,7 +44,7 @@ function splitIntoColumns(products: MallProduct[]): [MallProduct[], MallProduct[
   for (const product of products) {
     const target = heights[0] <= heights[1] ? 0 : 1;
     columns[target].push(product);
-    heights[target] += 1 / getMallProductMedia(product.icon).aspectRatio + 1.1;
+    heights[target] += 1 / getMallProductMedia(product.icon).aspectRatio + 0.85;
   }
   return columns;
 }
@@ -70,8 +70,8 @@ function MallProductCard({
       <Pressable
         onPress={() => onBuy(product)}
         accessibilityRole="button"
-        accessibilityLabel={`查看 ${product.name}`}
-        style={({ pressed }) => [styles.productImagePressable, pressed && styles.productImagePressed]}
+        accessibilityLabel={`${product.name}，点击查看兑换`}
+        style={({ pressed }) => [styles.productCardPressable, pressed && styles.productCardPressed]}
       >
         <Image
           source={media.source}
@@ -84,33 +84,21 @@ function MallProductCard({
             {product.category}
           </Text>
         </View>
-      </Pressable>
-      <View style={styles.productBody}>
-        <Text style={styles.productName} numberOfLines={2}>
-          {product.name}
-        </Text>
-        <Text style={styles.productDescription} numberOfLines={2}>
-          {product.description ?? ''}
-        </Text>
-        <View style={styles.productMetaRow}>
-          <Text style={styles.productPrice}>{formatYuan(product.priceCents)}</Text>
-          <Text style={styles.productCoinHint} numberOfLines={1}>
-            最高可用 {formatCoins(productMaxCoins)} 金币
+        <View style={styles.productBody}>
+          <Text style={styles.productName} numberOfLines={2}>
+            {product.name}
           </Text>
+          <Text style={styles.productDescription} numberOfLines={2}>
+            {product.description ?? ''}
+          </Text>
+          <View style={styles.productMetaRow}>
+            <Text style={styles.productPrice}>{formatYuan(product.priceCents)}</Text>
+            <Text style={styles.productCoinHint} numberOfLines={1}>
+              最高可用 {formatCoins(productMaxCoins)} 金币
+            </Text>
+          </View>
         </View>
-        <Button
-          compact
-          mode="contained-tonal"
-          buttonColor={accent.soft}
-          textColor={accent.onSoft}
-          onPress={() => onBuy(product)}
-          style={styles.cardBuyButton}
-          contentStyle={styles.cardBuyContent}
-          labelStyle={styles.cardBuyLabel}
-        >
-          购买
-        </Button>
-      </View>
+      </Pressable>
     </Card>
   );
 }
@@ -554,10 +542,10 @@ const baseStyles = StyleSheet.create({
     borderRadius: 18,
     overflow: 'hidden',
   },
-  productImagePressable: {
+  productCardPressable: {
     width: '100%',
   },
-  productImagePressed: {
+  productCardPressed: {
     opacity: 0.92,
   },
   productImage: {
@@ -608,18 +596,6 @@ const baseStyles = StyleSheet.create({
     color: '#b45309',
     fontSize: 10,
     fontWeight: '600',
-  },
-  cardBuyButton: {
-    width: '100%',
-    marginTop: 10,
-    borderRadius: 10,
-  },
-  cardBuyContent: {
-    height: 34,
-  },
-  cardBuyLabel: {
-    fontSize: 13,
-    fontWeight: '700',
   },
   checkoutHero: {
     height: 190,

@@ -1,11 +1,18 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
+} from 'react-native';
+import type {
+  LayoutChangeEvent,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollViewInstance,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -67,6 +74,7 @@ export default function RewardsScreen() {
   const accent = useRewardAccent();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [summary, setSummary] = useState<RewardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -74,6 +82,9 @@ export default function RewardsScreen() {
   const [claimingTask, setClaimingTask] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const loadedOnce = useRef(false);
+  const pagerRef = useRef<ScrollViewInstance>(null);
+  const scrollEndTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [pagerHeight, setPagerHeight] = useState(0);
   const [activeTab, setActiveTab] = useState<RewardTab>('center');
 
   const load = useCallback(async (mode: 'initial' | 'refresh' | 'silent') => {
@@ -131,10 +142,63 @@ export default function RewardsScreen() {
     }
   }
 
+  function selectTab(tab: RewardTab) {
+    if (scrollEndTimer.current) {
+      clearTimeout(scrollEndTimer.current);
+      scrollEndTimer.current = null;
+    }
+    const index = Math.max(0, REWARD_TABS.findIndex((item) => item.key === tab));
+    setActiveTab(tab);
+    pagerRef.current?.scrollTo({ x: index * width, animated: true });
+  }
+
   function handleOrderCreated() {
-    setActiveTab('orders');
+    selectTab('orders');
     void load('silent');
   }
+
+  const handlePagerLayout = useCallback((event: LayoutChangeEvent) => {
+    const nextHeight = event.nativeEvent.layout.height;
+    setPagerHeight((current) => (Math.abs(current - nextHeight) < 0.5 ? current : nextHeight));
+  }, []);
+
+  const handlePagerScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (scrollEndTimer.current) {
+        clearTimeout(scrollEndTimer.current);
+      }
+      const offsetX = event.nativeEvent.contentOffset.x;
+      scrollEndTimer.current = setTimeout(() => {
+        scrollEndTimer.current = null;
+        const index = Math.min(
+          REWARD_TABS.length - 1,
+          Math.max(0, Math.round(offsetX / Math.max(1, width))),
+        );
+        setActiveTab(REWARD_TABS[index].key);
+      }, 160);
+    },
+    [width],
+  );
+
+  const hasSummary = summary !== null;
+
+  useEffect(() => {
+    if (!hasSummary || pagerHeight <= 0) {
+      return;
+    }
+    const index = Math.max(0, REWARD_TABS.findIndex((tab) => tab.key === activeTab));
+    pagerRef.current?.scrollTo({ x: index * width, animated: false });
+    // 只在首次出现或尺寸变化时定位到当前 tab；点击/滑动由对应处理函数维护位置。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasSummary, pagerHeight, width]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollEndTimer.current) {
+        clearTimeout(scrollEndTimer.current);
+      }
+    };
+  }, []);
 
   const pageTitle = activeTab === 'center'
     ? '福利中心'
@@ -166,10 +230,11 @@ export default function RewardsScreen() {
           return (
             <Pressable
               key={tab.key}
-              onPress={() => setActiveTab(tab.key)}
+              onPress={() => selectTab(tab.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              style={[styles.tabButton, active && { backgroundColor: accent.primary }]}
+              hitSlop={8}
+              style={styles.tabButton}
             >
               <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
                 {tab.label}
@@ -204,20 +269,32 @@ export default function RewardsScreen() {
           </Button>
         </View>
       ) : summary ? (
-        activeTab === 'center' ? (
-          <ScrollView
-          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                void load('refresh');
-              }}
-              colors={[accent.link]}
-              tintColor={accent.link}
-            />
-          }
+        <ScrollView
+          ref={pagerRef}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          bounces={false}
+          scrollEventThrottle={16}
+          onScroll={handlePagerScroll}
+          onLayout={handlePagerLayout}
+          style={styles.pager}
         >
+          <View style={{ width, height: pagerHeight || undefined }}>
+            <ScrollView
+              style={styles.pageScroll}
+              contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={() => {
+                    void load('refresh');
+                  }}
+                  colors={[accent.link]}
+                  tintColor={accent.link}
+                />
+              }
+            >
           {error ? (
             <View style={styles.errorBanner}>
               <Text style={styles.errorBannerText}>{error}</Text>
@@ -406,15 +483,18 @@ export default function RewardsScreen() {
               )}
             </Card.Content>
           </Card>
-          </ScrollView>
-        ) : activeTab === 'mall' ? (
-          <RewardMall
-            coinBalance={summary.coinBalance}
-            onOrderCreated={handleOrderCreated}
-          />
-        ) : (
-          <RewardOrders />
-        )
+            </ScrollView>
+          </View>
+          <View style={{ width, height: pagerHeight || undefined }}>
+            <RewardMall
+              coinBalance={summary.coinBalance}
+              onOrderCreated={handleOrderCreated}
+            />
+          </View>
+          <View style={{ width, height: pagerHeight || undefined }}>
+            <RewardOrders />
+          </View>
+        </ScrollView>
       ) : null}
     </View>
   );
@@ -446,30 +526,31 @@ const baseStyles = StyleSheet.create({
   },
   tabBar: {
     flexDirection: 'row',
-    marginHorizontal: 18,
-    marginBottom: 14,
-    padding: 4,
-    gap: 4,
-    borderRadius: 14,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    alignItems: 'center',
+    gap: 24,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
   tabButton: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 9,
-    borderRadius: 10,
+    paddingVertical: 4,
   },
   tabLabel: {
     color: COLORS.textMuted,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
   },
   tabLabelActive: {
-    color: '#ffffff',
-    fontWeight: '700',
+    color: COLORS.text,
+    fontWeight: '800',
+  },
+  pager: {
+    flex: 1,
+  },
+  pageScroll: {
+    flex: 1,
   },
   center: {
     flex: 1,
