@@ -8,6 +8,8 @@
 
 代码仓库：`https://github.com/shuyan0723/TaskHub-.git`（分支 `main`）
 
+项目域名：`https://synfjdbdh.top`（域名已注册，待部署上线）
+
 BookHub 是一个面向公版书阅读的移动端应用，包含书籍浏览、搜索、书架、阅读器、阅读金币、AI 阅读助手、相似书推荐和个人资料管理。
 
 ## 最重要的前提：书籍数据不在 Git 仓库里
@@ -462,6 +464,7 @@ $env:CORS_ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,http://192.16
 
 | 服务 | 地址 |
 |---|---|
+| 线上域名（待部署） | `https://synfjdbdh.top` |
 | Expo Web | `http://localhost:8088/` |
 | Expo Go（局域网示例） | `exp://192.168.1.100:8088` |
 | 后端 API | `http://127.0.0.1:8082` |
