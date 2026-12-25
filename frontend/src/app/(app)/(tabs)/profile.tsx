@@ -98,9 +98,6 @@ export default function ProfileScreen() {
   const { user } = useAuth();
   const [stats, setStats] = useState<{
     shelfCount: number;
-    readingCount: number;
-    wantCount: number;
-    finishedCount: number;
     todayReadingSeconds: number;
     coinBalance: number;
   } | null>(null);
@@ -117,15 +114,6 @@ export default function ProfileScreen() {
     }
     setStats((prev) => ({
       shelfCount: shelf ? shelf.length : prev?.shelfCount ?? 0,
-      readingCount: shelf
-        ? shelf.filter((item) => item.status === 'READING').length
-        : prev?.readingCount ?? 0,
-      wantCount: shelf
-        ? shelf.filter((item) => item.status === 'WANT_TO_READ').length
-        : prev?.wantCount ?? 0,
-      finishedCount: shelf
-        ? shelf.filter((item) => item.status === 'FINISHED').length
-        : prev?.finishedCount ?? 0,
       todayReadingSeconds: reward ? reward.todayReadingSeconds : prev?.todayReadingSeconds ?? 0,
       coinBalance: reward ? reward.coinBalance : prev?.coinBalance ?? 0,
     }));
@@ -149,12 +137,6 @@ export default function ProfileScreen() {
   const displayName = user?.nickname || user?.username || '读者';
   const initial = displayName.slice(0, 1).toUpperCase();
   const avatarUri = resolveAssetUrl(user?.avatarUrl);
-  const shelfTotal = stats?.shelfCount ?? 0;
-  const shelfLegend = [
-    { label: '在读', count: stats?.readingCount ?? 0, color: colors.primary },
-    { label: '想读', count: stats?.wantCount ?? 0, color: '#f59e0b' },
-    { label: '已读', count: stats?.finishedCount ?? 0, color: '#10b981' },
-  ];
 
   function formatReadingTime(totalSeconds: number): string {
     const minutes = Math.floor(totalSeconds / 60);
@@ -278,41 +260,6 @@ export default function ProfileScreen() {
               </View>
             </View>
 
-            <View style={styles.shelfOverview}>
-              {shelfTotal > 0 ? (
-                <>
-                  <View style={styles.shelfBar}>
-                    {shelfLegend.map((item) =>
-                      item.count > 0 ? (
-                        <View
-                          key={item.label}
-                          style={[styles.shelfBarSegment, { flex: item.count, backgroundColor: item.color }]}
-                        />
-                      ) : null,
-                    )}
-                  </View>
-                  <View style={styles.shelfLegendRow}>
-                    {shelfLegend.map((item) => (
-                      <View key={item.label} style={styles.shelfLegendItem}>
-                        <View style={[styles.shelfLegendDot, { backgroundColor: item.color }]} />
-                        <Text style={styles.shelfLegendText}>
-                          {item.label} {item.count}
-                        </Text>
-                      </View>
-                    ))}
-                  </View>
-                </>
-              ) : (
-                <View style={styles.emptyShelf}>
-                  <Text style={styles.emptyShelfText}>
-                    {stats ? '书架还空着，去挑一本喜欢的书吧' : '正在整理你的阅读足迹…'}
-                  </Text>
-                  {stats ? (
-                    <MaterialCommunityIcons name="chevron-right" size={18} color={COLORS.textMuted} />
-                  ) : null}
-                </View>
-              )}
-            </View>
           </Card.Content>
         </Card>
       </Pressable>
@@ -541,52 +488,6 @@ const baseStyles = StyleSheet.create({
   cardTitle: {
     color: COLORS.text,
     fontWeight: '700',
-  },
-  shelfOverview: {
-    marginTop: 16,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  shelfBar: {
-    flexDirection: 'row',
-    height: 8,
-    borderRadius: 4,
-    overflow: 'hidden',
-    backgroundColor: '#e2e8f0',
-  },
-  shelfBarSegment: {
-    height: '100%',
-  },
-  shelfLegendRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 14,
-    marginTop: 10,
-  },
-  shelfLegendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  shelfLegendDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  shelfLegendText: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-  },
-  emptyShelf: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  emptyShelfText: {
-    flex: 1,
-    color: COLORS.textMuted,
-    fontSize: 12,
   },
   sectionTitle: {
     marginBottom: 10,
