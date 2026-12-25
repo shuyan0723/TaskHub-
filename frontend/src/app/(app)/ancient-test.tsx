@@ -234,7 +234,7 @@ export default function PersonQuizScreen() {
                     textColor={theme.card}
                     labelStyle={styles.buttonLabel}
                   >
-                    返回小程序
+                    返回趣味测试
                   </Button>
                 </View>
               </Card.Content>

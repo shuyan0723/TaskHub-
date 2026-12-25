@@ -74,9 +74,9 @@ const GRID_ITEMS = [
   },
   {
     key: 'miniprogram',
-    label: '小程序',
-    icon: 'apps',
-    route: '/mini-programs',
+    label: '趣味测试',
+    icon: 'puzzle-outline',
+    route: '/fun-tests',
     color: '#475569',
     tint: '#e2e8f0',
   },

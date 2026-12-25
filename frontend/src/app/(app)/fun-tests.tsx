@@ -30,7 +30,7 @@ export default function MiniProgramsScreen() {
       <Stack.Screen
         options={{
           headerShown: true,
-          title: '小程序',
+          title: '趣味测试',
           headerStyle: { backgroundColor: hubTheme.paper },
           headerTintColor: hubTheme.ink,
           headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
@@ -45,7 +45,7 @@ export default function MiniProgramsScreen() {
             { paddingBottom: insets.bottom + 32 },
           ]}
         >
-          <Text style={[styles.intro, { color: hubTheme.ink }]}>BookHub 小程序中心</Text>
+          <Text style={[styles.intro, { color: hubTheme.ink }]}>BookHub 趣味测试中心</Text>
           <Text style={[styles.introHint, { color: hubTheme.inkSoft }]}>
             用几张轻松的小卡片，找到下一本适合你的书，也测测你的性格
           </Text>
