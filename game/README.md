@@ -1,8 +1,24 @@
-# 烬夜西苑 · 大明剧情游戏
+# 夜话书场 · BookHub 游戏中心
 
-当前为「游戏中心」里的完整叙事版本：暗黑写实国风、血红色调、PixiJS 2.5D 电影感运镜，三选一节点驱动，含多幕、多结局与死亡重试。
+游戏中心现在是多游戏大厅「夜话书场」：从卡片选择《烬夜西苑》完整卷，或试玩《临安夜审》《长夜客栈》。原《烬夜西苑》的剧情、存档与流程保持不变。
 
-## 当前流程
+## 游戏大厅
+
+- 入口页是 `frontend/src/app/(app)/game.tsx`：先显示原生游戏大厅；选择游戏后才加载 Web iframe / 原生 WebView。
+- 大厅标题为「游戏中心」，页内品牌为「夜话书场」；桌案、书卷背景使用 `assets/art/study.jpg`。
+- 当前卡片：
+
+| 卷 | 游戏 | 状态 | 入口 |
+|---|---|---|---|
+| 卷一 | 《烬夜西苑》 | 完整版 · 4 结局 | `/game/index.html` |
+| 卷二 | 《临安夜审》 | 试玩 · 4 结局 | `/game/demos/linan/index.html` |
+| 卷三 | 《长夜客栈》 | 试玩 · 4 结局 | `/game/demos/changye/index.html` |
+
+- 进入游戏后，顶部原生标题变成游戏名，左侧出现「书场」返回按钮；Android 返回键也会先回大厅。
+- 新游戏只需要在大厅目录中补一张卡片、入口和封面；试玩卷的 HTML/JSON 放在 `static/game/demos/`，原生端和 Web 端共用同一份静态资源。
+- 大厅卡片依次使用 `assets/art/cg-dawn.jpg`、`assets/games/linan-cover.jpg`、`assets/games/changye-cover.jpg`。
+
+## 《烬夜西苑》流程
 
 1. 标题页：永寿宫大火背景，可「点击入卷」，也可在有存档时「继续上次」。
 2. 开场动画（约 40 秒，可跳过）：夜火、焦尸、沈砚身份、吕芳密令、任务卡。
@@ -47,6 +63,22 @@
 
 完整可读剧本见 [`STORY_SCRIPT.md`](STORY_SCRIPT.md)。
 
+## 试玩卷：临安夜审 / 长夜客栈
+
+两款试玩共用 `demos/shared/demo.js` 与 `demo.css` 的轻量试玩引擎，每个游戏只维护自己的 `story.json`、封面/场景图和配音：
+
+- **临安夜审**：3 个节点、9 个选择、5 张证物卡、4 个结局。真结局需要同时取得「毒」的线索和盐引/暗账之一；也有证据不足、妥协与隐忍结局。
+- **长夜客栈**：3 个节点、9 个选择、6 张线索卡、4 个结局。真结局需要同时拿到「血迹」和「湿靴」；也有错认、错杀与放走所有人的结局。
+- 节点旁白与选择结果都有 MiniMax 配音；结局是与完整卷相同的多段文本。顶部有「线索/证物」卡包与背景音乐音量面板；配乐复用现有的两首授权 BGM。
+- 试玩页没有普通按钮点击音，只有标题入卷的合成提示音；旁白和结果继续使用打字机，文本区域预留完整高度，选择结果不闪屏。
+- 入口分别是 `src/main/resources/static/game/demos/linan/index.html` 与 `src/main/resources/static/game/demos/changye/index.html`；两套资源通过 `scripts/sync-game.mjs` 同步到 Web 端。
+
+试玩数据校验：
+
+```powershell
+node game/tools/test-demos.mjs
+```
+
 ## 数据与引擎结构
 
 剧情按幕拆成数据文件：
@@ -65,6 +97,11 @@ src/main/resources/static/game/
 │  ├─ voices.json       # 节点 ID → 预生成配音文件
 │  ├─ result-voices.json # 节点.选项 → 选择结果配音
 │  └─ death-voices.json # 死亡结局 ID → 死亡结局配音
+├─ demos/
+│  ├─ shared/           # 试玩引擎、样式
+│  ├─ linan/            # 临安夜审：story.json、index.html、audio/
+│  └─ changye/          # 长夜客栈：story.json、index.html、audio/
+├─ assets/games/        # 试玩卷与大厅用新封面/场景图
 ├─ src/
 │  ├─ main.js           # 原开场、标题、Pixi 画面、音频与宿主接口
 │  └─ story-engine.js   # 三选一节点引擎、flag、存档、死亡重试、结局判定
@@ -82,11 +119,14 @@ node game/tools/validate-story.mjs
 node game/tools/test-routes.mjs
 node game/tools/test-game-assets.mjs
 node game/tools/test-game-e2e.mjs
+node game/tools/test-demos.mjs
 ```
 
 校验内容：每个节点正好 3 个选项、无断链、死亡结局/线索/章节收束引用有效、终章唯一、人物节点配音存在、所有选择结果和死亡结局配音存在；`test-routes.mjs` 会跑 12 条固定路线，确认 4 个主线结局、8 个死亡结局都能到达。
 
 `test-game-assets.mjs` 检查全部图片、配音、BGM、线索卡、结局卡以及 `frontend/public/game` 镜像是否一致；`test-game-e2e.mjs` 用本地静态服务器逐个进入 24 个节点、72 个选项分支、8 个死亡结局、4 个主线结局、3 个章节收束卡、25 张线索卡，并复测标题/开场、BGM 音量与按钮静音规则。E2E 需要 `playwright-core` 和本机 Chrome；依赖查找、测试分组和最近一次全量结果见 [`TESTING.md`](TESTING.md)。
+
+`test-demos.mjs` 检查两款试玩卷的节点、18 个选择、8 个结局、11 张线索卡、18 段配音、封面/场景图以及 Web 镜像是否一致，并核对大厅目录里的三条入口与封面。
 
 ## 画面与声音
 
@@ -120,6 +160,7 @@ game/tools/validate-story.mjs
 game/tools/test-routes.mjs
 game/tools/test-game-assets.mjs
 game/tools/test-game-e2e.mjs
+game/tools/test-demos.mjs
 frontend/src/app/(app)/game.tsx           # 宿主页面：Web iframe / 原生 WebView
 frontend/public/game/                     # Web 端同源副本（由脚本同步）
 scripts/sync-game.mjs                     # 同步脚本
@@ -127,8 +168,10 @@ src/main/resources/static/game/
 ├─ index.html
 ├─ assets/style.css
 ├─ assets/art/
+├─ assets/games/                            # 试玩卷与大厅封面/场景
 ├─ assets/audio/bgm/
 ├─ assets/audio/voice/
+├─ demos/                                   # 试玩卷HTML、JSON、配音与共用引擎
 ├─ story/
 ├─ src/main.js
 ├─ src/story-engine.js
