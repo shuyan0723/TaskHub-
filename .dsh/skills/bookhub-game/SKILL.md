@@ -32,12 +32,21 @@ description: Use when working on the BookHub game center "夜话书场", its gam
 - 新素材生成：试玩封面/场景图用 MiniMax `image_generation`（本机 `MINIMAX_AVATAR_API_KEY` 可用），新 TTS 用 `MINIMAX_MEDIA_API_KEY` + `speech-02-turbo`（临安 `audiobook_male_1`，长夜 `audiobook_male_2`）。密钥只从 `C:\Users\User\Desktop\backend\.env.local` 读取，绝不打印或提交，也不要提交 `.local/`。
 - 已知开发注意：在 Web 地址栏直接打开 `/game` 会被 `frontend/public/game` 静态目录抢先命中《烬夜西苑》；验证大厅要走 App 内「游戏中心」入口（例如从「我的」页点击）。不要因此误删静态目录。
 
+## 第三幕铺垫与分段结局（2026-12-25 扩充）
+
+- 第三幕《见龙》现在 8 个节点，顺序是：`act3_01` 严府夜宴 → `act3_01b` 雨巷 → `act3_02` 徐阶的价码 → `act3_02b` 裕王的赌注 → `act3_03` 丹房传召 → `act3_03b` 丹房之外 → `act3_04` 龙袍之下 → `act3_05` 君臣一局。三张桥段卡分别接住严世蕃→徐阶、徐阶→嘉靖、丹房传召→嘉靖的转场；不要删掉它们把第三幕压回 5 节。
+- 新桥段卡：`act3_01b` 旁白/雨巷，`act3_02b` 裕王/马车，`act3_03b` 吕芳/丹房外。新背景 `princeCarriage`、`danCorridor`；新线索 `danfang_lamp`、`prince_token`；新节点配音 `story-act3_01b/02b/03b.mp3`，新结果配音 9 段。
+- 当前数据规模：27 个节点、81 个选择、73 段结果配音、27 张线索卡、29 张图片、117 个配音文件（另 2 首 BGM）。`test-game-assets.mjs` 的 EXPECTED 必须一起更新。
+- 四个主线结局不再是单页长文：`endings.json` 的每个主线结局有 `pages` 数组（真/存活/投靠各 6 页，失败 5 页，共 23 页），每页含 `label`、`speaker`、`text`。`ending.text` 保留为所有页的扁平回退文本，必须与 pages 同步。
+- `story-engine.js` 的 `endingPager`、`showEndingPage()` 负责分段：页面显示 `story-end-page` / `story-end-speaker`，按钮为「继续」，最后一页变为「再走一遍」并在 `end-note` 中标记「全书终」；`finishChapter()` 的章节收束卡必须清掉 pager 和这两个新标签。
+- 四个主线结局仍然是**纯文本分段**，没有 ending MP3 / 打字机；不要擅自给它们加配音或等待。第三幕新节点和结果配音仍走原来的 nodes/result-voices 映射。
+
 ## 用户的硬性要求
 
 1. **故事必须完整讲完。**
    - 不能再用一两句话草率收尾；不得改回“西苑的灰被更大的风暴吹散”这种悬空收束。
    - 终幕要明确揭开真相，四个主线结局都必须有完整尾声，人物去向要交代。
-   - 当前终幕最终节点为 6 段真相揭示；四个主线结局各为 5 段尾声。
+   - 当前终幕最终节点为 6 段真相揭示；四个主线结局为 6/6/6/5 页的分段尾声，每页有场景标签和说话人，点击继续翻页。
 2. **文字不能上移或回落。**
    - 打字机过程中，旧内容位置固定；内容全部显示完后，整体也不能下沉。
    - 根因之一是打字光标 `▌` 单独占一行；`reserveParagraphHeight()` 必须把 `is-typing` 光标行一起算进预留高度。
@@ -75,16 +84,16 @@ description: Use when working on the BookHub game center "夜话书场", its gam
 
 - 旁白在选项区上方，选项组在下方内容区居中；当前 `.story-panel` 为基础 `min-height: 38vh`、`margin-bottom: 6vh`，小屏另有 `max-height` 调整。
 - 旁白块不能随文字增长而移动；每个节点开始打字前用完整正文测量高度，并加上打字光标行。
-- 主结局正文是多段数组，结尾页 `screen-story-end` 需要可纵向滚动；`finishStory()` 负责把 `ending.text` 数组传给 `setParagraphs()`，并显示「全书终」。
+- 主结局正文不再一次铺一张长图：`finishStory()` 创建 `endingPager`，用 `showEndingPage()` 逐页显示 `ending.pages`；每页显示场景标签、说话人和正文，未到最后一页按钮为「继续」，最后一页显示「全书终」并恢复「再走一遍」。`screen-story-end` 仍需可纵向滚动。
 - 死亡结局正文仍是单段自动配音打字；结果页多段/单段文字不能位移。
 
 ## 音频与配音约定
 
-- 旁白（含终幕真相节点）、64 段选择结果、8 段死亡结局使用 MiniMax TTS，当前叙事声线为 `audiobook_male_1`，语速约 0.84、音高约 -2（死亡为更慢更低）。
-- 四个主线结局尾声目前是纯文本多段展示（没有单独的 ending MP3 / 打字机）；没有明确要求前不要擅自改成配音或加长等待。
+- 旁白（含终幕真相节点）、73 段选择结果、8 段死亡结局使用 MiniMax TTS，当前叙事声线为 `audiobook_male_1`，语速约 0.84、音高约 -2（死亡为更慢更低）。
+- 四个主线结局尾声是纯文本分段展示（`ending.pages`，没有单独的 ending MP3 / 打字机）；没有明确要求前不要擅自改成配音或加长等待。
 - 嘉靖声线要求：**声音大、有帝王压迫感、不要粗哑**。当前使用 `Chinese (Mandarin)_Male_Announcer`，speed 0.78、pitch -1、vol 2.0（此前音量 1.0 的版本被认为不够大）。
 - 新增或改文本时，必须重新生成对应 MP3 并替换两份静态文件；节点配音在 `voices.json`，选择结果在 `result-voices.json`，死亡结局在 `death-voices.json`。
-- 不要预加载全部 64 段结果音频；初始只预加载节点 + 死亡配音，当前节点的三条结果音频在 `buildChoices()` 中按需预加载。
+- 不要预加载全部 73 段结果音频；初始只预加载节点 + 死亡配音，当前节点的三条结果音频在 `buildChoices()` 中按需预加载。
 - 环境密钥只从 `C:\Users\User\Desktop\backend\.env.local` 读取，绝不打印或提交，也不要提交 `.local/`。
 
 ## 音频/交互实现踩点
@@ -92,7 +101,7 @@ description: Use when working on the BookHub game center "夜话书场", its gam
 - `main.js` 的全局 click 监听只负责 `AudioFX.start()` 和标题入卷音效，不应调用普通点击音。
 - `updateSoundBtn()` 不得再用 `textContent` 覆盖音乐图标；它只更新显示、音量和 aria-label。继续旧存档时要调用 `window.JinYe.refreshSoundBtn()`。
 - 删掉闪屏的调用不等于删掉相关 CSS/函数；确认没有调用即可，不要误触 `screen-flash`。
-- `finishStory()` 可能收到数组或字符串形式的 `ending.text`；保留两种都兼容。
+- `finishStory()` 现在优先使用 `ending.pages`；没有 pages 时才回退到 `ending.text` 的数组/字符串兼容路径。分页按钮沿用的还是 `#story-restart-btn`，不要另起一个会破坏章节收束卡行为的按钮。
 - 修改旁白文本后：更新 `story/finale.json` 等数据 → 生成对应 MP3 → 更新 `game/STORY_SCRIPT.md` 或重新汇总 → sync → validate → route test → 实机检查。
 
 ## 实机验收清单
@@ -101,12 +110,12 @@ description: Use when working on the BookHub game center "夜话书场", its gam
 - 普通按钮点击计数为 0：进入西苑、人物点击、下一幕、回到扉页、从头再来、选项、继续、弹窗按钮。
 - 旁白/角色旁白：打字前中后 `story-text` 与 `story-narration` 顶部坐标一致；内容完成不掉落。
 - 背景音乐：点音乐图标开弹窗；滑到例如 65% 后当前 BGM 的 `audio.volume` 真的变化；刷新后仍保持；输入为 0 时图标可呈静音态。
-- 四结局：在 375×667 与 396×840 下都能看到完整多段尾声；`screen-story-end` 可滚动；结尾文案和末尾「全书终」能出现。
+- 四结局：在 375×667 与 396×840 下逐页点「继续」走完（真/存活/投靠 6 页，失败 5 页）；每页的场景标签、说话人、正文要对得上 `ending.pages`，最后一页出现「全书终」和「再走一遍」。
 - 收尾命令：`node game/tools/validate-story.mjs`、`node game/tools/test-routes.mjs`、`node game/tools/test-game-assets.mjs`、`node game/tools/test-game-e2e.mjs`、`node game/tools/test-demos.mjs`、`pnpm typecheck`、`node scripts/sync-game.mjs`。
 - 发布环境：用户可能把主工作树切到旧分支 `fix/game-audio-noise`，那会让 8088 显示最早 demo；发现后切回 `main` 并重新加载。不要因此误改页面代码。
 
 ## 当前可读剧本
 
-- `game/STORY_SCRIPT.md`：完整五章、72 个选择的结果、8 个死亡结局、4 个主线结局尾声及「全书终」。
+- `game/STORY_SCRIPT.md`：完整五章、27 个节点、81 个选择的结果、8 个死亡结局、4 个主线结局的 23 个分段尾声页及「全书终」。
 - 剧情数据唯一来源仍是 `src/main/resources/static/game/story/*.json`；改数据后应同步更新 `STORY_SCRIPT.md`。
 - 两款试玩卷的剧情数据在 `src/main/resources/static/game/demos/linan/story.json` 与 `.../changye/story.json`。
