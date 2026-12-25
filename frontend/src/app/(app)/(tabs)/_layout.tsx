@@ -1,120 +1,163 @@
-import React, { useMemo } from 'react';
-import { PanResponder, Platform, StyleSheet, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { Tabs, usePathname, useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
+import { TopTabs } from 'expo-router/js-top-tabs';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColorMode } from '@/themeMode';
 
-const TAB_ROUTES = ['/', '/ai', '/rewards', '/bookshelf', '/profile'] as const;
-const SWIPE_DISTANCE = 64;
-const SWIPE_VELOCITY = 0.35;
+type TabItem = {
+  name: string;
+  path: string;
+  title: string;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+};
 
-function tabIndexFor(pathname: string): number {
-  const normalized = pathname.replace(/\/+$/, '') || '/';
-  return TAB_ROUTES.findIndex((route) => route === normalized);
-}
+const TAB_ITEMS: TabItem[] = [
+  { name: 'index', path: '/', title: '首页', icon: 'home-variant-outline' },
+  { name: 'ai', path: '/ai', title: 'AI 助手', icon: 'robot-outline' },
+  { name: 'rewards', path: '/rewards', title: '赚钱', icon: 'cash-multiple' },
+  { name: 'bookshelf', path: '/bookshelf', title: '书架', icon: 'bookshelf' },
+  { name: 'profile', path: '/profile', title: '我的', icon: 'account-outline' },
+];
 
-function isHorizontalSwipe(dx: number, dy: number): boolean {
-  return Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.5;
+function BottomTabBar() {
+  const { colors } = useColorMode();
+  const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  const router = useRouter();
+  const normalizedPath = pathname.replace(/\/+$/, '') || '/';
+
+  return (
+    <View
+      style={[
+        styles.tabBar,
+        {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          paddingBottom: Math.max(insets.bottom, 5),
+        },
+      ]}
+    >
+      {TAB_ITEMS.map((item) => {
+        const active = normalizedPath === item.path;
+        const color = active ? colors.primary : colors.textMuted;
+        return (
+          <Pressable
+            key={item.name}
+            accessibilityRole="tab"
+            accessibilityLabel={item.title}
+            accessibilityState={{ selected: active }}
+            onPress={() => {
+              if (!active) {
+                router.replace(item.path);
+              }
+            }}
+            style={styles.tabItem}
+          >
+            <MaterialCommunityIcons name={item.icon} size={24} color={color} />
+            <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>
+              {item.title}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
 }
 
 export default function TabsLayout() {
   const { colors } = useColorMode();
-  const pathname = usePathname();
-  const router = useRouter();
-  const tabIndex = tabIndexFor(pathname);
 
-  const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_event, gesture) =>
-          isHorizontalSwipe(gesture.dx, gesture.dy),
-        // Web 上 Pressable 的 click 可能在拖动结束后仍然触发。
-        // 在非赚钱页捕获横向手势，避免滑动结束后误点卡片；
-        // 赚钱页保留非捕获模式，让内部权益 pager 自行处理横向手势。
-        onMoveShouldSetPanResponderCapture: (_event, gesture) =>
-          Platform.OS === 'web' &&
-          pathname !== '/rewards' &&
-          isHorizontalSwipe(gesture.dx, gesture.dy),
-        onPanResponderRelease: (_event, gesture) => {
-          if (tabIndex < 0) {
-            return;
-          }
-          const swipeLeft =
-            gesture.dx < -SWIPE_DISTANCE || gesture.vx < -SWIPE_VELOCITY;
-          const swipeRight =
-            gesture.dx > SWIPE_DISTANCE || gesture.vx > SWIPE_VELOCITY;
-          if (swipeLeft && tabIndex < TAB_ROUTES.length - 1) {
-            const target = TAB_ROUTES[tabIndex + 1];
-            setTimeout(() => router.replace(target), 120);
-          } else if (swipeRight && tabIndex > 0) {
-            const target = TAB_ROUTES[tabIndex - 1];
-            setTimeout(() => router.replace(target), 120);
-          }
-        },
-      }),
-    [pathname, router, tabIndex],
-  );
+  // Web 上横向拖动结束后浏览器仍可能派发 click，
+  // 导致滑动切换 Tab 时误点卡片。原生端由手势系统取消点击。
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+    let tracking = false;
+    let startX = 0;
+    let startY = 0;
+    let suppressClick = false;
+
+    const stopClick = (event: MouseEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      tracking = true;
+      startX = event.clientX;
+      startY = event.clientY;
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!tracking || suppressClick) {
+        return;
+      }
+      const dx = event.clientX - startX;
+      const dy = event.clientY - startY;
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        suppressClick = true;
+        document.addEventListener('click', stopClick, true);
+      }
+    };
+
+    const endPointer = () => {
+      tracking = false;
+      if (suppressClick) {
+        window.setTimeout(() => {
+          document.removeEventListener('click', stopClick, true);
+          suppressClick = false;
+        }, 120);
+      }
+    };
+
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('pointermove', onPointerMove, true);
+    document.addEventListener('pointerup', endPointer, true);
+    document.addEventListener('pointercancel', endPointer, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('pointermove', onPointerMove, true);
+      document.removeEventListener('pointerup', endPointer, true);
+      document.removeEventListener('pointercancel', endPointer, true);
+      document.removeEventListener('click', stopClick, true);
+    };
+  }, []);
 
   return (
-    <View style={styles.root} {...panResponder.panHandlers}>
-      <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.textMuted,
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopColor: colors.border,
-          },
-        }}
-      >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: '首页',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="home-variant-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="ai"
-        options={{
-          title: 'AI 助手',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="robot-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="rewards"
-        options={{
-          title: '赚钱',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="cash-multiple" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="bookshelf"
-        options={{
-          title: '书架',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="bookshelf" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: '我的',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="account-outline" color={typeof color === 'string' ? color : colors.textMuted} size={size} />
-          ),
-        }}
-      />
-      </Tabs>
+    <View style={[styles.root, { backgroundColor: colors.background }]}>
+      <View style={styles.content}>
+        <TopTabs
+          tabBar={() => null}
+          screenOptions={{
+            swipeEnabled: true,
+            animationEnabled: true,
+            lazy: false,
+            sceneStyle: { backgroundColor: colors.background },
+          }}
+        >
+          {TAB_ITEMS.map((item) => (
+            <TopTabs.Screen
+              key={item.name}
+              name={item.name}
+              options={{
+                title: item.title,
+                tabBarIcon: ({ color }) => (
+                  <MaterialCommunityIcons
+                    name={item.icon}
+                    size={24}
+                    color={typeof color === 'string' ? color : colors.textMuted}
+                  />
+                ),
+              }}
+            />
+          ))}
+        </TopTabs>
+      </View>
+      <BottomTabBar />
     </View>
   );
 }
@@ -122,5 +165,24 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  content: {
+    flex: 1,
+  },
+  tabBar: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  tabItem: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 2,
+  },
+  tabLabel: {
+    fontSize: 11,
+    marginTop: 1,
   },
 });
