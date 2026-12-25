@@ -179,7 +179,8 @@ export default function BookshelfScreen() {
               onPress={() => handleFilterChange(item.key)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              style={[styles.filterPill, active && styles.filterPillActive]}
+              hitSlop={8}
+              style={styles.filterButton}
             >
               <Text
                 style={[styles.filterLabel, active && styles.filterLabelActive]}
@@ -195,7 +196,8 @@ export default function BookshelfScreen() {
           onPress={() => router.push('/circle')}
           accessibilityRole="button"
           accessibilityLabel="进入圈子"
-          style={styles.filterPill}
+          hitSlop={8}
+          style={styles.filterButton}
         >
           <Text style={styles.filterLabel} numberOfLines={1}>
             圈子
@@ -425,30 +427,25 @@ const baseStyles = StyleSheet.create({
   },
   filterBar: {
     flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingBottom: 10,
-  },
-  filterPill: {
-    flex: 1,
     alignItems: 'center',
-    paddingVertical: 8,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    gap: 24,
+    marginHorizontal: 20,
+    marginBottom: 12,
+    paddingBottom: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
   },
-  filterPillActive: {
-    backgroundColor: '#dbeafe',
-    borderColor: COLORS.primary,
+  filterButton: {
+    paddingVertical: 4,
   },
   filterLabel: {
     color: COLORS.textMuted,
-    fontSize: 13,
+    fontSize: 14,
+    fontWeight: '600',
   },
   filterLabelActive: {
-    color: COLORS.primary,
-    fontWeight: '700',
+    color: COLORS.text,
+    fontWeight: '800',
   },
   center: {
     flex: 1,
