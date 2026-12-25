@@ -28,6 +28,8 @@
     cgEdict: './assets/art/cg-edict.jpg',
     cgDanfang: './assets/art/cg-danfang.jpg',
     cgDawn: './assets/art/cg-dawn.jpg',
+    princeCarriage: './assets/art/prince-carriage.jpg',
+    danCorridor: './assets/art/dan-corridor.jpg',
   };
 
   var VOICE_BASE = './assets/audio/voice/';

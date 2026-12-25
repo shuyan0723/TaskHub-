@@ -456,8 +456,11 @@ async function readEnding(page) {
     const summary = document.getElementById('story-end-summary');
     return {
       title: document.getElementById('story-end-title').textContent.trim(),
+      page: document.getElementById('story-end-page')?.textContent.trim() || '',
+      speaker: document.getElementById('story-end-speaker')?.textContent.trim() || '',
       paragraphs: Array.from(summary.querySelectorAll('p')).map((p) => p.textContent),
       note: document.getElementById('story-end-note').textContent.trim(),
+      button: document.getElementById('story-restart-btn').textContent.trim(),
       overflowY: getComputedStyle(screen).overflowY,
       scrollHeight: screen.scrollHeight,
       clientHeight: screen.clientHeight,
@@ -465,10 +468,46 @@ async function readEnding(page) {
   });
 }
 
+async function walkEndingPages(page, ending) {
+  assert.ok(Array.isArray(ending.pages) && ending.pages.length >= 4, `${ending.title}: ending pages missing`);
+  let finalView = null;
+  for (let index = 0; index < ending.pages.length; index += 1) {
+    const expected = ending.pages[index];
+    const view = await readEnding(page);
+    assert.equal(view.title, ending.title, `${ending.title}: ending title mismatch on page ${index + 1}`);
+    assert.equal(view.page, expected.label, `${ending.title}: page label mismatch on page ${index + 1}`);
+    assert.equal(view.speaker, expected.speaker, `${ending.title}: speaker mismatch on page ${index + 1}`);
+    assert.equal(
+      normalize(view.paragraphs.join('')),
+      normalize(expected.text.join('')),
+      `${ending.title}: page text mismatch on page ${index + 1}`
+    );
+    const isLast = index === ending.pages.length - 1;
+    assert.equal(view.button, isLast ? '再走一遍' : '继续', `${ending.title}: button label mismatch on page ${index + 1}`);
+    if (isLast) {
+      assert.ok(view.note.includes('全书终'), `${ending.title}: final page must end with 全书终`);
+      finalView = view;
+    } else {
+      await page.evaluate(() => document.getElementById('story-restart-btn').click());
+      const next = ending.pages[index + 1];
+      await page.waitForFunction(
+        ({ label, first }) => {
+          const pageLabel = document.getElementById('story-end-page')?.textContent.trim() || '';
+          const summary = document.getElementById('story-end-summary')?.textContent || '';
+          return pageLabel === label && summary.includes(first);
+        },
+        { label: next.label, first: next.text[0] },
+        { timeout: 4000 }
+      );
+    }
+  }
+  return finalView;
+}
+
 // ---------------------------------------------------------------------------
 // ASSETS: every image card and audio clip is served and decodable in-browser.
 // ---------------------------------------------------------------------------
-test('ASSETS — 27 image cards and 107 audio clips decode', async () => {
+test('ASSETS — 29 image cards and 119 audio clips decode', async () => {
   const context = await makeContext();
   const page = await context.newPage();
   wirePage(page, 'assets');
@@ -709,10 +748,12 @@ test('FULL ROUTE — true path through every chapter and chapter-end card', asyn
         const ending = await readEnding(page);
         assert.equal(ending.title, step.chapterEnd.title, `chapter-end card title mismatch for ${step.chapterEnd.chapterId}`);
         if (step.chapterEnd.final) {
-          finalTitle = ending.title;
-          assert.equal(ending.title, '烬夜天明', 'full route did not reach the true ending');
-          assert.ok(ending.note.includes('全书终'), 'true ending should end with 全书终');
-          assert.equal(ending.paragraphs.length, 5, 'true ending should have five epilogue paragraphs');
+          const finalEnding = endings.main.find((entry) => entry.id === route.finalEndingId);
+          assert.ok(finalEnding, 'true ending data missing');
+          const finalPage = await walkEndingPages(page, finalEnding);
+          finalTitle = finalPage.title;
+          assert.equal(finalPage.title, '烬夜天明', 'full route did not reach the true ending');
+          assert.ok(finalPage.note.includes('全书终'), 'true ending should end with 全书终');
           break;
         }
         seenChapterEnds.push(step.chapterEnd.chapterId);
@@ -742,10 +783,10 @@ test('MAIN ENDINGS — 烬夜天明 / 锦衣夜行 / 新刀 / 烬余', async () 
   wirePage(page, 'main-endings');
   await boot(page);
   const scenarios = [
-    { title: '烬夜天明', index: 0, flags: { hasEdict: true, witnessSaved: true, safePass: true }, favor: 2, danger: 0 },
-    { title: '锦衣夜行', index: 1, flags: {}, favor: 0, danger: 0 },
-    { title: '新刀', index: 2, flags: {}, favor: 0, danger: 0 },
-    { title: '烬余', index: 0, flags: {}, favor: 0, danger: 0 },
+    { id: 'true', title: '烬夜天明', index: 0, flags: { hasEdict: true, witnessSaved: true, safePass: true }, favor: 2, danger: 0 },
+    { id: 'night', title: '锦衣夜行', index: 1, flags: {}, favor: 0, danger: 0 },
+    { id: 'knife', title: '新刀', index: 2, flags: {}, favor: 0, danger: 0 },
+    { id: 'embers', title: '烬余', index: 0, flags: {}, favor: 0, danger: 0 },
   ];
   try {
     for (const scenario of scenarios) {
@@ -762,16 +803,20 @@ test('MAIN ENDINGS — 烬夜天明 / 锦衣夜行 / 新刀 / 烬余', async () 
       await page.waitForFunction(() => !document.getElementById('screen-story-end').classList.contains('hidden'), null, {
         timeout: 8000,
       });
-      const ending = await readEnding(page);
+      const endingData = endings.main.find((entry) => entry.id === scenario.id);
+      assert.ok(endingData, `${scenario.title} data missing`);
+      const ending = await walkEndingPages(page, endingData);
       assert.equal(ending.title, scenario.title, `ending title mismatch for ${scenario.title}`);
-      assert.equal(ending.paragraphs.length, 5, `${scenario.title} should have five epilogue paragraphs`);
       assert.ok(ending.note.includes('全书终'), `${scenario.title} should end with 全书终`);
       assert.equal(ending.overflowY, 'auto', `${scenario.title} ending screen should be scrollable`);
       if (scenario.title === '烬夜天明') {
-        assert.ok(ending.paragraphs.join('').includes('小满'), 'true ending should name 小满');
+        assert.ok(
+          endingData.pages.flatMap((pageData) => pageData.text).join('').includes('小满'),
+          'true ending should name 小满'
+        );
       }
       counters.mainEndings += 1;
-      console.log(`    ENDING ${scenario.title}: 5 paragraphs, 全书终, scrollable`);
+      console.log(`    ENDING ${scenario.title}: ${endingData.pages.length} pages, 全书终, scrollable`);
     }
   } finally {
     await closeContext(context);
@@ -815,9 +860,9 @@ test('CHAPTER ENDS — 长夜未尽 / 地火未熄 / 龙颜之下', async () => 
 });
 
 // ---------------------------------------------------------------------------
-// CLUE CARDS: all 25 journal cards render.
+// CLUE CARDS: all 27 journal cards render.
 // ---------------------------------------------------------------------------
-test('CLUE CARDS — all 25 journal entries render', async () => {
+test('CLUE CARDS — all 27 journal entries render', async () => {
   const context = await makeContext({ fast: true });
   const page = await context.newPage();
   wirePage(page, 'clue-cards');
@@ -1040,7 +1085,7 @@ async function main() {
     for (const error of runtimeErrors) console.log(`  - ${error}`);
   }
   console.log(
-    `SUMMARY groups=${passed}/${selectedTests.length} node=${counters.nodes}/24 choices=${counters.choiceCases}/72 ` +
+  `SUMMARY groups=${passed}/${selectedTests.length} node=${counters.nodes}/27 choices=${counters.choiceCases}/81 ` +
     `results=${counters.resultCards} deaths=${counters.deathCards} ` +
     `chapterEnds=${counters.chapterEndCards} mainEndings=${counters.mainEndings} clues=${counters.clueCards} ` +
     `images=${counters.assetsImages} audio=${counters.assetsAudio} intro=${counters.introCards} ` +

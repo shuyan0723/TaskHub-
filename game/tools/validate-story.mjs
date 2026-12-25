@@ -91,6 +91,26 @@ if (finalChapters.length !== 1) {
 if (!Array.isArray(endings.main) || endings.main.length === 0) {
   errors.push('missing main endings');
 }
+for (const ending of endings.main || []) {
+  if (Array.isArray(ending.pages)) {
+    if (!ending.pages.length) errors.push(`main ending ${ending.id}: pages are empty`);
+    const flattened = [];
+    for (const [index, page] of ending.pages.entries()) {
+      if (!page.label) errors.push(`main ending ${ending.id} page ${index + 1}: missing label`);
+      if (!page.speaker) errors.push(`main ending ${ending.id} page ${index + 1}: missing speaker`);
+      if (!Array.isArray(page.text) || !page.text.length) {
+        errors.push(`main ending ${ending.id} page ${index + 1}: missing text`);
+      } else {
+        flattened.push(...page.text);
+      }
+    }
+    if (!Array.isArray(ending.text) || JSON.stringify(ending.text) !== JSON.stringify(flattened)) {
+      errors.push(`main ending ${ending.id}: flat text does not match pages`);
+    }
+  } else if (!Array.isArray(ending.text) || !ending.text.length) {
+    errors.push(`main ending ${ending.id}: missing ending text`);
+  }
+}
 for (const death of endings.death || []) {
   const deathVoiceFile = deathVoices[death.id];
   if (!deathVoiceFile) {

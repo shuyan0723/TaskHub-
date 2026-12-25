@@ -18,15 +18,15 @@ const listMarkdown = (file) => fs.existsSync(file) ? readText(file) : '';
 
 const EXPECTED = {
   chapters: 5,
-  nodes: 24,
-  choices: 72,
-  clues: 25,
+  nodes: 27,
+  choices: 81,
+  clues: 27,
   deathEndings: 8,
   mainEndings: 4,
   chapterEnds: 3,
-  art: 27,
+  art: 29,
   bgm: 2,
-  voice: 105,
+  voice: 117,
   introBeats: 8,
 };
 
@@ -195,6 +195,20 @@ for (const ending of endings.main || []) {
   check(typeof ending.title === 'string' && ending.title.length > 0, `main ending ${ending.id}: missing title`);
   check(Array.isArray(ending.text), `main ending ${ending.id}: epilogue is not an array`);
   check(Array.isArray(ending.text) && ending.text.length >= 4, `main ending ${ending.id}: epilogue has fewer than 4 paragraphs`);
+  check(Array.isArray(ending.pages) && ending.pages.length >= 4, `main ending ${ending.id}: needs at least 4 ending pages`);
+  if (Array.isArray(ending.pages)) {
+    let flattened = [];
+    for (const [index, page] of ending.pages.entries()) {
+      check(typeof page.label === 'string' && page.label.length > 0, `main ending ${ending.id} page ${index + 1}: missing label`);
+      check(typeof page.speaker === 'string' && page.speaker.length > 0, `main ending ${ending.id} page ${index + 1}: missing speaker`);
+      check(Array.isArray(page.text) && page.text.length > 0, `main ending ${ending.id} page ${index + 1}: missing text`);
+      if (Array.isArray(page.text)) flattened.push(...page.text);
+    }
+    check(
+      Array.isArray(ending.text) && JSON.stringify(ending.text) === JSON.stringify(flattened),
+      `main ending ${ending.id}: flat text does not match pages`
+    );
+  }
 }
 for (const [chapterId, chapterEnd] of Object.entries(endings.chapterEnds || {})) {
   check(typeof chapterEnd.title === 'string' && chapterEnd.title.length > 0, `chapter end ${chapterId}: missing title`);
