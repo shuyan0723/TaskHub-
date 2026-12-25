@@ -1,3 +1,5 @@
+import { EXTRA_PERSON_QUIZZES } from './extraPersonQuizzes';
+
 export interface PersonQuizOption {
   key: string;
   label: string;
@@ -28,6 +30,8 @@ export interface PersonQuiz {
   tagline: string;
   icon: string;
   tags: string[];
+  accent?: string;
+  accentDeep?: string;
   resultTitle: string;
   resultHint: string;
   results: PersonQuizResult[];
@@ -680,6 +684,7 @@ export const PERSON_QUIZZES: PersonQuiz[] = [
     results: SPIRIT_RESULTS,
     questions: SPIRIT_QUESTIONS,
   },
+  ...EXTRA_PERSON_QUIZZES,
 ];
 
 export function findPersonQuiz(id: string | undefined): PersonQuiz {

@@ -60,6 +60,8 @@ export default function PersonQuizScreen() {
     () => (step >= questionCount ? evaluatePersonQuiz(quiz, answers) : null),
     [answers, questionCount, quiz, step],
   );
+  const accent = quiz.accent ?? CLASSIC.cinnabar;
+  const accentDeep = quiz.accentDeep ?? CLASSIC.cinnabarDeep;
   const progress = (Math.min(step + 1, totalCards) / totalCards) * 100;
 
   function selectOption(optionKey: string) {
@@ -102,7 +104,7 @@ export default function PersonQuizScreen() {
       />
       <View style={styles.screen}>
         <View pointerEvents="none" style={styles.watermark}>
-          <Text style={styles.watermarkText}>问</Text>
+          <Text style={[styles.watermarkText, { color: accent, opacity: 0.06 }]}>问</Text>
         </View>
         <ScrollView
           style={styles.scroll}
@@ -115,7 +117,7 @@ export default function PersonQuizScreen() {
           ]}
         >
           <View style={styles.progressRow}>
-            <Text style={styles.progressText}>
+            <Text style={[styles.progressText, { color: accent }]}>
               {step < questionCount ? `第 ${step + 1} / ${totalCards} 张` : '结果卡'}
             </Text>
             <Text style={styles.progressHint}>
@@ -123,13 +125,13 @@ export default function PersonQuizScreen() {
             </Text>
           </View>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${progress}%` }]} />
+            <View style={[styles.progressFill, { width: `${progress}%`, backgroundColor: accent }]} />
           </View>
 
           {currentQuestion ? (
             <Card style={styles.card} mode="outlined">
               <Card.Content style={styles.cardContent}>
-                <View style={styles.seal}>
+                <View style={[styles.seal, { backgroundColor: accent }]}>
                   <Text style={styles.sealText}>{currentQuestion.badge}</Text>
                 </View>
                 <Text variant="titleLarge" style={styles.cardTitle}>
@@ -150,12 +152,26 @@ export default function PersonQuizScreen() {
                         accessibilityState={{ selected }}
                         style={({ pressed }) => [
                           styles.option,
-                          selected && styles.optionSelected,
+                          selected && [styles.optionSelected, { borderColor: accent }],
                           pressed && styles.pressed,
                         ]}
                       >
-                        <View style={[styles.optionLetter, selected && styles.optionLetterSelected]}>
-                          <Text style={[styles.optionLetterText, selected && styles.optionLetterTextSelected]}>
+                        <View
+                          style={[
+                            styles.optionLetter,
+                            selected && [
+                              styles.optionLetterSelected,
+                              { backgroundColor: accent, borderColor: accent },
+                            ],
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.optionLetterText,
+                              { color: accent },
+                              selected && styles.optionLetterTextSelected,
+                            ]}
+                          >
                             {String.fromCharCode(65 + index)}
                           </Text>
                         </View>
@@ -168,7 +184,7 @@ export default function PersonQuizScreen() {
                         <MaterialCommunityIcons
                           name={selected ? 'check-circle' : 'chevron-right'}
                           size={20}
-                          color={selected ? CLASSIC.cinnabar : '#a08e73'}
+                          color={selected ? accent : '#a08e73'}
                         />
                       </Pressable>
                     );
@@ -181,19 +197,19 @@ export default function PersonQuizScreen() {
           {step >= questionCount && resultData ? (
             <Card style={styles.card} mode="outlined">
               <Card.Content style={styles.cardContent}>
-                <View style={styles.seal}>
+                <View style={[styles.seal, { backgroundColor: accent }]}>
                   <Text style={styles.sealText}>第 {totalCards} 张 · 结果卡</Text>
                 </View>
                 <Text variant="titleLarge" style={styles.cardTitle}>
                   {quiz.resultTitle}
                 </Text>
-                <Text style={styles.resultName}>{resultData.result.name}</Text>
+                <Text style={[styles.resultName, { color: accent }]}>{resultData.result.name}</Text>
                 <Text style={styles.resultTagline}>{resultData.result.tagline}</Text>
 
                 {resultData.keywords.length > 0 ? (
                   <View style={styles.keywordRow}>
                     {resultData.keywords.map((keyword) => (
-                      <Text key={keyword} style={styles.keyword}>
+                      <Text key={keyword} style={[styles.keyword, { color: accentDeep }]}>
                         {keyword}
                       </Text>
                     ))}
@@ -205,7 +221,7 @@ export default function PersonQuizScreen() {
 
                 <View style={styles.traitRow}>
                   {resultData.result.traits.map((trait) => (
-                    <Text key={trait} style={styles.trait}>{trait}</Text>
+                    <Text key={trait} style={[styles.trait, { color: accentDeep }]}>{trait}</Text>
                   ))}
                 </View>
 
@@ -215,8 +231,8 @@ export default function PersonQuizScreen() {
                   <Button
                     mode="outlined"
                     onPress={resetQuiz}
-                    style={[styles.actionButton, styles.outlinedButton]}
-                    textColor={CLASSIC.cinnabarDeep}
+                    style={[styles.actionButton, styles.outlinedButton, { borderColor: accent }]}
+                    textColor={accentDeep}
                     labelStyle={styles.buttonLabel}
                   >
                     再测一次
@@ -225,7 +241,7 @@ export default function PersonQuizScreen() {
                     mode="contained"
                     onPress={() => router.back()}
                     style={styles.actionButton}
-                    buttonColor={CLASSIC.cinnabar}
+                    buttonColor={accent}
                     textColor={CLASSIC.card}
                     labelStyle={styles.buttonLabel}
                   >
@@ -243,7 +259,7 @@ export default function PersonQuizScreen() {
                   mode="text"
                   icon="chevron-left"
                   onPress={goBack}
-                  textColor={CLASSIC.cinnabarDeep}
+                  textColor={accentDeep}
                   labelStyle={styles.buttonLabel}
                 >
                   上一张

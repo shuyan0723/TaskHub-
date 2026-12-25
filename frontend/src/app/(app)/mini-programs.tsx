@@ -55,7 +55,7 @@ export default function MiniProgramsScreen() {
           ]}
         >
           <Text style={styles.intro}>BookHub 小程序中心</Text>
-          <Text style={styles.introHint}>用几张轻松的小卡片，找到下一本适合你的书，也看看你像哪位古人</Text>
+          <Text style={styles.introHint}>用几张轻松的小卡片，找到下一本适合你的书，也测测你的性格</Text>
 
           <Card style={styles.featureCard} mode="outlined">
             <Card.Content style={styles.featureContent}>
@@ -107,7 +107,7 @@ export default function MiniProgramsScreen() {
                     <MaterialCommunityIcons
                       name={quiz.icon as IconName}
                       size={24}
-                      color={CLASSIC.cinnabar}
+                      color={quiz.accent ?? CLASSIC.cinnabar}
                     />
                   </View>
                   <View style={styles.quizInfo}>
