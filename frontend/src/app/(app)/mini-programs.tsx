@@ -1,11 +1,15 @@
 import React from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { Button, Card, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PERSON_QUIZZES } from '@/constants/personQuiz';
 import { useThemedStyles } from '@/themedStyles';
+
+type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
 const SERIF_FONT = Platform.select({
   web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
@@ -51,7 +55,7 @@ export default function MiniProgramsScreen() {
           ]}
         >
           <Text style={styles.intro}>BookHub 小程序中心</Text>
-          <Text style={styles.introHint}>用一个轻松的小测试，找到下一本适合你的书</Text>
+          <Text style={styles.introHint}>用几张轻松的小卡片，找到下一本适合你的书，也看看你像哪位古人</Text>
 
           <Card style={styles.featureCard} mode="outlined">
             <Card.Content style={styles.featureContent}>
@@ -88,17 +92,39 @@ export default function MiniProgramsScreen() {
             </Card.Content>
           </Card>
 
-          <Text style={styles.sectionTitle}>更多小程序</Text>
-          <Card style={styles.moreCard} mode="outlined">
-            <Card.Content style={styles.moreContent}>
-              <MaterialCommunityIcons
-                name="widgets-outline"
-                size={24}
-                color={CLASSIC.inkSoft}
-              />
-              <Text style={styles.moreText}>更多阅读小工具正在准备中</Text>
-            </Card.Content>
-          </Card>
+          <Text style={styles.sectionTitle}>更多性格测试</Text>
+          {PERSON_QUIZZES.map((quiz) => (
+            <Pressable
+              key={quiz.id}
+              accessibilityRole="button"
+              accessibilityLabel={quiz.title}
+              onPress={() => router.push(`/ancient-test?quiz=${quiz.id}`)}
+              style={({ pressed }) => [styles.quizCardWrap, pressed && styles.pressed]}
+            >
+              <Card style={styles.quizCard} mode="outlined">
+                <Card.Content style={styles.quizContent}>
+                  <View style={styles.quizIconWrap}>
+                    <MaterialCommunityIcons
+                      name={quiz.icon as IconName}
+                      size={24}
+                      color={CLASSIC.cinnabar}
+                    />
+                  </View>
+                  <View style={styles.quizInfo}>
+                    <Text style={styles.quizTitle}>{quiz.title}</Text>
+                    <Text style={styles.quizTagline} numberOfLines={2}>{quiz.tagline}</Text>
+                    <View style={styles.quizTags}>
+                      {quiz.tags.map((tag) => (
+                        <Text key={tag} style={styles.quizTag}>{tag}</Text>
+                      ))}
+                    </View>
+                  </View>
+                  <MaterialCommunityIcons name="chevron-right" size={20} color="#a08e73" />
+                </Card.Content>
+              </Card>
+            </Pressable>
+          ))}
+          <Text style={styles.moreNote}>更多小测试还在准备中</Text>
         </ScrollView>
       </View>
     </>
@@ -225,9 +251,15 @@ const baseStyles = StyleSheet.create({
     letterSpacing: 1,
     textAlign: 'center',
   },
-  moreCard: {
+  quizCardWrap: {
     width: '100%',
     maxWidth: 400,
+    marginBottom: 12,
+  },
+  pressed: {
+    opacity: 0.82,
+  },
+  quizCard: {
     backgroundColor: CLASSIC.card,
     borderColor: '#8f6f45',
     borderWidth: 2,
@@ -236,19 +268,66 @@ const baseStyles = StyleSheet.create({
     elevation: 0,
     shadowColor: 'transparent',
   },
-  moreContent: {
+  quizContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     borderWidth: 1,
     borderColor: CLASSIC.line,
     borderRadius: 4,
     paddingVertical: 14,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
   },
-  moreText: {
+  quizIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: CLASSIC.gold,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fdf8ec',
+  },
+  quizInfo: {
+    flex: 1,
+  },
+  quizTitle: {
+    color: CLASSIC.ink,
+    fontFamily: SERIF_FONT,
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  quizTagline: {
+    marginTop: 4,
     color: CLASSIC.inkSoft,
     fontFamily: SERIF_FONT,
-    fontSize: 12,
+    fontSize: 11,
+    lineHeight: 17,
+  },
+  quizTags: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 6,
+  },
+  quizTag: {
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: '#c9a76b',
+    backgroundColor: '#f1e4c8',
+    color: CLASSIC.cinnabarDeep,
+    fontFamily: SERIF_FONT,
+    fontSize: 9,
+    fontWeight: '700',
+  },
+  moreNote: {
+    marginTop: 4,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
+    fontSize: 11,
+    textAlign: 'center',
   },
 });
