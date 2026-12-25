@@ -38,7 +38,11 @@ public class MiniMaxEmbeddingClient {
             @Value("${MINIMAX_EMBEDDING_API_KEY:}") String apiKey,
             @Value("${MINIMAX_EMBEDDING_MODEL:embo-01}") String model,
             @Value("${MINIMAX_EMBEDDING_TIMEOUT_SECONDS:60}") int timeoutSeconds) {
-        this.apiKey = apiKey == null ? "" : apiKey.trim();
+        String resolvedApiKey = apiKey == null ? "" : apiKey.trim();
+        if (resolvedApiKey.isEmpty()) {
+            resolvedApiKey = LocalEnv.get("MINIMAX_EMBEDDING_API_KEY");
+        }
+        this.apiKey = resolvedApiKey;
         this.model = model;
         String normalized = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
