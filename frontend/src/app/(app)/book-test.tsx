@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,7 +20,6 @@ import {
   PERSONALITY_CARD,
   READING_CARD,
 } from '@/constants/bookTest';
-import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type {
   BookTestAnswers,
@@ -37,6 +37,25 @@ const CARD_FIELDS = [
   'personalityKey',
   'readingPreferenceKey',
 ] as const;
+
+const SERIF_FONT = Platform.select({
+  web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
+  ios: 'Songti SC',
+  android: 'serif',
+  default: 'serif',
+});
+
+const CLASSIC = {
+  paper: '#efe3c8',
+  card: '#fbf5e5',
+  ink: '#2f2418',
+  inkSoft: '#7a6650',
+  cinnabar: '#8f3a2d',
+  cinnabarDeep: '#733024',
+  gold: '#b08a4a',
+  line: '#c9b58f',
+  optionSelected: '#f4e8d0',
+} as const;
 
 export default function BookTestScreen() {
   const styles = useThemedStyles(baseStyles);
@@ -170,7 +189,7 @@ export default function BookTestScreen() {
               <MaterialCommunityIcons
                 name={selected ? 'check-circle' : 'chevron-right'}
                 size={20}
-                color={selected ? COLORS.primary : COLORS.textMuted}
+                color={selected ? CLASSIC.cinnabar : '#a08e73'}
               />
             </Pressable>
           );
@@ -189,16 +208,24 @@ export default function BookTestScreen() {
         options={{
           headerShown: true,
           title: '测测你适合读什么书',
-          headerStyle: { backgroundColor: COLORS.header },
-          headerTintColor: '#ffffff',
+          headerStyle: { backgroundColor: CLASSIC.paper },
+          headerTintColor: CLASSIC.ink,
+          headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
+          headerShadowVisible: false,
         }}
       />
       <View style={styles.screen}>
+        <View pointerEvents="none" style={styles.watermark}>
+          <Text style={styles.watermarkText}>书</Text>
+        </View>
         <ScrollView
           style={styles.scroll}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: insets.bottom + 32 },
+            {
+              justifyContent: step === 4 ? 'flex-start' : 'center',
+              paddingBottom: insets.bottom + 32,
+            },
           ]}
         >
           <View style={styles.progressRow}>
@@ -215,8 +242,10 @@ export default function BookTestScreen() {
 
           {currentCard && currentField ? (
             <Card style={styles.card} mode="outlined">
-              <Card.Content>
-                <Text style={styles.cardBadge}>{currentCard.badge}</Text>
+              <Card.Content style={styles.cardContent}>
+                <View style={styles.seal}>
+                  <Text style={styles.sealText}>{currentCard.badge}</Text>
+                </View>
                 <Text variant="titleLarge" style={styles.cardTitle}>
                   {currentCard.title}
                 </Text>
@@ -230,8 +259,10 @@ export default function BookTestScreen() {
 
           {step === 3 ? (
             <Card style={styles.card} mode="outlined">
-              <Card.Content>
-                <Text style={styles.cardBadge}>第 4 张 · 名人卡</Text>
+              <Card.Content style={styles.cardContent}>
+                <View style={styles.seal}>
+                  <Text style={styles.sealText}>第 4 张 · 名人卡</Text>
+                </View>
                 {selectedPersona ? (
                   <>
                     <Text variant="titleLarge" style={styles.cardTitle}>
@@ -267,7 +298,7 @@ export default function BookTestScreen() {
                             <MaterialCommunityIcons
                               name={selected ? 'check-circle' : 'chevron-right'}
                               size={20}
-                              color={selected ? COLORS.primary : COLORS.textMuted}
+                              color={selected ? CLASSIC.cinnabar : '#a08e73'}
                             />
                           </Pressable>
                         );
@@ -303,7 +334,7 @@ export default function BookTestScreen() {
                           <MaterialCommunityIcons
                             name="chevron-right"
                             size={20}
-                            color={COLORS.textMuted}
+                            color="#a08e73"
                           />
                         </Pressable>
                       ))}
@@ -316,14 +347,16 @@ export default function BookTestScreen() {
 
           {step === 4 ? (
             <Card style={styles.card} mode="outlined">
-              <Card.Content>
-                <Text style={styles.cardBadge}>第 5 张 · 结果卡</Text>
+              <Card.Content style={styles.cardContent}>
+                <View style={styles.seal}>
+                  <Text style={styles.sealText}>第 5 张 · 结果卡</Text>
+                </View>
                 <Text variant="titleLarge" style={styles.cardTitle}>
                   你适合读什么书
                 </Text>
                 {loading ? (
                   <View style={styles.stateBox}>
-                    <ActivityIndicator size="large" color={COLORS.primary} />
+                    <ActivityIndicator size="large" color={CLASSIC.cinnabar} />
                     <Text style={styles.stateText}>正在为你翻找适合的书…</Text>
                   </View>
                 ) : error ? (
@@ -331,13 +364,25 @@ export default function BookTestScreen() {
                     <MaterialCommunityIcons
                       name="book-alert-outline"
                       size={34}
-                      color={COLORS.textMuted}
+                      color={CLASSIC.inkSoft}
                     />
                     <Text style={styles.stateText}>{error}</Text>
-                    <Button mode="contained" onPress={retry}>
+                    <Button
+                      mode="contained"
+                      onPress={retry}
+                      buttonColor={CLASSIC.cinnabar}
+                      textColor={CLASSIC.card}
+                      labelStyle={styles.buttonLabel}
+                    >
                       重试
                     </Button>
-                    <Button mode="text" onPress={resetTest} style={styles.secondaryButton}>
+                    <Button
+                      mode="text"
+                      onPress={resetTest}
+                      style={styles.secondaryButton}
+                      textColor={CLASSIC.cinnabarDeep}
+                      labelStyle={styles.buttonLabel}
+                    >
                       重新测试
                     </Button>
                   </View>
@@ -394,7 +439,7 @@ export default function BookTestScreen() {
                               <MaterialCommunityIcons
                                 name="chevron-right"
                                 size={20}
-                                color={COLORS.textMuted}
+                                color="#a08e73"
                               />
                             </Card.Content>
                           </Card>
@@ -409,13 +454,22 @@ export default function BookTestScreen() {
                       </Text>
                     )}
                     <View style={styles.resultActions}>
-                      <Button mode="outlined" onPress={resetTest} style={styles.actionButton}>
+                      <Button
+                        mode="outlined"
+                        onPress={resetTest}
+                        style={[styles.actionButton, styles.outlinedButton]}
+                        textColor={CLASSIC.cinnabarDeep}
+                        labelStyle={styles.buttonLabel}
+                      >
                         再测一次
                       </Button>
                       <Button
                         mode="contained"
                         onPress={() => router.back()}
                         style={styles.actionButton}
+                        buttonColor={CLASSIC.cinnabar}
+                        textColor={CLASSIC.card}
+                        labelStyle={styles.buttonLabel}
                       >
                         返回小程序
                       </Button>
@@ -429,14 +483,26 @@ export default function BookTestScreen() {
           {step < 4 ? (
             <View style={styles.navRow}>
               {step > 0 ? (
-                <Button mode="text" icon="chevron-left" onPress={goBack}>
+                <Button
+                  mode="text"
+                  icon="chevron-left"
+                  onPress={goBack}
+                  textColor={CLASSIC.cinnabarDeep}
+                  labelStyle={styles.buttonLabel}
+                >
                   上一张
                 </Button>
               ) : (
                 <View />
               )}
               {step === 3 && !selectedPersona ? (
-                <Button mode="text" icon="refresh" onPress={switchPersonGroup}>
+                <Button
+                  mode="text"
+                  icon="refresh"
+                  onPress={switchPersonGroup}
+                  textColor={CLASSIC.cinnabarDeep}
+                  labelStyle={styles.buttonLabel}
+                >
                   换一组
                 </Button>
               ) : null}
@@ -445,6 +511,8 @@ export default function BookTestScreen() {
                   mode="text"
                   icon="account-switch-outline"
                   onPress={() => setSelectedPersona(null)}
+                  textColor={CLASSIC.cinnabarDeep}
+                  labelStyle={styles.buttonLabel}
                 >
                   重选人物
                 </Button>
@@ -463,130 +531,189 @@ export default function BookTestScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: CLASSIC.paper,
+  },
+  watermark: {
+    position: 'absolute',
+    right: -18,
+    top: 66,
+    zIndex: 0,
+  },
+  watermarkText: {
+    color: 'rgba(143, 58, 45, 0.06)',
+    fontFamily: SERIF_FONT,
+    fontSize: 240,
+    fontWeight: '700',
   },
   scroll: {
     flex: 1,
   },
   content: {
+    flexGrow: 1,
+    alignItems: 'center',
     paddingHorizontal: 18,
-    paddingTop: 18,
+    paddingTop: 20,
   },
   progressRow: {
+    width: '100%',
+    maxWidth: 400,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 8,
   },
   progressText: {
-    color: COLORS.primary,
+    color: CLASSIC.cinnabar,
     fontSize: 13,
     fontWeight: '700',
+    letterSpacing: 1,
+    fontFamily: SERIF_FONT,
   },
   progressHint: {
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
     fontSize: 11,
+    fontFamily: SERIF_FONT,
   },
   progressTrack: {
+    width: '100%',
+    maxWidth: 400,
     height: 6,
-    borderRadius: 3,
+    borderRadius: 2,
     overflow: 'hidden',
-    backgroundColor: '#e2e8f0',
-    marginBottom: 16,
+    backgroundColor: '#ddcdae',
+    marginBottom: 18,
   },
   progressFill: {
     height: '100%',
-    borderRadius: 3,
-    backgroundColor: COLORS.primary,
+    borderRadius: 2,
+    backgroundColor: CLASSIC.cinnabar,
   },
   card: {
+    width: '100%',
+    maxWidth: 400,
+    alignSelf: 'center',
     marginBottom: 14,
-    backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
-    borderRadius: 20,
+    backgroundColor: CLASSIC.card,
+    borderColor: '#8f6f45',
+    borderWidth: 2,
+    borderRadius: 8,
+    padding: 4,
+    elevation: 0,
+    shadowColor: 'transparent',
   },
-  cardBadge: {
-    color: COLORS.primary,
+  cardContent: {
+    borderWidth: 1,
+    borderColor: CLASSIC.line,
+    borderRadius: 4,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+  },
+  seal: {
+    alignSelf: 'center',
+    backgroundColor: CLASSIC.cinnabar,
+    borderRadius: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    marginBottom: 10,
+  },
+  sealText: {
+    color: CLASSIC.card,
     fontSize: 11,
+    fontFamily: SERIF_FONT,
     fontWeight: '700',
+    letterSpacing: 1.5,
   },
   cardTitle: {
-    marginTop: 8,
-    color: COLORS.text,
-    fontWeight: '800',
-    lineHeight: 30,
+    marginTop: 0,
+    color: CLASSIC.ink,
+    fontFamily: SERIF_FONT,
+    fontWeight: '700',
+    lineHeight: 32,
+    textAlign: 'center',
+    letterSpacing: 1,
   },
   cardHint: {
-    marginTop: 6,
-    color: COLORS.textMuted,
+    marginTop: 8,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 19,
+    textAlign: 'center',
   },
   options: {
     gap: 10,
-    marginTop: 16,
+    marginTop: 18,
   },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 12,
-    borderRadius: 14,
+    borderRadius: 6,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    borderColor: '#d8c29a',
+    backgroundColor: '#fdf8ec',
   },
   optionSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: '#eff6ff',
+    borderColor: CLASSIC.cinnabar,
+    backgroundColor: CLASSIC.optionSelected,
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.8,
   },
   optionLetter: {
     width: 28,
     height: 28,
-    borderRadius: 14,
+    borderRadius: 4,
+    borderWidth: 1,
+    borderColor: CLASSIC.gold,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: 'transparent',
     marginRight: 10,
   },
   optionLetterSelected: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: CLASSIC.cinnabar,
+    borderColor: CLASSIC.cinnabar,
   },
   optionLetterText: {
-    color: COLORS.textMuted,
+    color: CLASSIC.cinnabar,
     fontSize: 12,
+    fontFamily: SERIF_FONT,
     fontWeight: '700',
   },
   optionLetterTextSelected: {
-    color: '#ffffff',
+    color: CLASSIC.card,
   },
   optionTextWrap: {
     flex: 1,
   },
   optionLabel: {
-    color: COLORS.text,
+    color: CLASSIC.ink,
+    fontFamily: SERIF_FONT,
     fontSize: 14,
     fontWeight: '600',
-    lineHeight: 20,
+    lineHeight: 21,
   },
   optionSublabel: {
     marginTop: 4,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
-    lineHeight: 17,
+    lineHeight: 18,
   },
   navRow: {
+    width: '100%',
+    maxWidth: 400,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 4,
+    marginTop: 2,
     minHeight: 40,
   },
   nextHint: {
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
   },
   stateBox: {
@@ -596,10 +723,11 @@ const baseStyles = StyleSheet.create({
   stateText: {
     marginTop: 10,
     marginBottom: 14,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 12,
     textAlign: 'center',
-    lineHeight: 18,
+    lineHeight: 19,
   },
   secondaryButton: {
     marginTop: 4,
@@ -607,39 +735,47 @@ const baseStyles = StyleSheet.create({
   keywordRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'center',
     gap: 8,
     marginTop: 12,
   },
   keyword: {
     paddingHorizontal: 12,
     paddingVertical: 5,
-    borderRadius: 999,
+    borderRadius: 3,
     overflow: 'hidden',
-    backgroundColor: '#eff6ff',
-    color: COLORS.primary,
+    backgroundColor: '#f1e4c8',
+    borderWidth: 1,
+    borderColor: '#c9a76b',
+    color: CLASSIC.cinnabarDeep,
+    fontFamily: SERIF_FONT,
     fontSize: 12,
     fontWeight: '700',
   },
   personaLine: {
     marginTop: 12,
-    color: COLORS.text,
+    color: CLASSIC.ink,
+    fontFamily: SERIF_FONT,
     fontSize: 13,
     fontWeight: '600',
+    textAlign: 'center',
   },
   resultHint: {
     marginTop: 6,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
-    lineHeight: 17,
+    lineHeight: 18,
+    textAlign: 'center',
   },
   resultBooks: {
     gap: 10,
     marginTop: 14,
   },
   bookCard: {
-    backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
-    borderRadius: 14,
+    backgroundColor: '#fdf8ec',
+    borderColor: '#d8c29a',
+    borderRadius: 6,
   },
   bookRow: {
     flexDirection: 'row',
@@ -651,30 +787,35 @@ const baseStyles = StyleSheet.create({
     marginRight: 4,
   },
   bookIndex: {
-    color: COLORS.primary,
+    color: CLASSIC.cinnabar,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
     fontWeight: '700',
   },
   bookTitle: {
     marginTop: 3,
-    color: COLORS.text,
+    color: CLASSIC.ink,
+    fontFamily: SERIF_FONT,
     fontSize: 14,
     fontWeight: '700',
   },
   bookAuthors: {
     marginTop: 2,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
   },
   bookReason: {
     marginTop: 4,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
     lineHeight: 17,
   },
   resultFoot: {
     marginTop: 12,
-    color: COLORS.textMuted,
+    color: CLASSIC.inkSoft,
+    fontFamily: SERIF_FONT,
     fontSize: 11,
     textAlign: 'center',
   },
@@ -685,5 +826,13 @@ const baseStyles = StyleSheet.create({
   },
   actionButton: {
     flex: 1,
+  },
+  outlinedButton: {
+    borderColor: CLASSIC.cinnabar,
+  },
+  buttonLabel: {
+    fontFamily: SERIF_FONT,
+    fontWeight: '700',
+    letterSpacing: 1,
   },
 });
