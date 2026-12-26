@@ -6,7 +6,24 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { resolveAssetUrl } from '@/api/http';
 import type { ChapterSummary } from '@/types/book';
 
-const AUDIO_BOOK_IDS = new Set([2765, 2769]);
+const AUDIO_BOOK_IDS = new Set([
+  2765,
+  2769,
+  2775,
+  2776,
+  2777,
+  2780,
+  2782,
+  2783,
+  2784,
+  2785,
+  2786,
+  2787,
+  2788,
+  2789,
+  2790,
+  2791,
+]);
 const AUDIO_BUTTON_BOTTOM = 92;
 
 export function isReaderAudioBook(bookId: number): boolean {
