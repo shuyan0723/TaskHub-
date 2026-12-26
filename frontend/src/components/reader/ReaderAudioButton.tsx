@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useAudioPlaylist, useAudioPlaylistStatus, setAudioModeAsync } from 'expo-audio';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -148,12 +147,6 @@ export function ReaderAudioButton({
     playlist.play();
   }, [activateLockScreen, chapterIndex, playlist, status.currentIndex, status.currentTime, status.duration, status.playing]);
 
-  const isBuffering = status.isBuffering && status.playing;
-  const iconName = status.playing
-    ? 'pause'
-    : status.currentTime > 0
-      ? 'play'
-      : 'headphones';
   const accessibilityLabel = status.playing
     ? '暂停听书'
     : status.currentTime > 0
@@ -171,11 +164,7 @@ export function ReaderAudioButton({
         onPress={togglePlayback}
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
-        {isBuffering ? (
-          <ActivityIndicator color="#ffffff" />
-        ) : (
-          <MaterialCommunityIcons name={iconName} size={28} color="#ffffff" />
-        )}
+        <Text style={styles.label}>听</Text>
       </Pressable>
     </View>
   );
@@ -193,7 +182,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#2563eb',
+    backgroundColor: '#e5e7eb',
     shadowColor: '#000000',
     shadowOpacity: 0.22,
     shadowRadius: 8,
@@ -202,5 +191,10 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.78,
+  },
+  label: {
+    color: '#334155',
+    fontSize: 22,
+    fontWeight: '700',
   },
 });
