@@ -1,35 +1,36 @@
 ---
 name: bookhub-game
-description: Use when working on the BookHub game center "夜话书场", its games (including "烬夜西苑" and the "临安夜审"/"长夜客栈" demos), or the shared story JSON, narration/choice UI, MiniMax TTS, endings, audio, or layout. Captures the owner's required story completeness, typewriter/voice behavior, silence rules, BGM volume control, game hall structure, canon, and regression checks.
+description: Use when working on the BookHub game center "夜话书场", its three full games ("烬夜西苑", "临安夜审", "长夜客栈"), or the shared story JSON, narration/choice UI, MiniMax TTS, endings, audio, or layout. Captures the owner's required story completeness, typewriter/voice behavior, silence rules, BGM volume control, game hall structure, canon, and regression checks.
 ---
 
 # BookHub 游戏《夜话书场》与《烬夜西苑》开发规范
 
 ## 使用时机
 
-在修改 BookHub 的游戏大厅、游戏页面、`src/main/resources/static/game/`、`frontend/public/game/`、剧情 JSON、试玩卷、旁白/选项引擎、TTS 配音、结局页或音频控制前读取本 skill。先看：
+在修改 BookHub 的游戏大厅、游戏页面、`src/main/resources/static/game/`、`frontend/public/game/`、剧情 JSON、卷二/卷三完整卷、旁白/选项引擎、TTS 配音、结局页或音频控制前读取本 skill。先看：
 
 - `game/README.md`
 - `game/TESTING.md`
 - `game/STORY_SCRIPT.md`（完整可读剧本，以 `story/*.json` 为源）
-- `src/main/resources/static/game/demos/shared/demo.js`（两款试玩卷的共用引擎）
+- `src/main/resources/static/game/demos/shared/demo.js`（卷二、卷三的共用卷宗引擎）
 - `src/main/resources/static/game/src/story-engine.js`
 - `src/main/resources/static/game/src/main.js`
 
 游戏文件可以按页面归属修改，但仍使用自己的 worktree/分支；改动后先 `node scripts/sync-game.mjs` 同步 `frontend/public/game`，再跑校验和实机检查。
 
-## 多游戏大厅与试玩卷（2026-12-25 新增）
+## 多游戏大厅与完整卷（2026-12-26 更新）
 
 - 游戏中心入口 `frontend/src/app/(app)/game.tsx` 现在是**原生游戏大厅**，不再一进页面就加载《烬夜西苑》。`GAME_CATALOG` 当前三张卷宗：
   - 卷一《烬夜西苑》（完整版）：`/game/index.html`
-  - 卷二《临安夜审》（试玩）：`/game/demos/linan/index.html`
-  - 卷三《长夜客栈》（试玩）：`/game/demos/changye/index.html`
+- 卷二《临安夜审》（完整版）：`/game/demos/linan/index.html`
+- 卷三《长夜客栈》（完整版）：`/game/demos/changye/index.html`
 - 大厅品牌叫「夜话书场」；标题栏仍是「游戏中心」，进入游戏后标题变为游戏名，左侧出现「书场」按钮，Android 返回键先回大厅。大厅背景是 `assets/art/study.jpg`，三张封面依次为 `assets/art/cg-dawn.jpg`、`assets/games/linan-cover.jpg`、`assets/games/changye-cover.jpg`。
 - 选游戏后才加载 Web iframe / 原生 WebView。不要为了“修复大厅”把 `GAME_CATALOG` 变回单个 URL，也不要在 `game.tsx` 里删掉 iframe/WebView 分支。
-- 两款试玩卷共用 `demos/shared/demo.js` 与 `demo.css`，每个卷只维护 `story.json`、`index.html`、封面/场景图与 `audio/`。试玩数据支持 `requiresAll`、`requiresAny`、`fallback` 三个结局条件字段；线索卡和证物卡都从 `story.clues` 渲染。
-- 试玩卷当前数据：临安夜审 3 节点/9 选择/4 结局/5 张证物卡；长夜客栈 3 节点/9 选择/4 结局/6 张线索卡。两卷的节点旁白和选择结果有 MiniMax 配音；结局是纯文本多段卡。试玩标题入卷有合成提示音，普通按钮仍静音，BGM 音量面板共用 `jinye.bgmVolume`。
+- 卷二、卷三共用 `demos/shared/demo.js` 与 `demo.css`，每个卷只维护 `story.json`、`index.html`、封面/场景图与 `audio/`。卷宗数据支持 `chapters` 章节、`requiresAll`、`requiresAny`、`fallback` 三个结局条件字段；线索卡和证物卡都从 `story.clues` 渲染。
+- 两卷当前都是完整版：临安夜审 5 章/15 节点/45 选择/8 张证物卡/4 结局；长夜客栈 5 章/15 节点/45 选择/8 张线索卡/4 结局。两卷的节点旁白和 45 个选择结果都有 MiniMax 配音；结局是纯文本多段卡。大厅两卷 badge 为「完整版」，kicker 为「卷二/卷三 · 已启封」，大厅新卷区标题为「新卷 · 已启封 / 两卷 · 完整版」。
+- 引擎支持 localStorage 自动存档/继续阅读、章节进度显示、入卷/从头开始/再走一遍；标题入卷有合成提示音，普通按钮仍静音，BGM 音量面板共用 `jinye.bgmVolume`。入口路径仍保留 `/game/demos/linan/`、`/game/demos/changye/`。
 - 新增游戏时：在 `GAME_CATALOG` 加卡片和封面，把入口放进 `static/game/demos/<id>/`（或独立目录），并更新 `scripts/sync-game.mjs` 的同步结果、`game/tools/test-demos.mjs` 和 README。
-- 新素材生成：试玩封面/场景图用 MiniMax `image_generation`（本机 `MINIMAX_AVATAR_API_KEY` 可用），新 TTS 用 `MINIMAX_MEDIA_API_KEY` + `speech-02-turbo`（临安 `audiobook_male_1`，长夜 `audiobook_male_2`）。密钥只从 `C:\Users\User\Desktop\backend\.env.local` 读取，绝不打印或提交，也不要提交 `.local/`。
+- 新素材生成：封面/场景图用 MiniMax `image_generation`（本机 `MINIMAX_AVATAR_API_KEY` 可用），新 TTS 用 `MINIMAX_MEDIA_API_KEY` + `speech-02-turbo`（临安 `audiobook_male_1`，长夜 `audiobook_male_2`）；TTS 注意 RPM 限流，按 1 并发慢慢跑。密钥只从 `C:\Users\User\Desktop\backend\.env.local` 读取，绝不打印或提交，也不要提交 `.local/`。
 - 已知开发注意：在 Web 地址栏直接打开 `/game` 会被 `frontend/public/game` 静态目录抢先命中《烬夜西苑》；验证大厅要走 App 内「游戏中心」入口（例如从「我的」页点击）。不要因此误删静态目录。
 
 ## 第三幕铺垫与分段结局（2026-12-25 扩充）
@@ -118,4 +119,4 @@ description: Use when working on the BookHub game center "夜话书场", its gam
 
 - `game/STORY_SCRIPT.md`：完整五章、27 个节点、81 个选择的结果、8 个死亡结局、4 个主线结局的 23 个分段尾声页及「全书终」。
 - 剧情数据唯一来源仍是 `src/main/resources/static/game/story/*.json`；改数据后应同步更新 `STORY_SCRIPT.md`。
-- 两款试玩卷的剧情数据在 `src/main/resources/static/game/demos/linan/story.json` 与 `.../changye/story.json`。
+- 卷二、卷三的剧情数据在 `src/main/resources/static/game/demos/linan/story.json` 与 `.../changye/story.json`。

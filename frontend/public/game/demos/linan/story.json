@@ -3,7 +3,7 @@
   "title": "临安夜审",
   "subtitle": "南宋 · 推官断案",
   "tagline": "半张盐引，一具尸首，整座临安府的账。",
-  "badge": "试玩",
+  "badge": "完整版",
   "cover": "../../assets/games/linan-cover.jpg",
   "bgm": "../../assets/audio/bgm/horror-piano-theme.mp3",
   "clueLabel": "证物",
@@ -27,23 +27,116 @@
           "text": "先验尸",
           "result": "你掰开赵二紧咬的牙关，一股苦杏仁味冲出来。指甲青黑——不是溺死，是被人毒死。",
           "resultVoice": "audio/linan-n1-a.mp3",
-          "clues": ["poison"],
-          "next": "n2"
+          "clues": [
+            "poison"
+          ],
+          "next": "n4"
         },
         {
           "id": "B",
           "text": "先封巷，搜盐引",
           "result": "半张盐引上盖着临安盐仓的暗印，背面用炭笔写着一个“尹”字。有人杀了人，却忘了把盐引咽下去。",
           "resultVoice": "audio/linan-n1-b.mp3",
-          "clues": ["salt"],
-          "next": "n2"
+          "clues": [
+            "salt"
+          ],
+          "next": "n4"
         },
         {
           "id": "C",
           "text": "去问更夫",
           "result": "更夫说，子时前后，一顶青呢小轿从府衙后门抬出来，轿帘上绣着盐仓的浪纹。",
           "resultVoice": "audio/linan-n1-c.mp3",
-          "clues": ["witness"],
+          "clues": [
+            "witness"
+          ],
+          "next": "n4"
+        }
+      ],
+      "chapter": 1
+    },
+    {
+      "id": "n4",
+      "chapter": 1,
+      "title": "照壁下的油",
+      "image": "../../assets/games/linan-cover.jpg",
+      "speaker": "旁白",
+      "text": [
+        "雨小了一些。赵二的尸首停在照壁下，草席盖到胸口。",
+        "你蹲下去，看见他的鞋底沾着一层黑亮的油，指甲缝里也有。",
+        "巷口卖茶的老妇人还没收摊，眼睛一直往这边看。"
+      ],
+      "voice": "audio/linan-n4.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "看巷口的车辙",
+          "result": "青石板上有一道新碾的车辙，一直通到盐仓后门。盐仓的独轮车，轮距比寻常车窄半寸。",
+          "resultVoice": "audio/linan-n4-a.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n5"
+        },
+        {
+          "id": "B",
+          "text": "摸照壁上的油渍",
+          "result": "照壁下方的砖缝里渗出一层桐油。这种油，只有盐仓运盐的船才用。",
+          "resultVoice": "audio/linan-n4-b.mp3",
+          "clues": [
+            "oil"
+          ],
+          "next": "n5"
+        },
+        {
+          "id": "C",
+          "text": "向卖茶妇人打听",
+          "result": "她说子时前见过赵二和一个穿青袍的人在巷口说话，那人袖口沾着盐粒。",
+          "resultVoice": "audio/linan-n4-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n5"
+        }
+      ]
+    },
+    {
+      "id": "n5",
+      "chapter": 1,
+      "title": "盐仓之外",
+      "image": "../../assets/games/linan-warehouse.jpg",
+      "speaker": "旁白",
+      "text": [
+        "盐仓的后门对着一条窄河，雨里有船橹声。",
+        "一个披蓑衣的老船工正在解缆，脚边放着半筐湿盐。",
+        "巡仓的人换班之前，你只有半盏茶的时间。"
+      ],
+      "voice": "audio/linan-n5.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "叫住老船工",
+          "result": "老船工说，今晚盐仓卸过一船官盐，押船的却是府尹家的管家。",
+          "resultVoice": "audio/linan-n5-a.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n2"
+        },
+        {
+          "id": "B",
+          "text": "检查船舱",
+          "result": "舱底积着一层湿盐，盐里混着白色粉末。你捻了一点，指尖发涩。",
+          "resultVoice": "audio/linan-n5-b.mp3",
+          "clues": [],
+          "next": "n2"
+        },
+        {
+          "id": "C",
+          "text": "直接进盐仓",
+          "result": "你把蓑衣拉紧，从后门进了盐仓。",
+          "resultVoice": "audio/linan-n5-c.mp3",
+          "clues": [],
           "next": "n2"
         }
       ]
@@ -65,23 +158,476 @@
           "text": "翻暗账",
           "result": "暗账上，府尹的名字藏在“损耗”一栏里。赵二的名字也在上面，后面画了一个圈。",
           "resultVoice": "audio/linan-n2-a.mp3",
-          "clues": ["ledger"],
-          "next": "n3"
+          "clues": [
+            "ledger"
+          ],
+          "next": "n6"
         },
         {
           "id": "B",
           "text": "重新验尸",
           "result": "你剖开赵二的胃，里面只有未消化的炊饼和一点酒。酒里有苦杏仁味——毒是下在酒里的。",
           "resultVoice": "audio/linan-n2-b.mp3",
-          "clues": ["poison"],
-          "next": "n3"
+          "clues": [
+            "poison"
+          ],
+          "next": "n6"
         },
         {
           "id": "C",
           "text": "去敲府尹的门",
           "result": "府尹披衣见你，笑着推来一纸调令：“推官辛苦。明早把案卷交上来，本官保你升迁。”",
           "resultVoice": "audio/linan-n2-c.mp3",
-          "clues": ["bribe"],
+          "clues": [
+            "bribe"
+          ],
+          "next": "n6"
+        }
+      ],
+      "chapter": 2
+    },
+    {
+      "id": "n6",
+      "chapter": 2,
+      "title": "账房灯下",
+      "image": "../../assets/games/linan-warehouse.jpg",
+      "speaker": "旁白",
+      "text": [
+        "账房的门没有锁，一盏酥油灯快烧到了底。",
+        "桌上摊着两本账。官盐那本干净得像新抄的，黑盐那本却卷了边。",
+        "窗外有人踩着水走过，脚步很轻。"
+      ],
+      "voice": "audio/linan-n6.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "查损耗一栏",
+          "result": "近三年的损耗，每年腊月前后都多出三成；经手的名字，都是府尹的小舅子。",
+          "resultVoice": "audio/linan-n6-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n7"
+        },
+        {
+          "id": "B",
+          "text": "翻盐引存根",
+          "result": "存根少了一张，编号正合赵二手里的半张。背面盖着转运司的骑缝印。",
+          "resultVoice": "audio/linan-n6-b.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n7"
+        },
+        {
+          "id": "C",
+          "text": "出门看是谁",
+          "result": "廊下只留着一串湿脚印，脚型很小，像是个女人。",
+          "resultVoice": "audio/linan-n6-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n7"
+        }
+      ]
+    },
+    {
+      "id": "n7",
+      "chapter": 2,
+      "title": "木匣里的私印",
+      "image": "../../assets/games/linan-warehouse.jpg",
+      "speaker": "旁白",
+      "text": [
+        "账房后面还有一间小隔间，门后藏着一只半开的木匣。",
+        "匣里是一枚铜印，印文是“临安盐仓监押”。",
+        "印纽上沾着一点暗红，不像印泥。"
+      ],
+      "voice": "audio/linan-n7.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "拓下印文",
+          "result": "你拓了印文，又在匣底摸到一张折起来的盐路图。",
+          "resultVoice": "audio/linan-n7-a.mp3",
+          "clues": [
+            "seal"
+          ],
+          "next": "n8"
+        },
+        {
+          "id": "B",
+          "text": "查木匣夹层",
+          "result": "夹层里有一张收据，写着“赵二，腊月十七，送盐三石”。",
+          "resultVoice": "audio/linan-n7-b.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n8"
+        },
+        {
+          "id": "C",
+          "text": "把木匣放回原处",
+          "result": "你把木匣按原样放好，退到门外。雨声里，前院的灯亮了。",
+          "resultVoice": "audio/linan-n7-c.mp3",
+          "clues": [],
+          "next": "n8"
+        }
+      ]
+    },
+    {
+      "id": "n8",
+      "chapter": 3,
+      "title": "城南旧宅",
+      "image": "../../assets/games/linan-alley.jpg",
+      "speaker": "旁白",
+      "text": [
+        "赵二的妹妹赵小满住在城南。你敲门时，她正把一封没写完的信往灶膛里塞。",
+        "屋里只有一张床、一口锅，墙上挂着一件洗得发白的青布衫。",
+        "她看见你腰间的推官牌，手一抖，信纸掉了半张。"
+      ],
+      "voice": "audio/linan-n8.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "拦下那封信",
+          "result": "信里列着赵二替盐仓送盐的日期，最后一页写着：若我出事，把信交给转运司。",
+          "resultVoice": "audio/linan-n8-a.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n9"
+        },
+        {
+          "id": "B",
+          "text": "问赵二替谁送盐",
+          "result": "赵小满说，赵二给盐仓送了三年私盐，工钱从不经手，都是府尹家的管家在桥头给。",
+          "resultVoice": "audio/linan-n8-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n9"
+        },
+        {
+          "id": "C",
+          "text": "亮出半张盐引",
+          "result": "她认出盐引背面的字迹，是府尹亲笔。",
+          "resultVoice": "audio/linan-n8-c.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n9"
+        }
+      ]
+    },
+    {
+      "id": "n9",
+      "chapter": 3,
+      "title": "转运司的旧档",
+      "image": "../../assets/games/linan-court.jpg",
+      "speaker": "旁白",
+      "text": [
+        "转运司的旧档房在城北，管档的老吏只认银子。",
+        "你把半张盐引放在他面前，说要看三年前的盐引底册。",
+        "老吏看了很久，才从最里层抽出一本发霉的册子。"
+      ],
+      "voice": "audio/linan-n9.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "翻三年前的底册",
+          "result": "底册上，赵二的名字出现过七次；每次送盐的终点，都是府尹家的私仓。",
+          "resultVoice": "audio/linan-n9-a.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n10"
+        },
+        {
+          "id": "B",
+          "text": "查府尹的考绩",
+          "result": "考绩里写着他“清正廉明”，落款却是转运司一个已经致仕的旧官。",
+          "resultVoice": "audio/linan-n9-b.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n10"
+        },
+        {
+          "id": "C",
+          "text": "把调令拿给老吏看",
+          "result": "老吏看了一眼调令，笑了一声，说这纸是府尹私印，不是转运司的关防。",
+          "resultVoice": "audio/linan-n9-c.mp3",
+          "clues": [
+            "seal"
+          ],
+          "next": "n10"
+        }
+      ]
+    },
+    {
+      "id": "n10",
+      "chapter": 3,
+      "title": "盐商的账",
+      "image": "../../assets/games/linan-manor.jpg",
+      "speaker": "旁白",
+      "text": [
+        "城南盐商陆有福，是府尹的白手套。他府上正在摆夜宴。",
+        "后门虚掩着，院里停着一顶青呢小轿。",
+        "你绕到账房窗外，听见里面有人在打算盘。"
+      ],
+      "voice": "audio/linan-n10.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "从后门进去找账",
+          "result": "陆有福的流水账上，每月都有一笔“茶钱”送入府尹后宅。",
+          "resultVoice": "audio/linan-n10-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n11"
+        },
+        {
+          "id": "B",
+          "text": "在前厅等陆有福",
+          "result": "陆有福说，赵二不过是个送盐的，知道得太多了。",
+          "resultVoice": "audio/linan-n10-b.mp3",
+          "clues": [
+            "bribe"
+          ],
+          "next": "n11"
+        },
+        {
+          "id": "C",
+          "text": "跟着府尹家的管家",
+          "result": "管家从陆府出来，怀里抱着一只木匣，往府衙后门去了。",
+          "resultVoice": "audio/linan-n10-c.mp3",
+          "clues": [
+            "seal"
+          ],
+          "next": "n11"
+        }
+      ]
+    },
+    {
+      "id": "n11",
+      "chapter": 4,
+      "title": "府尹后宅",
+      "image": "../../assets/games/linan-manor.jpg",
+      "speaker": "旁白",
+      "text": [
+        "府衙后宅的灯还亮着。府尹不在，书房里只有一壶凉茶和半局棋。",
+        "书案上压着几份公文，最上面那份，墨迹还没干。",
+        "墙上挂着一幅盐路图，朱笔圈了几处，像几滴未干的血。"
+      ],
+      "voice": "audio/linan-n11.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "翻书案上的案卷",
+          "result": "赵二的死被写成“盗匪分赃不均”，落款日期却是明早。",
+          "resultVoice": "audio/linan-n11-a.mp3",
+          "clues": [
+            "bribe"
+          ],
+          "next": "n12"
+        },
+        {
+          "id": "B",
+          "text": "看墙上的盐路图",
+          "result": "图上用朱笔圈出的几处“损耗”，每一处都连着府尹家的私仓。",
+          "resultVoice": "audio/linan-n11-b.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n12"
+        },
+        {
+          "id": "C",
+          "text": "退到廊下等府尹回来",
+          "result": "府尹回来时，身边跟着盐仓的账房，两人低声说着“天亮前封口”。",
+          "resultVoice": "audio/linan-n11-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n12"
+        }
+      ]
+    },
+    {
+      "id": "n12",
+      "chapter": 4,
+      "title": "赵小满的抉择",
+      "image": "../../assets/games/linan-alley.jpg",
+      "speaker": "旁白",
+      "text": [
+        "天快亮了。赵小满抱着那封信，站在府衙照壁下。",
+        "她说，只要能把哥哥的尸首领回去，她愿意把信烧了。",
+        "雨丝落在她头发上，她一动不动。"
+      ],
+      "voice": "audio/linan-n12.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "让她留下信",
+          "result": "赵小满把信塞进你手里，说她不怕。",
+          "resultVoice": "audio/linan-n12-a.mp3",
+          "clues": [
+            "route"
+          ],
+          "next": "n13"
+        },
+        {
+          "id": "B",
+          "text": "先送她出城",
+          "result": "你让更夫把赵小满送去城外庵堂；她走前回头看了你一眼。",
+          "resultVoice": "audio/linan-n12-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n13"
+        },
+        {
+          "id": "C",
+          "text": "答应她，天亮前必给一个交代",
+          "result": "她没说话，把半张盐引也交给了你。",
+          "resultVoice": "audio/linan-n12-c.mp3",
+          "clues": [
+            "salt"
+          ],
+          "next": "n13"
+        }
+      ]
+    },
+    {
+      "id": "n13",
+      "chapter": 4,
+      "title": "封仓之前",
+      "image": "../../assets/games/linan-warehouse.jpg",
+      "speaker": "旁白",
+      "text": [
+        "离天亮还有半个时辰。盐仓门口停着一顶青呢小轿，轿帘上绣着盐仓的浪纹。",
+        "轿夫不见了，只剩轿子在雨里轻轻晃。",
+        "远处传来更鼓，一声比一声近。"
+      ],
+      "voice": "audio/linan-n13.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "截下轿子",
+          "result": "轿里没有府尹，只有一只装着账册的木箱和赵二的卖身契。",
+          "resultVoice": "audio/linan-n13-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n14"
+        },
+        {
+          "id": "B",
+          "text": "守在暗处，等府尹的人来取",
+          "result": "来取箱子的是府尹的小舅子。他被你堵在巷口，脸色白了。",
+          "resultVoice": "audio/linan-n13-b.mp3",
+          "clues": [
+            "seal"
+          ],
+          "next": "n14"
+        },
+        {
+          "id": "C",
+          "text": "回府衙，直接升堂",
+          "result": "你把今夜拿到的证物一件件放进袖中，往府衙走去。",
+          "resultVoice": "audio/linan-n13-c.mp3",
+          "clues": [],
+          "next": "n14"
+        }
+      ]
+    },
+    {
+      "id": "n14",
+      "chapter": 5,
+      "title": "堂前对质",
+      "image": "../../assets/games/linan-court.jpg",
+      "speaker": "旁白",
+      "text": [
+        "府衙正堂的灯重新点上。府尹坐在堂上，脸色比赵二的尸首还白。",
+        "堂下站着盐仓的账房，还有两个被传来的更夫。",
+        "你把证物放在案上，没有先开口。"
+      ],
+      "voice": "audio/linan-n14.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "先问盐仓的账",
+          "result": "账房被带上堂，看见你手里的暗账，先软了腿。",
+          "resultVoice": "audio/linan-n14-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n15"
+        },
+        {
+          "id": "B",
+          "text": "先问赵二的毒",
+          "result": "仵作把银针插进赵二喉间的酒盏，针身慢慢发黑。",
+          "resultVoice": "audio/linan-n14-b.mp3",
+          "clues": [
+            "poison"
+          ],
+          "next": "n15"
+        },
+        {
+          "id": "C",
+          "text": "先把青呢小轿抬上来",
+          "result": "轿帘掀开，府尹的小舅子被押在轿旁，头也不敢抬。",
+          "resultVoice": "audio/linan-n14-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n15"
+        }
+      ]
+    },
+    {
+      "id": "n15",
+      "chapter": 5,
+      "title": "最后的证物",
+      "image": "../../assets/games/linan-court.jpg",
+      "speaker": "旁白",
+      "text": [
+        "堂下的人都看着你。赵二的半张盐引、账房的暗账、木匣里的私印，摊了一案。",
+        "府尹的手指在案沿上敲了两下，忽然停了。",
+        "堂外雨声渐小，天边透出一点灰白。"
+      ],
+      "voice": "audio/linan-n15.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "把私印递给府尹看",
+          "result": "府尹伸手去接，却看见印纽上沾着赵二的血。",
+          "resultVoice": "audio/linan-n15-a.mp3",
+          "clues": [
+            "seal"
+          ],
+          "next": "n3"
+        },
+        {
+          "id": "B",
+          "text": "让更夫上堂",
+          "result": "更夫指认，子时前后，府尹的小舅子乘青呢小轿从后门出去。",
+          "resultVoice": "audio/linan-n15-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n3"
+        },
+        {
+          "id": "C",
+          "text": "把赵二的妹妹带上堂",
+          "result": "赵小满把那封没写完的信念了一遍，堂外雨声都低了。",
+          "resultVoice": "audio/linan-n15-c.mp3",
+          "clues": [
+            "route"
+          ],
           "next": "n3"
         }
       ]
@@ -103,8 +649,13 @@
           "text": "当堂定府尹的罪",
           "ending": "mirror",
           "fallback": "half",
-          "requiresAll": ["poison"],
-          "requiresAny": ["salt", "ledger"]
+          "requiresAll": [
+            "poison"
+          ],
+          "requiresAny": [
+            "salt",
+            "ledger"
+          ]
         },
         {
           "id": "B",
@@ -116,7 +667,8 @@
           "text": "收起证据，夜访府尹",
           "ending": "night"
         }
-      ]
+      ],
+      "chapter": 5
     }
   ],
   "clues": {
@@ -144,6 +696,21 @@
       "tag": "人证 · 府尹",
       "title": "一封调令",
       "text": "府尹许你升迁，要你天亮前交上案卷。调令上的墨，还湿着。"
+    },
+    "oil": {
+      "tag": "物证 · 桐油",
+      "title": "照壁下的油",
+      "text": "照壁砖缝里渗着桐油，赵二鞋底也沾着同样的油。这种油只有盐仓运盐的船才用。"
+    },
+    "route": {
+      "tag": "线索 · 盐路",
+      "title": "盐仓的车辙",
+      "text": "车辙一直通到盐仓后门；底册上，赵二送盐的终点都是府尹家的私仓。"
+    },
+    "seal": {
+      "tag": "物证 · 私印",
+      "title": "盐仓监押印",
+      "text": "账房木匣里藏着一枚“临安盐仓监押”铜印，印纽上沾着暗红。"
     }
   },
   "endings": {
@@ -184,5 +751,29 @@
         "你把盐引放在桌上，换来一句“此事到此为止”。回府衙时，雨已经小了；你知道自己保住了活人，也知道赵二永远等不到一个公道。"
       ]
     }
-  }
+  },
+  "footer": "完整版 · 约 20 分钟",
+  "endingNote": "全书终 · 感谢入卷",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "雨夜命案"
+    },
+    {
+      "id": 2,
+      "title": "盐仓夜账"
+    },
+    {
+      "id": 3,
+      "title": "暗潮"
+    },
+    {
+      "id": 4,
+      "title": "府尹的局"
+    },
+    {
+      "id": 5,
+      "title": "子时升堂"
+    }
+  ]
 }

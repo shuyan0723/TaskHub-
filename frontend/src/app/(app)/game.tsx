@@ -61,27 +61,27 @@ const GAME_CATALOG: GameEntry[] = [
   },
   {
     id: 'linan',
-    kicker: '卷二 · 新卷试读',
+    kicker: '卷二 · 已启封',
     title: '临安夜审',
     genre: '南宋 · 推官断案',
     tagline: '半张盐引，一具尸首，整座临安府的账。',
     cover: '/assets/games/linan-cover.jpg',
     path: '/demos/linan/index.html',
-    badge: '试玩',
-    meta: '4 结局',
-    status: 'demo',
+    badge: '完整版',
+    meta: '5 章 · 4 结局',
+    status: 'full',
   },
   {
     id: 'changye',
-    kicker: '卷三 · 新卷试读',
+    kicker: '卷三 · 已启封',
     title: '长夜客栈',
     genre: '武侠 · 暴雪山庄',
     tagline: '大雪封山，七个人，只有六间房。',
     cover: '/assets/games/changye-cover.jpg',
     path: '/demos/changye/index.html',
-    badge: '试玩',
-    meta: '4 结局',
-    status: 'demo',
+    badge: '完整版',
+    meta: '5 章 · 4 结局',
+    status: 'full',
   },
 ];
 
@@ -266,7 +266,7 @@ function GameHall({
   onOpenGame: (game: GameEntry) => void;
 }) {
   const featured = GAME_CATALOG[0];
-  const demos = GAME_CATALOG.filter((game) => game.status === 'demo');
+  const moreVolumes = GAME_CATALOG.filter((game) => game.id !== featured.id);
 
   return (
     <ImageBackground
@@ -324,18 +324,18 @@ function GameHall({
         </Pressable>
 
         <View style={styles.sectionHead}>
-          <Text style={styles.sectionTitle}>新卷试读</Text>
-          <Text style={styles.sectionNote}>两卷 · 试玩</Text>
+          <Text style={styles.sectionTitle}>新卷 · 已启封</Text>
+          <Text style={styles.sectionNote}>两卷 · 完整版</Text>
         </View>
 
         <View style={styles.demoRow}>
-          {demos.map((game) => (
+          {moreVolumes.map((game) => (
             <Pressable
               key={game.id}
               onPress={() => onOpenGame(game)}
               style={({ pressed }) => [styles.demoCard, pressed && styles.pressedCard]}
               accessibilityRole="button"
-              accessibilityLabel={`试玩${game.title}`}
+              accessibilityLabel={`打开${game.title}`}
             >
               <View style={styles.demoCoverWrap}>
                 <Image source={{ uri: gameUrl(game.cover) }} style={styles.demoCover} resizeMode="cover" />

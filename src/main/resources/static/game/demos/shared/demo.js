@@ -1,4 +1,4 @@
-/* 夜话书场 · 通用短篇试玩引擎 */
+/* 夜话书场 · 通用卷宗引擎 */
 (function () {
   'use strict';
 
@@ -6,6 +6,7 @@
   var app = document.getElementById('app');
   var storyUrl = script && script.dataset.story ? script.dataset.story : './story.json';
   var VOLUME_KEY = 'jinye.bgmVolume';
+  var SAVE_PREFIX = 'jinye.volume.';
 
   var els = {};
   var story = null;
@@ -89,14 +90,17 @@
           '<p class="title-kicker" id="title-kicker"></p>' +
           '<h1 class="title-main" id="title-main"></h1>' +
           '<p class="title-tagline" id="title-tagline"></p>' +
-          '<button class="enter-btn" id="enter-btn" type="button">入卷</button>' +
-          '<p class="title-footer">试玩 · 约 3 分钟</p>' +
+          '<div class="title-actions">' +
+            '<button class="enter-btn" id="enter-btn" type="button">入卷</button>' +
+            '<button class="ghost-btn resume-btn hidden" id="resume-btn" type="button">继续阅读</button>' +
+          '</div>' +
+          '<p class="title-footer" id="title-footer"></p>' +
         '</div>' +
       '</section>' +
       '<section class="screen story-screen hidden" id="screen-story">' +
         '<div class="story-bottom">' +
           '<div class="story-card">' +
-            '<div class="story-meta"><span class="story-speaker" id="story-speaker"></span><span class="story-act" id="story-act"></span></div>' +
+            '<div class="story-meta"><span class="story-speaker" id="story-speaker"></span><span class="story-chapter" id="story-chapter"></span><span class="story-act" id="story-act"></span></div>' +
             '<div class="story-text" id="story-text"></div>' +
           '</div>' +
           '<div class="choices hidden" id="choices"></div>' +
@@ -109,7 +113,7 @@
             '<h2 class="ending-title" id="ending-title"></h2>' +
             '<div class="ending-text" id="ending-text"></div>' +
             '<div class="ending-actions"><button class="ghost-btn" id="restart-btn" type="button">再走一遍</button></div>' +
-            '<p class="ending-note" id="ending-note">试玩版到此结束 · 感谢入卷</p>' +
+            '<p class="ending-note" id="ending-note"></p>' +
           '</div>' +
         '</div>' +
       '</section>' +
@@ -141,8 +145,8 @@
   function cacheElements() {
     var ids = [
       'bg-layer', 'topbar-title', 'topbar-badge', 'clue-btn', 'clue-label', 'clue-count', 'music-btn',
-      'screen-title', 'title-kicker', 'title-main', 'title-tagline', 'enter-btn',
-      'screen-story', 'story-speaker', 'story-act', 'story-text', 'choices',
+      'screen-title', 'title-kicker', 'title-main', 'title-tagline', 'enter-btn', 'resume-btn', 'title-footer',
+      'screen-story', 'story-speaker', 'story-chapter', 'story-act', 'story-text', 'choices',
       'screen-ending', 'ending-tag', 'ending-title', 'ending-text', 'restart-btn', 'ending-note',
       'result-layer', 'result-text', 'continue-btn',
       'clue-modal', 'clue-title', 'clue-close', 'clue-list',
@@ -157,6 +161,7 @@
 
   function wireEvents() {
     els.enterBtn.addEventListener('click', enterStory);
+    els.resumeBtn.addEventListener('click', continueStory);
     els.clueBtn.addEventListener('click', openClues);
     els.clueClose.addEventListener('click', closeClues);
     els.musicBtn.addEventListener('click', openMusicPanel);
@@ -191,12 +196,14 @@
       nodeById[node.id] = node;
     });
     document.body.dataset.theme = story.id;
-    document.title = story.title + ' · 试玩';
+    document.title = story.title + ' · ' + (story.badge || '完整版');
     els.topbarTitle.textContent = '夜话书场';
-    els.topbarBadge.textContent = story.badge || '试玩';
+    els.topbarBadge.textContent = story.badge || '完整版';
     els.titleKicker.textContent = story.subtitle || '';
     els.titleMain.textContent = story.title;
     els.titleTagline.textContent = story.tagline || '';
+    els.titleFooter.textContent = story.footer || '完整版 · 感谢入卷';
+    els.endingNote.textContent = story.endingNote || '全书终 · 感谢入卷';
     els.clueLabel.textContent = story.clueLabel || '线索';
     els.musicBtn.innerHTML = NOTE_ICON;
     els.clueTitle.textContent = story.clueLabel === '证物' ? '案上证物' : '已录线索';
@@ -213,6 +220,7 @@
     showScreen('title');
     setBackground(story.cover);
     updateClueUi();
+    refreshTitleActions();
   }
 
   function preloadStoryImages() {
@@ -247,6 +255,65 @@
     els.musicBtn.classList.toggle('hidden', name === 'title');
   }
 
+  function saveKey() {
+    return SAVE_PREFIX + (story && story.id ? story.id : 'volume') + '.v1';
+  }
+
+  function readSaved() {
+    if (!story) {
+      return null;
+    }
+    try {
+      var raw = window.localStorage.getItem(saveKey());
+      if (!raw) {
+        return null;
+      }
+      var saved = JSON.parse(raw);
+      if (!saved || !saved.nodeId || !nodeById[saved.nodeId]) {
+        return null;
+      }
+      return saved;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeSave() {
+    if (!story || !currentNode) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(saveKey(), JSON.stringify({
+        nodeId: currentNode.id,
+        clues: state.clues,
+        updatedAt: Date.now(),
+      }));
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function clearSave() {
+    if (!story) {
+      return;
+    }
+    try {
+      window.localStorage.removeItem(saveKey());
+    } catch (error) {
+      /* ignore */
+    }
+  }
+
+  function refreshTitleActions() {
+    var saved = readSaved();
+    if (els.resumeBtn) {
+      els.resumeBtn.classList.toggle('hidden', !saved);
+    }
+    if (els.enterBtn) {
+      els.enterBtn.textContent = saved ? '从头开始' : '入卷';
+    }
+  }
+
   /* =========================================================
    * 标题、进入、重来
    * ======================================================= */
@@ -255,6 +322,7 @@
     if (state.started) {
       return;
     }
+    clearSave();
     state.started = true;
     state.clues = [];
     state.busy = false;
@@ -264,8 +332,24 @@
     showNode(story.start);
   }
 
+  function continueStory() {
+    var saved = readSaved();
+    if (!saved) {
+      return;
+    }
+    state.started = true;
+    state.clues = (saved.clues || []).filter(function (id) {
+      return Boolean(story.clues && story.clues[id]);
+    });
+    state.busy = false;
+    updateClueUi();
+    startBgm();
+    showNode(saved.nodeId);
+  }
+
   function restartStory() {
     hideEnding();
+    clearSave();
     state.clues = [];
     state.busy = false;
     updateClueUi();
@@ -345,9 +429,15 @@
     hideEnding();
     setBackground(node.image || story.cover);
     els.storySpeaker.textContent = node.speaker || '旁白';
+    if (els.storyChapter) {
+      els.storyChapter.textContent = story.chapters && node.chapter
+        ? '第 ' + node.chapter + ' / ' + story.chapters.length + ' 章'
+        : '';
+    }
     els.storyAct.textContent = node.title || '';
     els.storyText.innerHTML = '';
     showScreen('story');
+    writeSave();
 
     var run = nodeRun;
     getVoiceDuration(node.voice).then(function (duration) {
@@ -440,6 +530,7 @@
     clearChoiceTimer();
     els.choices.classList.add('hidden');
     addClues(choice.clues);
+    writeSave();
 
     if (choice.ending) {
       var ending = resolveEnding(choice);
@@ -561,6 +652,7 @@
     clearChoiceTimer();
     clearTyping();
     stopVoice();
+    clearSave();
     els.resultLayer.classList.add('hidden');
     els.choices.classList.add('hidden');
     state.busy = false;
@@ -943,7 +1035,7 @@
     }
     var wrapper = document.createElement('div');
     wrapper.className = 'error-screen';
-    wrapper.textContent = '试玩卷宗暂时打不开，请稍后再试。' + (error && error.message ? '（' + error.message + '）' : '');
+    wrapper.textContent = '卷宗暂时打不开，请稍后再试。' + (error && error.message ? '（' + error.message + '）' : '');
     app.innerHTML = '';
     app.appendChild(wrapper);
   }

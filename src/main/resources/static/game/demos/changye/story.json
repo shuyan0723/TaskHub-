@@ -3,7 +3,7 @@
   "title": "长夜客栈",
   "subtitle": "武侠 · 暴雪山庄",
   "tagline": "大雪封山，七个人，只有六间房。",
-  "badge": "试玩",
+  "badge": "完整版",
   "cover": "../../assets/games/changye-cover.jpg",
   "bgm": "../../assets/audio/bgm/eternal-terror.mp3",
   "clueLabel": "线索",
@@ -27,23 +27,118 @@
           "text": "先替镖师包扎",
           "result": "你帮他解开湿透的袖子，看见血已经发黑，不像新伤。他却盯着楼上的房间，问你有没有人来过。",
           "resultVoice": "audio/changye-n1-a.mp3",
-          "clues": ["blood"],
-          "next": "n2"
+          "clues": [
+            "blood"
+          ],
+          "next": "n4"
         },
         {
           "id": "B",
           "text": "登记所有人的名字",
           "result": "客簿写到一半，你发现“顾青”的名字写得很轻，下面压着一个被墨划掉的旧名。“周万山”三个字，倒是写得很重。",
           "resultVoice": "audio/changye-n1-b.mp3",
-          "clues": ["ledger"],
-          "next": "n2"
+          "clues": [
+            "ledger"
+          ],
+          "next": "n4"
         },
         {
           "id": "C",
           "text": "给斗笠刀客送一壶热酒",
           "result": "刀客接过酒，没有喝。他的刀横在膝上，刃口干干净净，只沾着雪水。",
           "resultVoice": "audio/changye-n1-c.mp3",
-          "clues": ["alibi"],
+          "clues": [
+            "alibi"
+          ],
+          "next": "n4"
+        }
+      ],
+      "chapter": 1
+    },
+    {
+      "id": "n4",
+      "chapter": 1,
+      "title": "六间房",
+      "image": "../../assets/games/changye-hall.jpg",
+      "speaker": "旁白",
+      "text": [
+        "客栈只剩六间房，七个人却都站在大堂里，谁也不肯先走。",
+        "寡妇怀里的孩子咳了一声，镖师顾青的手一直按在腰间的刀上。",
+        "你提着灯，给每个人分房。"
+      ],
+      "voice": "audio/changye-n4.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "把寡妇母子安排到楼下",
+          "result": "寡妇连声道谢；孩子睡着后，手里还攥着半块刻着“归雁”的铜牌。",
+          "resultVoice": "audio/changye-n4-a.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n5"
+        },
+        {
+          "id": "B",
+          "text": "安排顾青与老秦同住",
+          "result": "两人隔着一张桌子坐到后半夜，谁也没碰谁的刀。",
+          "resultVoice": "audio/changye-n4-b.mp3",
+          "clues": [
+            "alibi"
+          ],
+          "next": "n5"
+        },
+        {
+          "id": "C",
+          "text": "让老和尚住最里间",
+          "result": "老和尚进屋前，在门框上摸了一下，像在确认什么。",
+          "resultVoice": "audio/changye-n4-c.mp3",
+          "clues": [],
+          "next": "n5"
+        }
+      ]
+    },
+    {
+      "id": "n5",
+      "chapter": 1,
+      "title": "灶房里的药",
+      "image": "../../assets/games/changye-kitchen.jpg",
+      "speaker": "旁白",
+      "text": [
+        "后半夜，灶房还亮着火。寡妇在煎药，药味里混着一股盐腥。",
+        "你掀开药罐，看见汤面上浮着几粒没有化开的粗盐。",
+        "窗外的雪越下越大，马厩里忽然传来一声马嘶。"
+      ],
+      "voice": "audio/changye-n5.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "帮她看药包",
+          "result": "药包里除了柴胡，还有一小撮粗盐；盐里混着几粒带血的米。",
+          "resultVoice": "audio/changye-n5-a.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n2"
+        },
+        {
+          "id": "B",
+          "text": "问孩子叫什么",
+          "result": "孩子说他姓周。寡妇的手停了一下，又继续搅药。",
+          "resultVoice": "audio/changye-n5-b.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n2"
+        },
+        {
+          "id": "C",
+          "text": "回大堂添灯油",
+          "result": "书生正低头抄一封信，落款处写着“周万山”。",
+          "resultVoice": "audio/changye-n5-c.mp3",
+          "clues": [
+            "letter"
+          ],
           "next": "n2"
         }
       ]
@@ -65,23 +160,480 @@
           "text": "去马厩搜脚印",
           "result": "草料堆里藏着一只湿靴，靴底有血，靴筒里塞着半张镖局的押镖契。契上的名字，正是顾青。",
           "resultVoice": "audio/changye-n2-a.mp3",
-          "clues": ["boot"],
-          "next": "n3"
+          "clues": [
+            "boot"
+          ],
+          "next": "n6"
         },
         {
           "id": "B",
           "text": "查客房",
           "result": "书生的房里有一封没有寄出的信，信上说周万山贩私盐，害死了他家的人。墨迹很新，他的手指却干净得没有沾过血。",
           "resultVoice": "audio/changye-n2-b.mp3",
-          "clues": ["letter"],
-          "next": "n3"
+          "clues": [
+            "letter"
+          ],
+          "next": "n6"
         },
         {
           "id": "C",
           "text": "守在大堂，看谁先动",
           "result": "灯花爆了一下。老和尚起身去了茅房，镖师顾青却在他房门口停了一瞬，低头看了看自己的靴子。",
           "resultVoice": "audio/changye-n2-c.mp3",
-          "clues": ["witness"],
+          "clues": [
+            "witness"
+          ],
+          "next": "n6"
+        }
+      ],
+      "chapter": 2
+    },
+    {
+      "id": "n6",
+      "chapter": 2,
+      "title": "廊下的血",
+      "image": "../../assets/games/changye-room.jpg",
+      "speaker": "旁白",
+      "text": [
+        "尸体还停在楼上。你举灯照过去，看见周万山手指缝里夹着一根细麻线，线头沾着盐。",
+        "窗台上有一道被雪水冲淡的血手印。",
+        "楼下大堂里，六个人都醒着，却没有一个人抬头看你。"
+      ],
+      "voice": "audio/changye-n6.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "细看伤口",
+          "result": "伤口很窄，是左手窄刃刀；不是顾青那把厚背刀。",
+          "resultVoice": "audio/changye-n6-a.mp3",
+          "clues": [
+            "blade"
+          ],
+          "next": "n7"
+        },
+        {
+          "id": "B",
+          "text": "查窗台",
+          "result": "血手印比周万山的手小一圈，指节处有一道旧茧。",
+          "resultVoice": "audio/changye-n6-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n7"
+        },
+        {
+          "id": "C",
+          "text": "下楼看客簿",
+          "result": "客簿上“周万山”三个字被水洇开，下面压着一行小字：盐引三张，镖局顾青。",
+          "resultVoice": "audio/changye-n6-c.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n7"
+        }
+      ]
+    },
+    {
+      "id": "n7",
+      "chapter": 2,
+      "title": "老和尚的念珠",
+      "image": "../../assets/games/changye-room.jpg",
+      "speaker": "旁白",
+      "text": [
+        "老和尚在佛堂里捻珠。灯下，他的念珠少了一颗，断口是新磨的。",
+        "佛龛下积着薄薄一层雪水，像是有人刚从外面进来。",
+        "他抬眼看你，又低下头去。"
+      ],
+      "voice": "audio/changye-n7.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "问念珠",
+          "result": "老和尚说，昨夜有贼从窗里进来，他追了两步。",
+          "resultVoice": "audio/changye-n7-a.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n8"
+        },
+        {
+          "id": "B",
+          "text": "看他的袖口",
+          "result": "袖口有一道细窄的裂口，像是被刀划的。",
+          "resultVoice": "audio/changye-n7-b.mp3",
+          "clues": [
+            "blade"
+          ],
+          "next": "n8"
+        },
+        {
+          "id": "C",
+          "text": "搜佛堂",
+          "result": "佛龛下压着一张旧押镖契，名字被墨涂掉，只剩“归雁”二字。",
+          "resultVoice": "audio/changye-n7-c.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n8"
+        }
+      ]
+    },
+    {
+      "id": "n8",
+      "chapter": 3,
+      "title": "六间房的秘密",
+      "image": "../../assets/games/changye-hall.jpg",
+      "speaker": "旁白",
+      "text": [
+        "你重新数了一遍房间。六间房，七个人，还有一间是空的。",
+        "空房的门没有上锁，床板上有被移动过的痕迹。",
+        "你听见楼下有人在压着声音说话。"
+      ],
+      "voice": "audio/changye-n8.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "查空房",
+          "result": "空房的床板下有一包用油纸裹着的盐引，足足三十张。",
+          "resultVoice": "audio/changye-n8-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n9"
+        },
+        {
+          "id": "B",
+          "text": "问瘦行商",
+          "result": "瘦行商说，周万山不是来贩盐的，是来取一批旧账。",
+          "resultVoice": "audio/changye-n8-b.mp3",
+          "clues": [
+            "letter"
+          ],
+          "next": "n9"
+        },
+        {
+          "id": "C",
+          "text": "查柴房",
+          "result": "柴房里有半只带血的靴，靴底还嵌着雪。",
+          "resultVoice": "audio/changye-n8-c.mp3",
+          "clues": [
+            "boot"
+          ],
+          "next": "n9"
+        }
+      ]
+    },
+    {
+      "id": "n9",
+      "chapter": 3,
+      "title": "镖局的旧事",
+      "image": "../../assets/games/changye-room.jpg",
+      "speaker": "旁白",
+      "text": [
+        "顾青终于开口：三年前，归雁镖局押过一趟官盐，半路丢了。",
+        "周万山说丢的是盐，顾青知道丢的是账。",
+        "他说到这里，左肩的伤口又渗出血来。"
+      ],
+      "voice": "audio/changye-n9.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "追问账目",
+          "result": "顾青说，周万山手里有一本盐路黑账，记着十年前一桩灭门案。",
+          "resultVoice": "audio/changye-n9-a.mp3",
+          "clues": [
+            "ledger"
+          ],
+          "next": "n10"
+        },
+        {
+          "id": "B",
+          "text": "看顾青的伤",
+          "result": "他伤口边缘整齐，像自己划的；但左肩还有一道旧刀伤，深可见骨。",
+          "resultVoice": "audio/changye-n9-b.mp3",
+          "clues": [
+            "blood"
+          ],
+          "next": "n10"
+        },
+        {
+          "id": "C",
+          "text": "问老秦",
+          "result": "老秦只说一句：我追的不是他，是那半张契。",
+          "resultVoice": "audio/changye-n9-c.mp3",
+          "clues": [
+            "alibi"
+          ],
+          "next": "n10"
+        }
+      ]
+    },
+    {
+      "id": "n10",
+      "chapter": 3,
+      "title": "孩子的话",
+      "image": "../../assets/games/changye-room.jpg",
+      "speaker": "旁白",
+      "text": [
+        "寡妇的孩子半夜发起热来，嘴里念着一个名字：周万山。",
+        "寡妇伸手去捂孩子的嘴，孩子却咬了她一口。",
+        "她从怀里摸出一个布包，里面的药已经吃完了。"
+      ],
+      "voice": "audio/changye-n10.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "问寡妇",
+          "result": "寡妇说，孩子是周万山的儿子；她来，是为要回被周家抢走的盐路契。",
+          "resultVoice": "audio/changye-n10-a.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n11"
+        },
+        {
+          "id": "B",
+          "text": "翻孩子包袱",
+          "result": "包袱里有一块旧铜牌，刻着归雁镖局四个字。",
+          "resultVoice": "audio/changye-n10-b.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n11"
+        },
+        {
+          "id": "C",
+          "text": "请老和尚看孩子",
+          "result": "老和尚把手按在孩子额头上，念了一句往生咒。",
+          "resultVoice": "audio/changye-n10-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n11"
+        }
+      ]
+    },
+    {
+      "id": "n11",
+      "chapter": 4,
+      "title": "雪地脚印",
+      "image": "../../assets/games/changye-snow.jpg",
+      "speaker": "旁白",
+      "text": [
+        "天色微亮，雪地里的脚印还没被盖住。",
+        "从客栈后门到马厩，有一串；从马厩到山崖，又有一串。",
+        "雪还在下，新的脚印边缘已经开始模糊。"
+      ],
+      "voice": "audio/changye-n11.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "顺着脚印走",
+          "result": "脚印在崖边断了。崖下是结了冰的河，冰面上有一道拖痕。",
+          "resultVoice": "audio/changye-n11-a.mp3",
+          "clues": [
+            "boot"
+          ],
+          "next": "n12"
+        },
+        {
+          "id": "B",
+          "text": "量脚印深浅",
+          "result": "去马厩的那串脚印浅，回来时深；像是拖着重物。",
+          "resultVoice": "audio/changye-n11-b.mp3",
+          "clues": [
+            "blade"
+          ],
+          "next": "n12"
+        },
+        {
+          "id": "C",
+          "text": "回客栈",
+          "result": "你回身时，看见书生站在窗后，手里捏着半张纸。",
+          "resultVoice": "audio/changye-n11-c.mp3",
+          "clues": [
+            "letter"
+          ],
+          "next": "n12"
+        }
+      ]
+    },
+    {
+      "id": "n12",
+      "chapter": 4,
+      "title": "书生的信",
+      "image": "../../assets/games/changye-hall.jpg",
+      "speaker": "旁白",
+      "text": [
+        "书生把信放在桌上。信是写给按察司的，告周万山贩私盐、害死他父亲。",
+        "信纸被雪水打湿了一角，字迹却很清楚。",
+        "他没有看你，只看着窗外。"
+      ],
+      "voice": "audio/changye-n12.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "看信的落款",
+          "result": "信末的日期是三天前，可墨迹还没干透。",
+          "resultVoice": "audio/changye-n12-a.mp3",
+          "clues": [
+            "letter"
+          ],
+          "next": "n13"
+        },
+        {
+          "id": "B",
+          "text": "问他昨晚在哪",
+          "result": "书生说，他在房里抄经，老和尚可以作证。",
+          "resultVoice": "audio/changye-n12-b.mp3",
+          "clues": [
+            "alibi"
+          ],
+          "next": "n13"
+        },
+        {
+          "id": "C",
+          "text": "把信收起来",
+          "result": "书生没有拦你，只说：信可以给你，但周万山不是我杀的。",
+          "resultVoice": "audio/changye-n12-c.mp3",
+          "clues": [
+            "letter"
+          ],
+          "next": "n13"
+        }
+      ]
+    },
+    {
+      "id": "n13",
+      "chapter": 4,
+      "title": "老秦的刀",
+      "image": "../../assets/games/changye-room.jpg",
+      "speaker": "旁白",
+      "text": [
+        "老秦把刀放在桌上。刀鞘上有几道新划痕，刀柄缠布上沾着一点暗红。",
+        "他把刀往前推了推，示意你拔出来。",
+        "楼下传来寡妇哄孩子的声音。"
+      ],
+      "voice": "audio/changye-n13.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "拔刀看刃",
+          "result": "刀刃很窄，和死者肋下的伤口一般宽。",
+          "resultVoice": "audio/changye-n13-a.mp3",
+          "clues": [
+            "blade"
+          ],
+          "next": "n14"
+        },
+        {
+          "id": "B",
+          "text": "看刀柄",
+          "result": "刀柄上缠的布，是镖局的押镖契撕成的；上面有半枚血指印。",
+          "resultVoice": "audio/changye-n13-b.mp3",
+          "clues": [
+            "blade"
+          ],
+          "next": "n14"
+        },
+        {
+          "id": "C",
+          "text": "问他为何追顾青",
+          "result": "老秦说，顾青偷了盐路契，还杀了镖局的人。",
+          "resultVoice": "audio/changye-n13-c.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n14"
+        }
+      ]
+    },
+    {
+      "id": "n14",
+      "chapter": 5,
+      "title": "天亮之前",
+      "image": "../../assets/games/changye-hall.jpg",
+      "speaker": "旁白",
+      "text": [
+        "雪停了。官差最快也要一个时辰。",
+        "所有人都在大堂里，没有人说话。",
+        "你手里握着这一夜查到的东西。"
+      ],
+      "voice": "audio/changye-n14.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "把顾青的伤口亮出来",
+          "result": "顾青左肩的旧伤裂开，血是暗红的；他却始终没看周万山的尸首一眼。",
+          "resultVoice": "audio/changye-n14-a.mp3",
+          "clues": [
+            "blood"
+          ],
+          "next": "n15"
+        },
+        {
+          "id": "B",
+          "text": "把老和尚的念珠放在桌上",
+          "result": "老和尚睁开眼，说昨晚确实看见有人从楼上下来，靴子是湿的。",
+          "resultVoice": "audio/changye-n14-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n15"
+        },
+        {
+          "id": "C",
+          "text": "把孩子的铜牌放在桌上",
+          "result": "寡妇脸色白了，顾青的手第一次抖了一下。",
+          "resultVoice": "audio/changye-n14-c.mp3",
+          "clues": [
+            "child"
+          ],
+          "next": "n15"
+        }
+      ]
+    },
+    {
+      "id": "n15",
+      "chapter": 5,
+      "title": "最后的问话",
+      "image": "../../assets/games/changye-hall.jpg",
+      "speaker": "旁白",
+      "text": [
+        "你站在七个人中间。六间房，七个人，一具尸首。",
+        "每个人都在等你说出那个名字。",
+        "窗外的雪光透进来，照在桌上那几件证物上。"
+      ],
+      "voice": "audio/changye-n15.mp3",
+      "choices": [
+        {
+          "id": "A",
+          "text": "问顾青",
+          "result": "顾青沉默了很久，说：我杀周万山，不是为了盐路契。",
+          "resultVoice": "audio/changye-n15-a.mp3",
+          "clues": [
+            "blood"
+          ],
+          "next": "n3"
+        },
+        {
+          "id": "B",
+          "text": "问老和尚",
+          "result": "老和尚说，周万山十年前灭过镖局满门；他等这一天，等了十年。",
+          "resultVoice": "audio/changye-n15-b.mp3",
+          "clues": [
+            "witness"
+          ],
+          "next": "n3"
+        },
+        {
+          "id": "C",
+          "text": "问寡妇",
+          "result": "寡妇把孩子抱紧，说：周万山要把孩子卖到盐场去。",
+          "resultVoice": "audio/changye-n15-c.mp3",
+          "clues": [
+            "child"
+          ],
           "next": "n3"
         }
       ]
@@ -103,7 +655,10 @@
           "text": "指认重伤的镖师顾青",
           "ending": "snow",
           "fallback": "wrong",
-          "requiresAll": ["blood", "boot"]
+          "requiresAll": [
+            "blood",
+            "boot"
+          ]
         },
         {
           "id": "B",
@@ -115,7 +670,8 @@
           "text": "推开门，放所有人走",
           "ending": "leave"
         }
-      ]
+      ],
+      "chapter": 5
     }
   ],
   "clues": {
@@ -148,6 +704,16 @@
       "tag": "人证 · 守夜",
       "title": "门前的停顿",
       "text": "老和尚去茅房时，顾青在他房门口停了一瞬，低头看过自己的靴子。"
+    },
+    "blade": {
+      "tag": "物证 · 凶器",
+      "title": "窄刃刀口",
+      "text": "周万山肋下的伤口很窄，是左手窄刃刀；顾青的厚背刀、老秦的刀，都有各自的说法。"
+    },
+    "child": {
+      "tag": "人证 · 孩子",
+      "title": "半块铜牌",
+      "text": "寡妇的孩子身上有归雁镖局的半块铜牌；孩子发起热来，嘴里念着周万山的名字。"
     }
   },
   "endings": {
@@ -188,5 +754,29 @@
         "你继续在客栈里等下一个雪夜。有的案子没有答案，有的人，只配消失在雪里。"
       ]
     }
-  }
+  },
+  "footer": "完整版 · 约 20 分钟",
+  "endingNote": "全书终 · 感谢入卷",
+  "chapters": [
+    {
+      "id": 1,
+      "title": "七客到门"
+    },
+    {
+      "id": 2,
+      "title": "雪夜查房"
+    },
+    {
+      "id": 3,
+      "title": "六间房"
+    },
+    {
+      "id": 4,
+      "title": "旧案"
+    },
+    {
+      "id": 5,
+      "title": "天明之前"
+    }
+  ]
 }

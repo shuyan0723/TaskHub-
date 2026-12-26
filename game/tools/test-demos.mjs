@@ -61,8 +61,11 @@ for (const id of demos) {
 
   const nodeIds = new Set((story.nodes || []).map((node) => node.id));
   check(nodeIds.has(story.start), `${id}: start node missing`);
-  check((story.nodes || []).length === 3, `${id}: expected 3 nodes`);
+  check((story.nodes || []).length === 15, `${id}: expected 15 nodes`);
   check(Object.keys(story.endings || {}).length === 4, `${id}: expected 4 endings`);
+  check((story.chapters || []).length === 5, `${id}: expected 5 chapters`);
+  check(Object.keys(story.clues || {}).length === 8, `${id}: expected 8 clues`);
+  check(story.badge === '完整版', `${id}: expected full-version badge`);
 
   const coverFile = path.resolve(dir, story.cover);
   check(existsFile(coverFile) && isJpeg(coverFile), `${id}: cover missing/invalid ${story.cover}`);
@@ -137,7 +140,7 @@ for (const id of demos) {
   check(audioFiles.length === voiceFiles.size, `${id}: audio directory count ${audioFiles.length} !== referenced ${voiceFiles.size}`);
 }
 
-check(newImages.size === 4, `new demo image count ${newImages.size} !== 4`);
+check(newImages.size === 10, `new demo image count ${newImages.size} !== 10`);
 
 for (const rel of newImages) {
   const file = path.join(gameDir, rel);
