@@ -3,13 +3,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import type { Book } from '@/types/book';
-
 const AUDIO_BUTTON_BOTTOM = 92;
-
-export function isReaderAudioBook(book: Pick<Book, 'source'>): boolean {
-  return book.source?.toUpperCase() === 'AI';
-}
 
 interface ReaderAudioButtonProps {
   pageKey: string;

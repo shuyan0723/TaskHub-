@@ -17,10 +17,7 @@ import { useWindowDimensions } from 'react-native';
 
 import { booksApi } from '@/api/books';
 import { shelfApi } from '@/api/shelf';
-import {
-  isReaderAudioBook,
-  ReaderAudioButton,
-} from '@/components/reader/ReaderAudioButton';
+import { ReaderAudioButton } from '@/components/reader/ReaderAudioButton';
 import { useReadingReward } from '@/hooks/useReadingReward';
 import { COLORS } from '@/theme';
 import { useColorMode } from '@/themeMode';
@@ -637,7 +634,7 @@ export default function ReaderScreen() {
             </Text>
           </View>
 
-          {book && chapters.length > 0 && isReaderAudioBook(book) ? (
+          {book && chapters.length > 0 ? (
             <ReaderAudioButton
               pageKey={`${content?.chapterId ?? 0}:${pageIndex}`}
               pageText={pages[pageIndex] ?? ''}
