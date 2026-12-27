@@ -1,174 +1,162 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useAudioPlaylist, useAudioPlaylistStatus, setAudioModeAsync } from 'expo-audio';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { resolveAssetUrl } from '@/api/http';
-import type { ChapterSummary } from '@/types/book';
+import type { Book } from '@/types/book';
 
-const AUDIO_BOOK_IDS = new Set([
-  2765,
-  2769,
-  2775,
-  2776,
-  2777,
-  2780,
-  2782,
-  2783,
-  2784,
-  2785,
-  2786,
-  2787,
-  2788,
-  2789,
-  2790,
-  2791,
-]);
 const AUDIO_BUTTON_BOTTOM = 92;
 
-export function isReaderAudioBook(bookId: number): boolean {
-  return AUDIO_BOOK_IDS.has(bookId);
+export function isReaderAudioBook(book: Pick<Book, 'source'>): boolean {
+  return book.source?.toUpperCase() === 'AI';
 }
 
 interface ReaderAudioButtonProps {
-  bookId: number;
-  bookTitle: string;
-  coverUrl?: string;
-  chapterIndex: number;
-  chapters: ChapterSummary[];
-  onChapterChange: (index: number) => void;
+  pageKey: string;
+  pageText: string;
+  language?: string | null;
 }
 
+type SpeechPhase = 'idle' | 'speaking' | 'paused';
+
 export function ReaderAudioButton({
-  bookId,
-  bookTitle,
-  coverUrl,
-  chapterIndex,
-  chapters,
-  onChapterChange,
+  pageKey,
+  pageText,
+  language,
 }: ReaderAudioButtonProps) {
   const insets = useSafeAreaInsets();
-  const sources = useMemo(
-    () =>
-      chapters.map((chapter, index) => ({
-        uri:
-          resolveAssetUrl(
-            `/api/files/audio/${bookId}/chapter-${String(index).padStart(4, '0')}.mp3`,
-          ) ?? '',
-        name: chapter.title,
-      })),
-    [bookId, chapters],
-  );
-  const playlist = useAudioPlaylist({
-    sources,
-    loop: 'none',
-    updateInterval: 500,
-  });
-  const status = useAudioPlaylistStatus(playlist);
-  const pendingChapterRef = useRef<number | null>(null);
-  const previousChapterRef = useRef<number | null>(null);
-  const lockScreenActiveRef = useRef(false);
-
-  const currentChapterTitle =
-    chapters[status.currentIndex]?.title ?? chapters[chapterIndex]?.title ?? '听书';
-
-  useEffect(() => {
-    void setAudioModeAsync({
-      playsInSilentMode: true,
-      shouldPlayInBackground: true,
-      interruptionMode: 'doNotMix',
-    }).catch(() => undefined);
+  const [phase, setPhase] = useState<SpeechPhase>('idle');
+  const phaseRef = useRef<SpeechPhase>('idle');
+  const activeRef = useRef(false);
+  const generationRef = useRef(0);
+  const speechLanguage = resolveSpeechLocale(language);
+  const updatePhase = useCallback((next: SpeechPhase) => {
+    phaseRef.current = next;
+    setPhase(next);
   }, []);
 
   useEffect(() => {
-    return () => {
-      playlist.pause();
-      playlist.setActiveForLockScreen(false);
-    };
-  }, [playlist]);
+    phaseRef.current = phase;
+  }, [phase]);
 
-  useEffect(() => {
-    if (previousChapterRef.current === chapterIndex) {
-      return;
-    }
-    previousChapterRef.current = chapterIndex;
-    if (status.currentIndex === chapterIndex) {
-      pendingChapterRef.current = null;
-      return;
-    }
-    pendingChapterRef.current = chapterIndex;
-    playlist.skipTo(chapterIndex);
-  }, [chapterIndex, playlist, status.currentIndex]);
-
-  useEffect(() => {
-    if (pendingChapterRef.current !== null) {
-      if (status.currentIndex === pendingChapterRef.current) {
-        pendingChapterRef.current = null;
+  const startSpeech = useCallback(
+    (text: string) => {
+      if (!text.trim()) {
+        activeRef.current = false;
+        updatePhase('idle');
+        return;
       }
-      return;
-    }
-    if (status.currentIndex !== chapterIndex) {
-      onChapterChange(status.currentIndex);
-    }
-  }, [chapterIndex, onChapterChange, status.currentIndex]);
+      const generation = generationRef.current + 1;
+      generationRef.current = generation;
+      // Stop any old utterance before starting this page. Callbacks from the
+      // previous utterance keep their own generation and are ignored.
+      void Speech.stop().catch(() => undefined);
+      Speech.speak(text, {
+        language: speechLanguage,
+        rate: 1.0,
+        pitch: 1.0,
+        onStart: () => {
+          if (generationRef.current === generation) {
+            updatePhase('speaking');
+          }
+        },
+        onDone: () => {
+          if (generationRef.current === generation) {
+            activeRef.current = false;
+            updatePhase('idle');
+          }
+        },
+        onStopped: () => {
+          if (generationRef.current === generation && phaseRef.current !== 'paused') {
+            updatePhase('idle');
+          }
+        },
+        onError: () => {
+          if (generationRef.current === generation) {
+            activeRef.current = false;
+            updatePhase('idle');
+          }
+        },
+      });
+    },
+    [speechLanguage, updatePhase],
+  );
 
-  useEffect(() => {
-    if (!lockScreenActiveRef.current) {
+  const pauseSpeech = useCallback(async () => {
+    if (Platform.OS === 'android') {
+      // expo-speech does not expose pause on Android. Stopping is the closest
+      // reliable fallback; resuming restarts this page from the top.
+      updatePhase('paused');
+      generationRef.current += 1;
+      await Speech.stop().catch(() => undefined);
       return;
     }
-    playlist.updateLockScreenMetadata({
-      title: currentChapterTitle,
-      artist: bookTitle,
-      albumTitle: 'BookHub 听书',
-      artworkUrl: resolveAssetUrl(coverUrl),
-    });
-  }, [bookTitle, coverUrl, currentChapterTitle, playlist]);
+    updatePhase('paused');
+    try {
+      await Speech.pause();
+    } catch {
+      generationRef.current += 1;
+      await Speech.stop().catch(() => undefined);
+    }
+  }, [updatePhase]);
 
-  const activateLockScreen = useCallback(() => {
-    if (lockScreenActiveRef.current) {
+  const resumeSpeech = useCallback(async () => {
+    if (Platform.OS === 'android') {
+      startSpeech(pageText);
       return;
     }
-    lockScreenActiveRef.current = true;
-    playlist.setActiveForLockScreen(
-      true,
-      {
-        title: chapters[chapterIndex]?.title ?? '听书',
-        artist: bookTitle,
-        albumTitle: 'BookHub 听书',
-        artworkUrl: resolveAssetUrl(coverUrl),
-      },
-      {
-        showSeekForward: true,
-        showSeekBackward: true,
-        showNextTrack: true,
-        showPreviousTrack: true,
-      },
-    );
-  }, [bookTitle, chapterIndex, chapters, coverUrl, playlist]);
+    updatePhase('speaking');
+    try {
+      await Speech.resume();
+    } catch {
+      startSpeech(pageText);
+    }
+  }, [pageText, startSpeech, updatePhase]);
 
   const togglePlayback = useCallback(() => {
-    if (status.playing) {
-      playlist.pause();
+    if (phase === 'speaking') {
+      activeRef.current = true;
+      void pauseSpeech();
       return;
     }
-    if (status.currentIndex !== chapterIndex) {
-      pendingChapterRef.current = chapterIndex;
-      playlist.skipTo(chapterIndex);
+    if (phase === 'paused') {
+      activeRef.current = true;
+      void resumeSpeech();
+      return;
     }
-    activateLockScreen();
-    const atEnd =
-      status.duration > 0 && status.currentTime >= Math.max(0, status.duration - 0.25);
-    if (atEnd) {
-      playlist.skipTo(status.currentIndex);
-    }
-    playlist.play();
-  }, [activateLockScreen, chapterIndex, playlist, status.currentIndex, status.currentTime, status.duration, status.playing]);
+    activeRef.current = true;
+    startSpeech(pageText);
+  }, [pageText, pauseSpeech, phase, resumeSpeech, startSpeech]);
 
-  const accessibilityLabel = status.playing
-    ? '暂停听书'
-    : status.currentTime > 0
-      ? '继续听书'
-      : '开始听书';
+  // A page/chapter turn while listening should follow the new page.
+  useEffect(() => {
+    if (!activeRef.current) {
+      return;
+    }
+    if (phaseRef.current === 'speaking') {
+      startSpeech(pageText);
+    } else if (phaseRef.current === 'paused') {
+      generationRef.current += 1;
+      void Speech.stop().catch(() => undefined);
+      activeRef.current = false;
+      updatePhase('idle');
+    }
+  }, [pageKey, pageText, startSpeech, updatePhase]);
+
+  useEffect(() => {
+    return () => {
+      generationRef.current += 1;
+      activeRef.current = false;
+      void Speech.stop().catch(() => undefined);
+    };
+  }, []);
+
+  const accessibilityLabel =
+    phase === 'speaking'
+      ? '暂停听书'
+      : phase === 'paused'
+        ? '继续听书'
+        : '开始听书';
 
   return (
     <View
@@ -185,6 +173,17 @@ export function ReaderAudioButton({
       </Pressable>
     </View>
   );
+}
+
+function resolveSpeechLocale(language?: string | null): string {
+  const value = language?.toLowerCase() ?? '';
+  if (value.startsWith('zh')) {
+    return 'zh-CN';
+  }
+  if (value.startsWith('en')) {
+    return 'en-US';
+  }
+  return 'zh-CN';
 }
 
 const styles = StyleSheet.create({

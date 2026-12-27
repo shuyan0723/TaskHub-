@@ -401,15 +401,6 @@ export default function ReaderScreen() {
     setChapterIndex(index);
   }, [chapterIndex, chapters.length]);
 
-  const handleAudioChapterChange = useCallback((index: number) => {
-    if (index < 0 || index >= chapters.length || index === chapterIndex) {
-      return;
-    }
-    setPageIndex(0);
-    pendingPageRef.current = 0;
-    setChapterIndex(index);
-  }, [chapterIndex, chapters.length]);
-
   const readerPanResponder = useMemo(
     () =>
       PanResponder.create({
@@ -646,14 +637,11 @@ export default function ReaderScreen() {
             </Text>
           </View>
 
-          {book && chapters.length > 0 && isReaderAudioBook(bookId) ? (
+          {book && chapters.length > 0 && isReaderAudioBook(book) ? (
             <ReaderAudioButton
-              bookId={bookId}
-              bookTitle={book.title}
-              coverUrl={book.coverUrl ?? undefined}
-              chapterIndex={chapterIndex}
-              chapters={chapters}
-              onChapterChange={handleAudioChapterChange}
+              pageKey={`${content?.chapterId ?? 0}:${pageIndex}`}
+              pageText={pages[pageIndex] ?? ''}
+              language={book.language}
             />
           ) : null}
 
