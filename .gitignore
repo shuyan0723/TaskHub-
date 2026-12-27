@@ -23,3 +23,9 @@ application-local.yml
 ### Python ###
 __pycache__/
 *.pyc
+
+### Electron desktop build ###
+frontend/dist-electron/
+desktop/node_modules/
+desktop/release/
+desktop/*.tgz

@@ -879,11 +879,11 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
 
       <View style={styles.content}>
         <View style={styles.topRow}>
-          {compact ? null : (
+          {compact || customCoverUri ? null : (
             <View style={styles.kickerRow}>
               <View style={[styles.kickerLine, { backgroundColor: theme.accent }]} />
               <Text style={[styles.kicker, { color: theme.accent }]} numberOfLines={1}>
-                {customCoverUri ? 'AI 原创' : theme.label}
+                {theme.label}
               </Text>
             </View>
           )}
@@ -916,7 +916,7 @@ export function BookCover({ book, height, radius = 18, width, compact = false }:
           >
             {book.title}
           </Text>
-          {compact ? null : (
+          {compact || book.source === 'AI' ? null : (
             <Text style={[styles.author, { color: theme.muted }]} numberOfLines={1}>
               {book.authors[0] ?? '公版书'}
             </Text>
