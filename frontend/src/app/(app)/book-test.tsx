@@ -39,11 +39,11 @@ const CARD_FIELDS = [
   'readingPreferenceKey',
 ] as const;
 
-const SERIF_FONT = Platform.select({
-  web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
-  ios: 'Songti SC',
-  android: 'serif',
-  default: 'serif',
+const CLEAR_FONT = Platform.select({
+  web: '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif',
+  ios: 'PingFang SC',
+  android: 'sans-serif',
+  default: 'sans-serif',
 });
 
 const CLASSIC = {
@@ -217,7 +217,7 @@ export default function BookTestScreen() {
           title: '测测你适合读什么书',
           headerStyle: { backgroundColor: CLASSIC.paper },
           headerTintColor: CLASSIC.ink,
-          headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
+          headerTitleStyle: { fontFamily: CLEAR_FONT, fontWeight: '700' },
           headerShadowVisible: false,
         }}
       />
@@ -549,7 +549,7 @@ const baseStyles = StyleSheet.create({
   watermarkText: {
     color: CLASSIC.cinnabar,
     opacity: 0.06,
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontSize: 240,
     fontWeight: '700',
   },
@@ -572,15 +572,15 @@ const baseStyles = StyleSheet.create({
   },
   progressText: {
     color: CLASSIC.cinnabar,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 1,
-    fontFamily: SERIF_FONT,
+    letterSpacing: 0,
+    fontFamily: CLEAR_FONT,
   },
   progressHint: {
     color: CLASSIC.inkSoft,
-    fontSize: 11,
-    fontFamily: SERIF_FONT,
+    fontSize: 12,
+    fontFamily: CLEAR_FONT,
   },
   progressTrack: {
     width: '100%',
@@ -626,26 +626,27 @@ const baseStyles = StyleSheet.create({
   },
   sealText: {
     color: CLASSIC.card,
-    fontSize: 11,
-    fontFamily: SERIF_FONT,
+    fontSize: 12,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1.5,
+    letterSpacing: 0.5,
   },
   cardTitle: {
     marginTop: 0,
     color: CLASSIC.ink,
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
+    fontSize: 22,
     fontWeight: '700',
-    lineHeight: 32,
+    lineHeight: 33,
     textAlign: 'center',
-    letterSpacing: 1,
+    letterSpacing: 0,
   },
   cardHint: {
     marginTop: 8,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
-    lineHeight: 19,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: 'center',
   },
   options: {
@@ -686,8 +687,8 @@ const baseStyles = StyleSheet.create({
   },
   optionLetterText: {
     color: CLASSIC.cinnabar,
-    fontSize: 12,
-    fontFamily: SERIF_FONT,
+    fontSize: 13,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
   },
   optionLetterTextSelected: {
@@ -698,16 +699,16 @@ const baseStyles = StyleSheet.create({
   },
   optionLabel: {
     color: CLASSIC.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 14,
+    fontFamily: CLEAR_FONT,
+    fontSize: 15,
     fontWeight: '600',
-    lineHeight: 21,
+    lineHeight: 22,
   },
   optionSublabel: {
     marginTop: 4,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     lineHeight: 18,
   },
   navRow: {
@@ -721,8 +722,8 @@ const baseStyles = StyleSheet.create({
   },
   nextHint: {
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
   },
   stateBox: {
     alignItems: 'center',
@@ -732,10 +733,10 @@ const baseStyles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 14,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
     textAlign: 'center',
-    lineHeight: 19,
+    lineHeight: 20,
   },
   secondaryButton: {
     marginTop: 4,
@@ -756,24 +757,24 @@ const baseStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: CLASSIC.tagBorder,
     color: CLASSIC.cinnabarDeep,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
     fontWeight: '700',
   },
   personaLine: {
     marginTop: 12,
     color: CLASSIC.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 13,
+    fontFamily: CLEAR_FONT,
+    fontSize: 14,
     fontWeight: '600',
     textAlign: 'center',
   },
   resultHint: {
     marginTop: 6,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
-    lineHeight: 18,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
+    lineHeight: 19,
     textAlign: 'center',
   },
   resultBooks: {
@@ -796,35 +797,35 @@ const baseStyles = StyleSheet.create({
   },
   bookIndex: {
     color: CLASSIC.cinnabar,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     fontWeight: '700',
   },
   bookTitle: {
     marginTop: 3,
     color: CLASSIC.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 14,
+    fontFamily: CLEAR_FONT,
+    fontSize: 15,
     fontWeight: '700',
   },
   bookAuthors: {
     marginTop: 2,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
   },
   bookReason: {
     marginTop: 4,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
-    lineHeight: 17,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
+    lineHeight: 18,
   },
   resultFoot: {
     marginTop: 12,
     color: CLASSIC.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     textAlign: 'center',
   },
   resultActions: {
@@ -839,8 +840,8 @@ const baseStyles = StyleSheet.create({
     borderColor: CLASSIC.cinnabar,
   },
   buttonLabel: {
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
   },
 });

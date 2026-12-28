@@ -12,11 +12,11 @@ import { useThemedStyles } from '@/themedStyles';
 
 type IconName = ComponentProps<typeof MaterialCommunityIcons>['name'];
 
-const SERIF_FONT = Platform.select({
-  web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
-  ios: 'Songti SC',
-  android: 'serif',
-  default: 'serif',
+const CLEAR_FONT = Platform.select({
+  web: '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif',
+  ios: 'PingFang SC',
+  android: 'sans-serif',
+  default: 'sans-serif',
 });
 
 export default function MiniProgramsScreen() {
@@ -33,7 +33,7 @@ export default function MiniProgramsScreen() {
           title: '趣味测试',
           headerStyle: { backgroundColor: hubTheme.paper },
           headerTintColor: hubTheme.ink,
-          headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
+          headerTitleStyle: { fontFamily: CLEAR_FONT, fontWeight: '700' },
           headerShadowVisible: false,
         }}
       />
@@ -204,18 +204,20 @@ const baseStyles = StyleSheet.create({
   },
   intro: {
     color: HUB_THEME.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 17,
+    fontFamily: CLEAR_FONT,
+    fontSize: 18,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0,
     textAlign: 'center',
   },
   introHint: {
     marginTop: 5,
     marginBottom: 18,
     color: HUB_THEME.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
+    fontWeight: '500',
+    lineHeight: 19,
     textAlign: 'center',
   },
   featureCard: {
@@ -251,17 +253,17 @@ const baseStyles = StyleSheet.create({
   featureTitle: {
     marginTop: 16,
     color: HUB_THEME.ink,
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0,
     textAlign: 'center',
   },
   featureDesc: {
     marginTop: 8,
     color: HUB_THEME.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 13,
-    lineHeight: 21,
+    fontFamily: CLEAR_FONT,
+    fontSize: 14,
+    lineHeight: 22,
     textAlign: 'center',
   },
   tagRow: {
@@ -280,8 +282,8 @@ const baseStyles = StyleSheet.create({
     borderColor: HUB_THEME.tagBorder,
     backgroundColor: HUB_THEME.tagBg,
     color: HUB_THEME.accentDeep,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     fontWeight: '700',
   },
   startButton: {
@@ -293,9 +295,9 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 6,
   },
   buttonLabel: {
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
   },
   sectionTitle: {
     width: '100%',
@@ -303,10 +305,10 @@ const baseStyles = StyleSheet.create({
     marginBottom: 10,
     marginTop: 4,
     color: HUB_THEME.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 15,
+    fontFamily: CLEAR_FONT,
+    fontSize: 16,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0,
     textAlign: 'center',
   },
   quizCardWrap: {
@@ -351,17 +353,17 @@ const baseStyles = StyleSheet.create({
   },
   quizTitle: {
     color: HUB_THEME.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 15,
+    fontFamily: CLEAR_FONT,
+    fontSize: 16,
     fontWeight: '700',
-    letterSpacing: 0.5,
+    letterSpacing: 0,
   },
   quizTagline: {
     marginTop: 4,
     color: HUB_THEME.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
-    lineHeight: 17,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
+    lineHeight: 18,
   },
   quizTags: {
     flexDirection: 'row',
@@ -377,15 +379,15 @@ const baseStyles = StyleSheet.create({
     borderColor: HUB_THEME.tagBorder,
     backgroundColor: HUB_THEME.tagBg,
     color: HUB_THEME.accentDeep,
-    fontFamily: SERIF_FONT,
-    fontSize: 9,
+    fontFamily: CLEAR_FONT,
+    fontSize: 10,
     fontWeight: '700',
   },
   moreNote: {
     marginTop: 4,
     color: HUB_THEME.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     textAlign: 'center',
   },
 });

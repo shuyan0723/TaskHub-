@@ -17,11 +17,11 @@ import {
 } from '@/constants/personQuiz';
 import { getQuizTheme, type ClassicTheme } from '@/constants/classicThemes';
 
-const SERIF_FONT = Platform.select({
-  web: '"Songti SC", "STSong", "Noto Serif SC", "SimSun", serif',
-  ios: 'Songti SC',
-  android: 'serif',
-  default: 'serif',
+const CLEAR_FONT = Platform.select({
+  web: '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif',
+  ios: 'PingFang SC',
+  android: 'sans-serif',
+  default: 'sans-serif',
 });
 
 export default function PersonQuizScreen() {
@@ -87,7 +87,7 @@ export default function PersonQuizScreen() {
           title: quiz.title,
           headerStyle: { backgroundColor: theme.paper },
           headerTintColor: theme.ink,
-          headerTitleStyle: { fontFamily: SERIF_FONT, fontWeight: '700' },
+          headerTitleStyle: { fontFamily: CLEAR_FONT, fontWeight: '700' },
           headerShadowVisible: false,
         }}
       />
@@ -280,7 +280,7 @@ function createStyles(theme: ClassicTheme) {
   watermarkText: {
     color: theme.accent,
     opacity: 0.06,
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontSize: 240,
     fontWeight: '700',
   },
@@ -303,15 +303,15 @@ function createStyles(theme: ClassicTheme) {
   },
   progressText: {
     color: theme.accent,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 1,
-    fontFamily: SERIF_FONT,
+    letterSpacing: 0,
+    fontFamily: CLEAR_FONT,
   },
   progressHint: {
     color: theme.inkSoft,
-    fontSize: 11,
-    fontFamily: SERIF_FONT,
+    fontSize: 12,
+    fontFamily: CLEAR_FONT,
   },
   progressTrack: {
     width: '100%',
@@ -357,26 +357,27 @@ function createStyles(theme: ClassicTheme) {
   },
   sealText: {
     color: theme.card,
-    fontSize: 11,
-    fontFamily: SERIF_FONT,
+    fontSize: 12,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1.5,
+    letterSpacing: 0.5,
   },
   cardTitle: {
     marginTop: 0,
     color: theme.ink,
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
+    fontSize: 22,
     fontWeight: '700',
-    lineHeight: 32,
+    lineHeight: 33,
     textAlign: 'center',
-    letterSpacing: 1,
+    letterSpacing: 0,
   },
   cardHint: {
     marginTop: 8,
     color: theme.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
-    lineHeight: 19,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
+    lineHeight: 20,
     textAlign: 'center',
   },
   options: {
@@ -417,8 +418,8 @@ function createStyles(theme: ClassicTheme) {
   },
   optionLetterText: {
     color: theme.accent,
-    fontSize: 12,
-    fontFamily: SERIF_FONT,
+    fontSize: 13,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
   },
   optionLetterTextSelected: {
@@ -429,16 +430,16 @@ function createStyles(theme: ClassicTheme) {
   },
   optionLabel: {
     color: theme.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 14,
+    fontFamily: CLEAR_FONT,
+    fontSize: 15,
     fontWeight: '600',
-    lineHeight: 21,
+    lineHeight: 22,
   },
   optionSublabel: {
     marginTop: 4,
     color: theme.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
     lineHeight: 18,
   },
   navRow: {
@@ -452,25 +453,25 @@ function createStyles(theme: ClassicTheme) {
   },
   nextHint: {
     color: theme.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
   },
   resultName: {
     marginTop: 16,
     color: theme.accent,
-    fontFamily: SERIF_FONT,
-    fontSize: 34,
+    fontFamily: CLEAR_FONT,
+    fontSize: 36,
     fontWeight: '700',
-    letterSpacing: 4,
+    letterSpacing: 1,
     textAlign: 'center',
   },
   resultTagline: {
     marginTop: 6,
     color: theme.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 14,
+    fontFamily: CLEAR_FONT,
+    fontSize: 15,
     fontWeight: '600',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
     textAlign: 'center',
   },
   keywordRow: {
@@ -489,24 +490,24 @@ function createStyles(theme: ClassicTheme) {
     borderColor: theme.tagBorder,
     backgroundColor: theme.tagBg,
     color: theme.accentDeep,
-    fontFamily: SERIF_FONT,
-    fontSize: 12,
+    fontFamily: CLEAR_FONT,
+    fontSize: 13,
     fontWeight: '700',
   },
   resultHint: {
     marginTop: 14,
     color: theme.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 11,
-    lineHeight: 18,
+    fontFamily: CLEAR_FONT,
+    fontSize: 12,
+    lineHeight: 19,
     textAlign: 'center',
   },
   resultDesc: {
     marginTop: 12,
     color: theme.ink,
-    fontFamily: SERIF_FONT,
-    fontSize: 14,
-    lineHeight: 25,
+    fontFamily: CLEAR_FONT,
+    fontSize: 15,
+    lineHeight: 26,
     textAlign: 'center',
   },
   traitRow: {
@@ -518,18 +519,18 @@ function createStyles(theme: ClassicTheme) {
   },
   trait: {
     color: theme.accentDeep,
-    fontFamily: SERIF_FONT,
-    fontSize: 13,
+    fontFamily: CLEAR_FONT,
+    fontSize: 14,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
   },
   resultQuote: {
     marginTop: 16,
     color: theme.inkSoft,
-    fontFamily: SERIF_FONT,
-    fontSize: 13,
+    fontFamily: CLEAR_FONT,
+    fontSize: 14,
     fontStyle: 'italic',
-    lineHeight: 22,
+    lineHeight: 23,
     textAlign: 'center',
   },
   resultActions: {
@@ -544,9 +545,9 @@ function createStyles(theme: ClassicTheme) {
     borderColor: theme.accent,
   },
   buttonLabel: {
-    fontFamily: SERIF_FONT,
+    fontFamily: CLEAR_FONT,
     fontWeight: '700',
-    letterSpacing: 1,
+    letterSpacing: 0.2,
   },
   });
 }
