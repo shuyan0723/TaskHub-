@@ -55,3 +55,22 @@ echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'
 ```
 
 把这两行通过 stdin 传给 `node mcp/bookhub-mcp-server.mjs`，应得到 JSON 响应。
+
+## BookHub AI 作为 MCP Client（笔记示例）
+
+BookHub AI 还可以连接外部 MCP Server。当前内置了一个本地笔记 MCP Server：
+
+- `save_note`：保存读书笔记
+- `list_notes`：查看最近笔记
+- `search_notes`：搜索笔记
+
+启动后端时打开开关：
+
+```powershell
+$env:BOOKHUB_MCP_ENABLED = "true"
+$env:BOOKHUB_MCP_COMMAND = "node"
+$env:BOOKHUB_MCP_SCRIPT = "mcp/bookhub-notes-mcp-server.mjs"
+$env:BOOKHUB_NOTES_FILE = "C:\Users\User\Desktop\backend\.local\mcp-notes.json"
+```
+
+后端会把 MCP 工具列表转成 DeepSeek function calling tools，AI 调用工具后把结果交回模型生成最终回答。默认笔记文件是当前目录下的 `.local/mcp-notes.json`；`BOOKHUB_MCP_ENABLED` 默认关闭。

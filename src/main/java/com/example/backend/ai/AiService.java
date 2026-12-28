@@ -21,6 +21,7 @@ import com.example.backend.ai.dto.AiConversationListResponse;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
 import com.example.backend.ai.rag.AiRagContext;
 import com.example.backend.ai.rag.AiRagRetrievalService;
+import com.example.backend.ai.mcp.McpToolAgentService;
 import com.example.backend.common.BusinessException;
 import com.example.backend.common.ErrorCode;
 
@@ -38,17 +39,20 @@ public class AiService {
     private final AiContextService contextService;
     private final AiConversationService conversationService;
     private final AiRagRetrievalService ragRetrievalService;
+    private final McpToolAgentService mcpToolAgentService;
     private final Executor aiStreamExecutor;
 
     public AiService(AiClient aiClient,
                      AiContextService contextService,
                      AiConversationService conversationService,
                      AiRagRetrievalService ragRetrievalService,
+                     McpToolAgentService mcpToolAgentService,
                      @Qualifier("aiStreamExecutor") Executor aiStreamExecutor) {
         this.aiClient = aiClient;
         this.contextService = contextService;
         this.conversationService = conversationService;
         this.ragRetrievalService = ragRetrievalService;
+        this.mcpToolAgentService = mcpToolAgentService;
         this.aiStreamExecutor = aiStreamExecutor;
     }
 
@@ -64,7 +68,9 @@ public class AiService {
         String reply;
         boolean fallback;
         try {
-            reply = aiClient.chat(modelMessages);
+            reply = mcpToolAgentService.isAvailable()
+                    ? mcpToolAgentService.chat(modelMessages)
+                    : aiClient.chat(modelMessages);
             fallback = false;
         } catch (AiClientException ex) {
             reply = fallbackReply(userId, conversationId, message);
@@ -112,6 +118,22 @@ public class AiService {
                 } catch (StreamClosedException ex) {
                     return;
                 }
+            }
+
+            if (mcpToolAgentService.isAvailable()) {
+                try {
+                    String reply = mcpToolAgentService.chat(modelMessages);
+                    appendAssistant(conversationId, reply);
+                    sendChunkedReply(emitter, reply, false, conversationId);
+                } catch (StreamClosedException ex) {
+                    return;
+                } catch (RuntimeException ex) {
+                    log.warn("MCP agent failed, using fallback: {}", ex.getMessage());
+                    String fallback = fallbackReply(userId, conversationId, message);
+                    appendAssistant(conversationId, fallback);
+                    sendFallback(emitter, fallback, conversationId);
+                }
+                return;
             }
 
             try {
@@ -223,6 +245,10 @@ public class AiService {
     }
 
     private void sendFallback(SseEmitter emitter, String reply, Long conversationId) {
+        sendChunkedReply(emitter, reply, true, conversationId);
+    }
+
+    private void sendChunkedReply(SseEmitter emitter, String reply, boolean fallback, Long conversationId) {
         int chunkSize = 24;
         for (int start = 0; start < reply.length(); start += chunkSize) {
             String chunk = reply.substring(start, Math.min(start + chunkSize, reply.length()));
@@ -230,7 +256,7 @@ public class AiService {
         }
         sendEvent(emitter, "done", Map.of(
                 "reply", reply,
-                "fallback", true,
+                "fallback", fallback,
                 "conversationId", conversationId
         ));
     }
