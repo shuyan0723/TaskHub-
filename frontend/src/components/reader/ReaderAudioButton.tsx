@@ -42,36 +42,45 @@ export function ReaderAudioButton({
       }
       const generation = generationRef.current + 1;
       generationRef.current = generation;
-      // Stop any old utterance before starting this page. Callbacks from the
-      // previous utterance keep their own generation and are ignored.
-      void Speech.stop().catch(() => undefined);
-      Speech.speak(text, {
-        language: speechLanguage,
-        rate: 1.0,
-        pitch: 1.0,
-        onStart: () => {
-          if (generationRef.current === generation) {
-            updatePhase('speaking');
-          }
-        },
-        onDone: () => {
-          if (generationRef.current === generation) {
-            activeRef.current = false;
-            updatePhase('idle');
-          }
-        },
-        onStopped: () => {
-          if (generationRef.current === generation && phaseRef.current !== 'paused') {
-            updatePhase('idle');
-          }
-        },
-        onError: () => {
-          if (generationRef.current === generation) {
-            activeRef.current = false;
-            updatePhase('idle');
-          }
-        },
-      });
+      const speak = () => {
+        if (generationRef.current !== generation) {
+          return;
+        }
+        Speech.speak(text, {
+          language: speechLanguage,
+          rate: 1.0,
+          pitch: 1.0,
+          onStart: () => {
+            if (generationRef.current === generation) {
+              updatePhase('speaking');
+            }
+          },
+          onDone: () => {
+            if (generationRef.current === generation) {
+              activeRef.current = false;
+              updatePhase('idle');
+            }
+          },
+          onStopped: () => {
+            if (generationRef.current === generation && phaseRef.current !== 'paused') {
+              updatePhase('idle');
+            }
+          },
+          onError: () => {
+            if (generationRef.current === generation) {
+              activeRef.current = false;
+              updatePhase('idle');
+            }
+          },
+        });
+      };
+      if (phaseRef.current === 'speaking' || phaseRef.current === 'paused') {
+        // Wait for the previous utterance to stop before starting the next one.
+        // Starting immediately can cancel the new utterance on iOS.
+        void Speech.stop().then(speak).catch(speak);
+      } else {
+        speak();
+      }
     },
     [speechLanguage, updatePhase],
   );
