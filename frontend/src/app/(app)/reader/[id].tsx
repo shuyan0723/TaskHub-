@@ -197,6 +197,15 @@ export default function ReaderScreen() {
   );
   const readerBackground = readerPalette.background;
   const readerText = readerPalette.text;
+  const brightnessDim = 1 - readerBrightness;
+  const headerBackground =
+    brightnessDim > 0
+      ? mixHexColor(readerBackground, '#000000', brightnessDim)
+      : readerBackground;
+  const headerText =
+    brightnessDim > 0
+      ? mixHexColor(readerText, '#000000', brightnessDim)
+      : readerText;
   const readerLineHeight = Math.round(readerFontSize * (PAGE_LINE_HEIGHT / DEFAULT_FONT_SIZE));
 
   const loadBook = useCallback(async () => {
@@ -495,8 +504,9 @@ export default function ReaderScreen() {
         options={{
           headerShown: true,
           title: '阅读',
-          headerStyle: { backgroundColor: readerBackground },
-          headerTintColor: readerText,
+          headerStyle: { backgroundColor: headerBackground },
+          headerTintColor: headerText,
+          headerShadowVisible: false,
         }}
       />
 
