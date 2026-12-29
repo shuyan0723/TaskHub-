@@ -6,10 +6,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Button, Text, TextInput } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,13 +19,19 @@ import { AiConversationHistory } from '@/components/AiConversationHistory';
 import { AiMessageContent } from '@/components/AiMessageContent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
-import type { AiChatMessage, AiConversationSummary, AiRagSource } from '@/types/ai';
+import type {
+  AiBookReference,
+  AiChatMessage,
+  AiConversationSummary,
+  AiRagSource,
+} from '@/types/ai';
 import { getErrorMessage } from '@/utils/error';
 
 interface ChatMessage extends AiChatMessage {
   id: string;
   fallback?: boolean;
   sources?: AiRagSource[];
+  books?: AiBookReference[];
 }
 
 const FALLBACK_SUGGESTIONS = [
@@ -49,6 +56,9 @@ function isAbortError(error: unknown): boolean {
 export default function AiScreen() {
   const styles = useThemedStyles(baseStyles);
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const idRef = useRef(0);
   const requestIdRef = useRef(0);
@@ -206,6 +216,16 @@ export default function AiScreen() {
             ),
           );
         },
+        (books) => {
+          if (requestIdRef.current !== requestId) {
+            return;
+          }
+          setMessages((current) =>
+            current.map((item) =>
+              item.id === assistantId ? { ...item, books } : item,
+            ),
+          );
+        },
       );
       if (requestIdRef.current !== requestId) {
         return;
@@ -213,7 +233,12 @@ export default function AiScreen() {
       setMessages((current) =>
         current.map((item) =>
           item.id === assistantId
-            ? { ...item, content: response.reply, fallback: response.fallback }
+            ? {
+                ...item,
+                content: response.reply,
+                fallback: response.fallback,
+                books: response.books?.length ? response.books : item.books,
+              }
             : item,
         ),
       );
@@ -319,7 +344,13 @@ export default function AiScreen() {
             <MaterialCommunityIcons name="robot-outline" size={16} color={COLORS.primary} />
           </View>
         ) : null}
-        <View style={[styles.bubble, isUser ? styles.userBubble : styles.assistantBubble]}>
+        <View
+          style={[
+            styles.bubble,
+            isUser ? styles.userBubble : styles.assistantBubble,
+            isDesktop && styles.bubbleDesktop,
+          ]}
+        >
           {isUser ? (
             <Text style={[styles.messageText, styles.userMessageText]}>{message.content}</Text>
           ) : (
@@ -328,6 +359,44 @@ export default function AiScreen() {
                 content={`${message.content}${isStreaming ? '▍' : ''}`}
                 textStyle={styles.messageText}
               />
+              {message.books && message.books.length > 0 ? (
+                <View style={styles.bookRefs}>
+                  <Text style={styles.bookRefsLabel}>找到这本书，点击开始阅读</Text>
+                  {message.books.map((book) => (
+                    <Pressable
+                      key={`${message.id}-book-${book.id}`}
+                      accessibilityRole="button"
+                      accessibilityLabel={`阅读《${book.title}》`}
+                      onPress={() => router.push(`/reader/${book.id}`)}
+                      style={({ pressed }) => [
+                        styles.bookRefCard,
+                        pressed && styles.pressed,
+                      ]}
+                    >
+                      <View style={styles.bookRefIcon}>
+                        <MaterialCommunityIcons
+                          name="book-open-page-variant-outline"
+                          size={20}
+                          color={COLORS.primary}
+                        />
+                      </View>
+                      <View style={styles.bookRefText}>
+                        <Text style={styles.bookRefTitle} numberOfLines={1}>
+                          {book.title}
+                        </Text>
+                        <Text style={styles.bookRefAuthor} numberOfLines={1}>
+                          {book.author}
+                        </Text>
+                      </View>
+                      <MaterialCommunityIcons
+                        name="chevron-right"
+                        size={20}
+                        color={COLORS.textMuted}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
               {message.sources && message.sources.length > 0 ? (
                 <View style={styles.sourcesBox}>
                   <Pressable
@@ -375,7 +444,13 @@ export default function AiScreen() {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + 22 }]}>
+      <View
+        style={[
+          styles.header,
+          isDesktop && styles.headerDesktop,
+          { paddingTop: insets.top + 22 },
+        ]}
+      >
         <View style={styles.headerLeft}>
           <Pressable
             onPress={openHistory}
@@ -411,7 +486,10 @@ export default function AiScreen() {
       <ScrollView
         ref={scrollRef}
         style={styles.messages}
-        contentContainerStyle={styles.messagesContent}
+        contentContainerStyle={[
+          styles.messagesContent,
+          isDesktop && styles.messagesContentDesktop,
+        ]}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => {
           scrollRef.current?.scrollToEnd({ animated: true });
@@ -472,7 +550,7 @@ export default function AiScreen() {
       </ScrollView>
 
       {messages.length > 0 ? (
-        <View style={styles.chipsWrap}>
+        <View style={[styles.chipsWrap, isDesktop && styles.centerDesktop]}>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -497,12 +575,12 @@ export default function AiScreen() {
       ) : null}
 
       {error ? (
-        <View style={styles.errorBanner}>
+        <View style={[styles.errorBanner, isDesktop && styles.centerDesktop]}>
           <Text style={styles.errorText}>{error}</Text>
         </View>
       ) : null}
 
-      <View style={styles.composer}>
+      <View style={[styles.composer, isDesktop && styles.composerDesktop]}>
         <TextInput
           mode="outlined"
           dense
@@ -579,6 +657,17 @@ const baseStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
+  centerDesktop: {
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+  },
+  headerDesktop: {
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+    paddingHorizontal: 0,
+  },
   botIcon: {
     width: 52,
     height: 52,
@@ -605,6 +694,13 @@ const baseStyles = StyleSheet.create({
   messagesContent: {
     paddingHorizontal: 18,
     paddingBottom: 14,
+  },
+  messagesContentDesktop: {
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+    paddingHorizontal: 0,
+    paddingBottom: 24,
   },
   welcomeCard: {
     marginTop: 10,
@@ -699,6 +795,9 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 16,
   },
+  bubbleDesktop: {
+    maxWidth: 740,
+  },
   assistantBubble: {
     backgroundColor: COLORS.surface,
     borderWidth: 1,
@@ -737,6 +836,49 @@ const baseStyles = StyleSheet.create({
   sourcesTitle: {
     fontSize: 12,
     color: COLORS.textMuted,
+  },
+  bookRefs: {
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.border,
+  },
+  bookRefsLabel: {
+    marginBottom: 6,
+    color: COLORS.textMuted,
+    fontSize: 11.5,
+  },
+  bookRefCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 9,
+    borderRadius: 12,
+    backgroundColor: '#eff6ff',
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+  },
+  bookRefIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#dbeafe',
+  },
+  bookRefText: {
+    flex: 1,
+    marginHorizontal: 10,
+  },
+  bookRefTitle: {
+    color: COLORS.text,
+    fontSize: 13.5,
+    fontWeight: '700',
+  },
+  bookRefAuthor: {
+    marginTop: 2,
+    color: COLORS.textMuted,
+    fontSize: 11.5,
   },
   sourceItem: {
     marginTop: 5,
@@ -785,6 +927,15 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderTopWidth: 1,
     borderTopColor: COLORS.border,
+  },
+  composerDesktop: {
+    width: '100%',
+    maxWidth: 980,
+    alignSelf: 'center',
+    paddingHorizontal: 0,
+    paddingTop: 12,
+    paddingBottom: 18,
+    borderTopWidth: 0,
   },
   input: {
     flex: 1,

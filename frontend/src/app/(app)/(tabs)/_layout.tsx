@@ -1,5 +1,12 @@
 import React, { useEffect } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { usePathname, useRouter } from 'expo-router';
 import { TopTabs } from 'expo-router/js-top-tabs';
@@ -25,6 +32,8 @@ const TAB_ITEMS: TabItem[] = [
 function BottomTabBar() {
   const { colors } = useColorMode();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
   const pathname = usePathname();
   const router = useRouter();
   const normalizedPath = pathname.replace(/\/+$/, '') || '/';
@@ -36,8 +45,10 @@ function BottomTabBar() {
         {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
-          paddingBottom: Math.max(insets.bottom, 5),
+          paddingBottom: isDesktop ? 16 : Math.max(insets.bottom, 5),
         },
+        isDesktop && styles.tabBarDesktop,
+        isDesktop && { borderRightColor: colors.border },
       ]}
     >
       {TAB_ITEMS.map((item) => {
@@ -54,10 +65,13 @@ function BottomTabBar() {
                 router.replace(item.path);
               }
             }}
-            style={styles.tabItem}
+            style={[styles.tabItem, isDesktop && styles.tabItemDesktop]}
           >
             <MaterialCommunityIcons name={item.icon} size={24} color={color} />
-            <Text style={[styles.tabLabel, { color }]} numberOfLines={1}>
+            <Text
+              style={[styles.tabLabel, isDesktop && styles.tabLabelDesktop, { color }]}
+              numberOfLines={1}
+            >
               {item.title}
             </Text>
           </Pressable>
@@ -69,6 +83,8 @@ function BottomTabBar() {
 
 export default function TabsLayout() {
   const { colors } = useColorMode();
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 900;
 
   // Web 上横向拖动结束后浏览器仍可能派发 click，
   // 导致滑动切换 Tab 时误点卡片。原生端由手势系统取消点击。
@@ -128,7 +144,13 @@ export default function TabsLayout() {
   }, []);
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background }]}>
+    <View
+      style={[
+        styles.root,
+        { backgroundColor: colors.background },
+        isDesktop && styles.rootDesktop,
+      ]}
+    >
       <View style={styles.content}>
         <TopTabs
           tabBar={() => null}
@@ -166,6 +188,9 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  rootDesktop: {
+    flexDirection: 'row-reverse',
+  },
   content: {
     flex: 1,
   },
@@ -175,14 +200,37 @@ const styles = StyleSheet.create({
     paddingTop: 6,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  tabBarDesktop: {
+    width: 96,
+    flexShrink: 0,
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 6,
+    paddingTop: 16,
+    paddingHorizontal: 8,
+    borderTopWidth: 0,
+    borderRightWidth: StyleSheet.hairlineWidth,
+  },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 2,
   },
+  tabItemDesktop: {
+    flex: 0,
+    width: '100%',
+    height: 64,
+    minHeight: 64,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
   tabLabel: {
     fontSize: 11,
+    lineHeight: 15,
     marginTop: 1,
+  },
+  tabLabelDesktop: {
+    marginTop: 4,
   },
 });

@@ -9,6 +9,14 @@ export interface AiChatResponse {
   reply: string;
   fallback: boolean;
   conversationId: number | null;
+  books: AiBookReference[];
+}
+
+export interface AiBookReference {
+  id: number;
+  title: string;
+  author: string;
+  coverUrl: string | null;
 }
 
 export interface AiRagSource {

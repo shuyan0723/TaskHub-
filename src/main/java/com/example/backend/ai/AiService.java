@@ -16,6 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import com.example.backend.ai.dto.AiChatMessage;
 import com.example.backend.ai.dto.AiChatRequest;
 import com.example.backend.ai.dto.AiChatResponse;
+import com.example.backend.ai.dto.AiBookReference;
 import com.example.backend.ai.dto.AiConversationDetailResponse;
 import com.example.backend.ai.dto.AiConversationListResponse;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
@@ -64,6 +65,7 @@ public class AiService {
         List<AiChatMessage> history = conversationService.recentHistory(conversationId);
         AiRagContext ragContext = retrieveSafely(userId, conversationId, message, history);
         List<AiChatMessage> modelMessages = buildModelMessages(userId, history, ragContext);
+        List<AiBookReference> books = bookReferences(ragContext.activeBookId());
 
         String reply;
         boolean fallback;
@@ -77,7 +79,7 @@ public class AiService {
             fallback = true;
         }
         conversationService.appendMessage(conversationId, "assistant", reply);
-        return new AiChatResponse(reply, fallback, conversationId);
+        return new AiChatResponse(reply, fallback, conversationId, books);
     }
 
     public SseEmitter streamChat(Long userId, AiChatRequest request) {
@@ -109,12 +111,20 @@ public class AiService {
             } catch (RuntimeException ex) {
                 String fallback = fallbackReply(userId, conversationId, message);
                 appendAssistant(conversationId, fallback);
-                sendFallback(emitter, fallback, conversationId);
+                sendFallback(emitter, fallback, conversationId, List.of());
                 return;
             }
+            List<AiBookReference> books = bookReferences(ragContext.activeBookId());
             if (!ragContext.sources().isEmpty()) {
                 try {
                     sendEvent(emitter, "sources", ragContext.sources());
+                } catch (StreamClosedException ex) {
+                    return;
+                }
+            }
+            if (!books.isEmpty()) {
+                try {
+                    sendEvent(emitter, "books", books);
                 } catch (StreamClosedException ex) {
                     return;
                 }
@@ -124,14 +134,14 @@ public class AiService {
                 try {
                     String reply = mcpToolAgentService.chat(modelMessages);
                     appendAssistant(conversationId, reply);
-                    sendChunkedReply(emitter, reply, false, conversationId);
+                    sendChunkedReply(emitter, reply, false, conversationId, books);
                 } catch (StreamClosedException ex) {
                     return;
                 } catch (RuntimeException ex) {
                     log.warn("MCP agent failed, using fallback: {}", ex.getMessage());
                     String fallback = fallbackReply(userId, conversationId, message);
                     appendAssistant(conversationId, fallback);
-                    sendFallback(emitter, fallback, conversationId);
+                    sendFallback(emitter, fallback, conversationId, books);
                 }
                 return;
             }
@@ -145,7 +155,8 @@ public class AiService {
                 sendEvent(emitter, "done", Map.of(
                         "reply", reply,
                         "fallback", false,
-                        "conversationId", conversationId
+                        "conversationId", conversationId,
+                        "books", books
                 ));
             } catch (StreamClosedException ex) {
                 return;
@@ -157,12 +168,13 @@ public class AiService {
                     sendEvent(emitter, "done", Map.of(
                             "reply", full.toString(),
                             "fallback", true,
-                            "conversationId", conversationId
+                            "conversationId", conversationId,
+                            "books", books
                     ));
                 } else {
                     String fallback = fallbackReply(userId, conversationId, message);
                     appendAssistant(conversationId, fallback);
-                    sendFallback(emitter, fallback, conversationId);
+                    sendFallback(emitter, fallback, conversationId, books);
                 }
             }
         } catch (StreamClosedException ex) {
@@ -170,7 +182,7 @@ public class AiService {
         } catch (RuntimeException ex) {
             try {
                 appendAssistant(conversationId, GENERIC_FALLBACK);
-                sendFallback(emitter, GENERIC_FALLBACK, conversationId);
+                sendFallback(emitter, GENERIC_FALLBACK, conversationId, List.of());
             } catch (StreamClosedException ignored) {
                 // 客户端已经断开。
             }
@@ -244,11 +256,18 @@ public class AiService {
         }
     }
 
-    private void sendFallback(SseEmitter emitter, String reply, Long conversationId) {
-        sendChunkedReply(emitter, reply, true, conversationId);
+    private void sendFallback(SseEmitter emitter,
+                              String reply,
+                              Long conversationId,
+                              List<AiBookReference> books) {
+        sendChunkedReply(emitter, reply, true, conversationId, books);
     }
 
-    private void sendChunkedReply(SseEmitter emitter, String reply, boolean fallback, Long conversationId) {
+    private void sendChunkedReply(SseEmitter emitter,
+                                  String reply,
+                                  boolean fallback,
+                                  Long conversationId,
+                                  List<AiBookReference> books) {
         int chunkSize = 24;
         for (int start = 0; start < reply.length(); start += chunkSize) {
             String chunk = reply.substring(start, Math.min(start + chunkSize, reply.length()));
@@ -257,8 +276,17 @@ public class AiService {
         sendEvent(emitter, "done", Map.of(
                 "reply", reply,
                 "fallback", fallback,
-                "conversationId", conversationId
+                "conversationId", conversationId,
+                "books", books
         ));
+    }
+
+    private List<AiBookReference> bookReferences(Long bookId) {
+        if (bookId == null) {
+            return List.of();
+        }
+        AiBookReference book = contextService.bookReference(bookId);
+        return book == null ? List.of() : List.of(book);
     }
 
     private void sendEvent(SseEmitter emitter, String name, Object data) {

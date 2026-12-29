@@ -4,6 +4,7 @@ import { getToken, clearToken, notifyUnauthorized } from '@/auth/tokenStore';
 import { API_BASE_URL, ApiError, get, request } from './http';
 import type {
   AiChatResponse,
+  AiBookReference,
   AiConversationDetail,
   AiConversationListResponse,
   AiRagSource,
@@ -31,6 +32,7 @@ export async function streamChat(
   onConversationId?: (id: number) => void,
   signal?: AbortSignal,
   onSources?: (sources: AiRagSource[]) => void,
+  onBooks?: (books: AiBookReference[]) => void,
 ): Promise<AiChatResponse> {
   const token = await getToken();
   const response = await expoFetch(`${API_BASE_URL}/api/ai/chat/stream`, {
@@ -98,6 +100,11 @@ export async function streamChat(
       const sources = JSON.parse(payload) as AiRagSource[];
       if (Array.isArray(sources)) {
         onSources?.(sources);
+      }
+    } else if (eventName === 'books') {
+      const books = JSON.parse(payload) as AiBookReference[];
+      if (Array.isArray(books)) {
+        onBooks?.(books);
       }
     } else if (eventName === 'done') {
       result = JSON.parse(payload) as AiChatResponse;

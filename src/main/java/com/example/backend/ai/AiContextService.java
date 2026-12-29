@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.backend.ai.dto.AiChatMessage;
+import com.example.backend.ai.dto.AiBookReference;
 import com.example.backend.ai.dto.AiSuggestionsResponse;
 import com.example.backend.book.Author;
 import com.example.backend.book.Book;
@@ -257,6 +258,28 @@ public class AiContextService {
                         : "《" + second + "》值得读吗？",
                 "帮我规划一周的阅读计划"
         ));
+    }
+
+    /**
+     * 把对话中已经解析出的书转成前端可直接跳转阅读器的精简书目。
+     */
+    @Transactional(readOnly = true)
+    public AiBookReference bookReference(Long bookId) {
+        if (bookId == null) {
+            return null;
+        }
+        return bookRepository.findById(bookId)
+                .map(this::toBookReference)
+                .orElse(null);
+    }
+
+    private AiBookReference toBookReference(Book book) {
+        return new AiBookReference(
+                book.getId(),
+                book.getTitle(),
+                authors(book),
+                book.getCoverUrl()
+        );
     }
 
     /**
