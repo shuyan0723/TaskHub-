@@ -473,6 +473,36 @@ $env:CORS_ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,http://192.16
 | pgweb | `http://127.0.0.1:8084/` |
 | PostgreSQL | `127.0.0.1:5433`（或自行安装的 5432） |
 
+## Windows 桌面安装包
+
+BookHub 已提供 Electron 桌面版和 NSIS 安装包，安装包由 `desktop/` 工程构建：
+
+```text
+desktop/release/BookHub-1.0.0-x64.exe
+```
+
+当前构建产物另存了一份到桌面：`C:\Users\User\Desktop\BookHub-1.0.0-win-x64-setup.exe`（152.7 MB）。`desktop/release/` 和 `frontend/dist-electron/` 都在 `.gitignore` 里，不随 Git 仓库分发。
+
+安装包使用说明：
+
+1. 双击 `BookHub-1.0.0-win-x64-setup.exe`，可自选安装目录并创建桌面快捷方式。
+2. 当前安装包**未做代码签名**。Windows SmartScreen 仍可能提示“未知发布者”，需要点击“更多信息 → 仍要运行”才能安装；要消除提示需要购买并配置 Authenticode（OV/EV）代码签名证书。
+3. 安装包只包含 Electron 前端，**不包含后端和 PostgreSQL**，仍依赖本机 `127.0.0.1:8082` 服务。
+
+如果通过飞书发送，单个文件上限小于 100MB，当前 152.7MB 的安装包会拆成 7 个分卷：`BookHub-setup.part1` 到 `BookHub-setup.part7`。下载到同一目录后合并：
+
+```bat
+copy /b BookHub-setup.part1 + BookHub-setup.part2 + BookHub-setup.part3 + BookHub-setup.part4 + BookHub-setup.part5 + BookHub-setup.part6 + BookHub-setup.part7 BookHub-setup.exe
+```
+
+合并后安装包的 SHA256：
+
+```text
+533F1AECE2D70D4CF479190C97949042B09766516C06EABF94CF969FE663312D
+```
+
+重新构建可查看 [`desktop/README.md`](desktop/README.md)。
+
 ## AI 配置
 
 当前 AI 客户端兼容 OpenAI 格式，请求地址为：

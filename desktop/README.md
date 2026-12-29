@@ -26,6 +26,15 @@ pnpm run pack
 
 `pnpm run pack` 会生成 `release\win-unpacked\BookHub.exe`（便携目录）。
 如需 NSIS 安装包，可运行 `pnpm run pack:installer`；它需要 electron-builder 的 Windows 构建工具网络。
+本次已构建的 NSIS 安装包为 `release\BookHub-1.0.0-x64.exe`（152.7 MB）；另存了一份到
+`C:\Users\User\Desktop\BookHub-1.0.0-win-x64-setup.exe`。
+
+安装包当前**未签名**，Windows SmartScreen 会显示未知发布者，需要用户点“更多信息 → 仍要运行”；
+要正式消除提示需要配置代码签名证书。安装包只包含前端，仍依赖本机 8082 后端和 PostgreSQL。
+
+通过飞书发送时因单文件大小限制，安装包拆成 `BookHub-setup.part1`～`part7` 七个分卷，
+下载到同一目录后可用 `copy /b` 合并；完整 SHA256 是
+`533F1AECE2D70D4CF479190C97949042B09766516C06EABF94CF969FE663312D`。
 
 前端静态资源需要重新导出时，在 `frontend` 目录执行：
 
