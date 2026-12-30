@@ -272,6 +272,8 @@ function BottomTabBar() {
 export default function TabsLayout() {
   const { colors } = useColorMode();
   const { isDesktop, showSidebar, sidebarWidth } = useResponsive();
+  const pathname = usePathname();
+  const isAiPage = (pathname.replace(/\/+$/, '') || '/') === '/ai';
 
   // Web 上横向拖动结束后浏览器仍可能派发 click，
   // 导致滑动切换 Tab 时误点卡片。原生端由手势系统取消点击。
@@ -342,7 +344,7 @@ export default function TabsLayout() {
         <Sidebar compact={!isDesktop} width={sidebarWidth} />
       ) : null}
       <View style={[styles.contentArea, { backgroundColor: colors.background }]}>
-        <View style={styles.content}>
+        <View style={[styles.content, isAiPage && styles.contentWide]}>
           <TopTabs
             tabBar={() => null}
             screenOptions={{
@@ -392,6 +394,9 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 1400,
+  },
+  contentWide: {
+    maxWidth: '100%',
   },
   sidebar: {
     flexShrink: 0,
