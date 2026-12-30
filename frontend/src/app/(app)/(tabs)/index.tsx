@@ -60,6 +60,147 @@ export default function HomeScreen() {
     router.push(`/book/${book.id}`);
   }
 
+  const categoryButtons = (vertical: boolean) =>
+    BOOK_CATEGORIES.map((item) => {
+      const active = item.key === categoryKey;
+      return (
+        <Pressable
+          key={item.key}
+          onPress={() => setCategoryKey(item.key)}
+          accessibilityRole="button"
+          accessibilityState={{ selected: active }}
+          style={[
+            styles.categoryPill,
+            vertical && styles.categoryPillVertical,
+            active && { backgroundColor: item.tint, borderColor: item.color },
+          ]}
+        >
+          <MaterialCommunityIcons
+            name={item.icon}
+            size={14}
+            color={active ? item.color : COLORS.textMuted}
+          />
+          <Text
+            style={[
+              styles.categoryLabel,
+              active && { color: item.color, fontWeight: '700' },
+            ]}
+          >
+            {item.label}
+          </Text>
+        </Pressable>
+      );
+    });
+
+  const results = (
+    <>
+      {loading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={COLORS.primary} />
+          <Text variant="bodySmall" style={styles.loadingText}>
+            正在翻找{categoryKey === 'all' ? '书架' : category.label}里的书…
+          </Text>
+        </View>
+      ) : error && items.length === 0 ? (
+        <View style={styles.center}>
+          <Text variant="titleMedium">书籍加载失败</Text>
+          <Text variant="bodySmall" style={styles.errorText}>
+            {error}
+          </Text>
+          <Button
+            mode="contained"
+            onPress={() => {
+              void refresh();
+            }}
+          >
+            重试
+          </Button>
+        </View>
+      ) : items.length === 0 ? (
+        <View style={styles.center}>
+          <Text variant="titleMedium">{searching ? '没有找到相关书籍' : '这个分类下还没有书'}</Text>
+          <Text variant="bodySmall" style={styles.errorText}>
+            {searching ? '换个关键词，或者清空搜索试试。' : '换一个分类，或者下拉刷新试试。'}
+          </Text>
+          <Button
+            mode="outlined"
+            onPress={() => {
+              if (searching) {
+                setSearchText('');
+              } else {
+                setCategoryKey('all');
+              }
+            }}
+          >
+            {searching ? '清空搜索' : '回到全部'}
+          </Button>
+        </View>
+      ) : (
+        <ScrollView
+          style={styles.resultsScroll}
+          contentContainerStyle={[styles.content, { paddingHorizontal: isDesktop ? 0 : pageGutter }]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                void refresh();
+              }}
+              colors={[COLORS.primary]}
+              tintColor={COLORS.primary}
+            />
+          }
+          onScroll={({ nativeEvent }) => {
+            const nearEnd =
+              nativeEvent.contentOffset.y + nativeEvent.layoutMeasurement.height
+              >= nativeEvent.contentSize.height - 500;
+            if (nearEnd) {
+              void loadMore();
+            }
+          }}
+          scrollEventThrottle={250}
+        >
+          {error ? (
+            <View style={styles.errorBanner}>
+              <Text style={styles.errorBannerText} numberOfLines={2}>
+                {error}
+              </Text>
+              <Button
+                compact
+                onPress={() => {
+                  void refresh();
+                }}
+              >
+                重试
+              </Button>
+            </View>
+          ) : null}
+
+          <View style={styles.sectionHeader}>
+            <View>
+              <Text variant="titleMedium" style={styles.sectionTitle}>
+                {searching ? `搜索“${debouncedSearch}”` : (categoryKey === 'all' ? '为你推荐' : category.label)}
+              </Text>
+              <Text variant="bodySmall" style={styles.sectionSubtitle}>
+                {categoryKey === 'all' ? '公版书' : category.description} · 共 {totalElements} 本
+              </Text>
+            </View>
+            <MaterialCommunityIcons name={category.icon} size={20} color={category.color} />
+          </View>
+
+          <BookMasonry books={items} onPress={handleBookPress} />
+
+          {loadingMore ? (
+            <ActivityIndicator style={styles.footerLoader} color={COLORS.primary} />
+          ) : !hasMore ? (
+            <Text variant="bodySmall" style={styles.endText}>
+              已经到底了，共 {totalElements} 本
+            </Text>
+          ) : null}
+        </ScrollView>
+      )}
+    </>
+  );
+
   return (
     <View style={styles.screen}>
       <View
@@ -128,146 +269,30 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.categoryBar}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={[styles.categoryContent, { paddingHorizontal: pageGutter }]}
-        >
-          {BOOK_CATEGORIES.map((item) => {
-            const active = item.key === categoryKey;
-            return (
-              <Pressable
-                key={item.key}
-                onPress={() => setCategoryKey(item.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-                style={[
-                  styles.categoryPill,
-                  active && { backgroundColor: item.tint, borderColor: item.color },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name={item.icon}
-                  size={14}
-                  color={active ? item.color : COLORS.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.categoryLabel,
-                    active && { color: item.color, fontWeight: '700' },
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      {loading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text variant="bodySmall" style={styles.loadingText}>
-            正在翻找{categoryKey === 'all' ? '书架' : category.label}里的书…
-          </Text>
-        </View>
-      ) : error && items.length === 0 ? (
-        <View style={styles.center}>
-          <Text variant="titleMedium">书籍加载失败</Text>
-          <Text variant="bodySmall" style={styles.errorText}>
-            {error}
-          </Text>
-          <Button
-            mode="contained"
-            onPress={() => {
-              void refresh();
-            }}
-          >
-            重试
-          </Button>
-        </View>
-      ) : items.length === 0 ? (
-        <View style={styles.center}>
-          <Text variant="titleMedium">{searching ? '没有找到相关书籍' : '这个分类下还没有书'}</Text>
-          <Text variant="bodySmall" style={styles.errorText}>
-            {searching ? '换个关键词，或者清空搜索试试。' : '换一个分类，或者下拉刷新试试。'}
-          </Text>
-          <Button
-            mode="outlined"
-            onPress={() => {
-              if (searching) {
-                setSearchText('');
-              } else {
-                setCategoryKey('all');
-              }
-            }}
-          >
-            {searching ? '清空搜索' : '回到全部'}
-          </Button>
+      {isDesktop ? (
+        <View style={[styles.browseRow, { paddingHorizontal: pageGutter }]}>
+          <View style={styles.filterSidebar}>
+            <Text style={styles.filterTitle}>分类筛选</Text>
+            <Text style={styles.filterSubtitle}>按题材浏览</Text>
+            <View style={styles.filterList}>{categoryButtons(true)}</View>
+          </View>
+          <View style={styles.resultsColumn}>
+            {results}
+          </View>
         </View>
       ) : (
-        <ScrollView
-          contentContainerStyle={[styles.content, { paddingHorizontal: pageGutter }]}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={() => {
-                void refresh();
-              }}
-              colors={[COLORS.primary]}
-              tintColor={COLORS.primary}
-            />
-          }
-          onScroll={({ nativeEvent }) => {
-            const nearEnd =
-              nativeEvent.contentOffset.y + nativeEvent.layoutMeasurement.height
-              >= nativeEvent.contentSize.height - 500;
-            if (nearEnd) {
-              void loadMore();
-            }
-          }}
-          scrollEventThrottle={250}
-        >
-          {error ? (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorBannerText} numberOfLines={2}>
-                {error}
-              </Text>
-              <Button
-                compact
-                onPress={() => {
-                  void refresh();
-                }}
-              >
-                重试
-              </Button>
-            </View>
-          ) : null}
-
-          <View style={styles.sectionHeader}>
-            <View>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
-                {searching ? `搜索“${debouncedSearch}”` : (categoryKey === 'all' ? '为你推荐' : category.label)}
-              </Text>
-              <Text variant="bodySmall" style={styles.sectionSubtitle}>
-                {categoryKey === 'all' ? '公版书' : category.description} · 共 {totalElements} 本
-              </Text>
-            </View>
-            <MaterialCommunityIcons name={category.icon} size={20} color={category.color} />
+        <>
+          <View style={styles.categoryBar}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={[styles.categoryContent, { paddingHorizontal: pageGutter }]}
+            >
+              {categoryButtons(false)}
+            </ScrollView>
           </View>
-
-          <BookMasonry books={items} onPress={handleBookPress} />
-
-          {loadingMore ? (
-            <ActivityIndicator style={styles.footerLoader} color={COLORS.primary} />
-          ) : !hasMore ? (
-            <Text variant="bodySmall" style={styles.endText}>
-              已经到底了，共 {totalElements} 本
-            </Text>
-          ) : null}
-        </ScrollView>
+          {results}
+        </>
       )}
     </View>
   );
@@ -277,7 +302,7 @@ const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     width: '100%',
-    maxWidth: 1400,
+    maxWidth: 1600,
     alignSelf: 'center',
     backgroundColor: COLORS.background,
   },
@@ -386,6 +411,66 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)',
     zIndex: 1,
+  },
+  browseRow: {
+    flex: 1,
+    flexDirection: 'row',
+    gap: 16,
+    minHeight: 0,
+    paddingBottom: 8,
+  },
+  filterSidebar: {
+    width: 184,
+    flexShrink: 0,
+    alignSelf: 'flex-start',
+    paddingHorizontal: 12,
+    paddingTop: 14,
+    paddingBottom: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 10px 28px rgba(15, 23, 42, 0.05)',
+      },
+      default: {
+        shadowColor: '#0f172a',
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 2,
+      },
+    }),
+  },
+  filterTitle: {
+    color: COLORS.text,
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  filterSubtitle: {
+    marginTop: 3,
+    marginBottom: 10,
+    color: COLORS.textMuted,
+    fontSize: 11,
+  },
+  filterList: {
+    gap: 3,
+  },
+  resultsColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  resultsScroll: {
+    flex: 1,
+  },
+  categoryPillVertical: {
+    width: '100%',
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 11,
+    borderColor: 'transparent',
+    backgroundColor: 'transparent',
   },
   header: {
     flexDirection: 'row',

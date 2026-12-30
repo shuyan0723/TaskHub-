@@ -274,6 +274,7 @@ export default function TabsLayout() {
   const { isDesktop, showSidebar, sidebarWidth } = useResponsive();
   const pathname = usePathname();
   const isAiPage = (pathname.replace(/\/+$/, '') || '/') === '/ai';
+  const isHomePage = (pathname.replace(/\/+$/, '') || '/') === '/';
 
   // Web 上横向拖动结束后浏览器仍可能派发 click，
   // 导致滑动切换 Tab 时误点卡片。原生端由手势系统取消点击。
@@ -344,7 +345,7 @@ export default function TabsLayout() {
         <Sidebar compact={!isDesktop} width={sidebarWidth} />
       ) : null}
       <View style={[styles.contentArea, { backgroundColor: colors.background }]}>
-        <View style={[styles.content, isAiPage && styles.contentWide]}>
+        <View style={[styles.content, (isAiPage || isHomePage) && styles.contentWide]}>
           <TopTabs
             tabBar={() => null}
             screenOptions={{

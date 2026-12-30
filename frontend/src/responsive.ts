@@ -46,6 +46,6 @@ export function useResponsive(): ResponsiveLayout {
     sidebarWidth: isWide ? 244 : isDesktop ? 232 : 88,
     pageGutter: isWide ? 36 : isDesktop ? 30 : isTablet ? 22 : 16,
     contentMaxWidth: 1400,
-    bookColumns: width >= 1280 ? 5 : width >= 1024 ? 4 : width >= 700 ? 3 : 2,
+    bookColumns: width >= 1440 ? 5 : width >= 1024 ? 4 : width >= 700 ? 3 : 2,
   };
 }

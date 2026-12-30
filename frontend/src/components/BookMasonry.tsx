@@ -33,9 +33,9 @@ export function BookMasonry({ books, onPress }: BookMasonryProps) {
   }, [bookColumns, books]);
 
   return (
-    <View style={[styles.columns, { gap: isMobile ? 8 : 16 }]}>
+    <View style={[styles.columns, { gap: isMobile ? 6 : 10 }]}>
       {columns.map((column, index) => (
-        <View key={`book-column-${index}`} style={[styles.column, { gap: isMobile ? 4 : 6 }]}>
+        <View key={`book-column-${index}`} style={[styles.column, { gap: isMobile ? 3 : 4 }]}>
           {column.map((book) => (
             <BookCard key={book.id} book={book} onPress={onPress} />
           ))}

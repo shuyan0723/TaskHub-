@@ -112,7 +112,7 @@ export function BookRecommendations() {
         </Text>
       ) : null}
 
-      <View style={[styles.columns, { gap: isMobile ? 8 : 16 }]}>
+      <View style={[styles.columns, { gap: isMobile ? 6 : 10 }]}>
         {columns.map((column, index) => (
           <View key={`recommendation-column-${index}`} style={styles.column}>
             {column.map((item) => (
@@ -221,7 +221,7 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderRadius: 18,
     padding: 8,
-    marginBottom: 10,
+    marginBottom: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
     ...Platform.select({
