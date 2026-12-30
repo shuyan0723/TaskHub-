@@ -29,7 +29,7 @@ export default function HomeScreen() {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { isDesktop, pageGutter } = useResponsive();
+  const { isDesktop, isMobile, pageGutter } = useResponsive();
   const { user } = useAuth();
   const [categoryKey, setCategoryKey] = useState('all');
   const [searchText, setSearchText] = useState('');
@@ -65,14 +65,21 @@ export default function HomeScreen() {
       <View
         style={[
           styles.heroWrap,
-          { paddingTop: Math.max(insets.top + 16, 24), paddingHorizontal: pageGutter },
+          {
+            paddingTop: Math.max(insets.top + (isMobile ? 10 : 14), isMobile ? 16 : 20),
+            paddingHorizontal: pageGutter,
+          },
         ]}
       >
         <LinearGradient
           colors={['#2563eb', '#4338ca', '#5b4bd6']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
-          style={styles.hero}
+          style={[
+            styles.hero,
+            isMobile && styles.heroMobile,
+            isDesktop && styles.heroDesktop,
+          ]}
         >
           <View pointerEvents="none" style={styles.heroGlowOne} />
           <View pointerEvents="none" style={styles.heroGlowTwo} />
@@ -81,30 +88,33 @@ export default function HomeScreen() {
               <View style={styles.heroBrandMark}>
                 <MaterialCommunityIcons
                   name="book-open-page-variant-outline"
-                  size={18}
+                  size={15}
                   color="#ffffff"
                 />
               </View>
               <Text style={styles.heroEyebrow}>BOOKHUB · 发现好书</Text>
             </View>
             <Text
-              style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}
+              style={[
+                styles.heroTitle,
+                isDesktop && styles.heroTitleDesktop,
+                isMobile && styles.heroTitleMobile,
+              ]}
               numberOfLines={isDesktop ? 1 : 2}
             >
               {isDesktop ? '在书页之间，遇见另一种生活' : '今天想读点什么？'}
             </Text>
             <Text style={styles.heroSubtitle} numberOfLines={2}>
-              你好，{displayName}。从 {bookCountLabel} 本公版书中，挑一本此刻想读的书。
+              {isMobile
+                ? `你好，${displayName}。挑一本此刻想读的书。`
+                : `你好，${displayName}。从 ${bookCountLabel} 本公版书中，挑一本此刻想读的书。`}
             </Text>
-            <View style={styles.heroTags}>
-              <Text style={styles.heroTag}>{bookCountLabel} 本公版书</Text>
-              <Text style={styles.heroTag}>AI 阅读助手</Text>
-              {isDesktop ? <Text style={styles.heroTag}>跨端同步</Text> : null}
+          </View>
+          {!isMobile ? (
+            <View style={styles.heroArt}>
+              <MaterialCommunityIcons name="book-open-variant" size={40} color="rgba(255,255,255,0.88)" />
             </View>
-          </View>
-          <View style={styles.heroArt}>
-            <MaterialCommunityIcons name="book-open-variant" size={52} color="rgba(255,255,255,0.88)" />
-          </View>
+          ) : null}
         </LinearGradient>
       </View>
 
@@ -272,28 +282,36 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   heroWrap: {
-    paddingBottom: 14,
+    paddingBottom: 10,
   },
   hero: {
-    minHeight: 192,
-    borderRadius: 28,
-    paddingHorizontal: 26,
-    paddingVertical: 24,
+    borderRadius: 24,
+    paddingHorizontal: 22,
+    paddingVertical: 18,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
     ...Platform.select({
       web: {
-        boxShadow: '0 18px 44px rgba(37, 99, 235, 0.18)',
+        boxShadow: '0 10px 28px rgba(37, 99, 235, 0.14)',
       },
       default: {
         shadowColor: '#1d4ed8',
-        shadowOpacity: 0.22,
-        shadowRadius: 20,
-        shadowOffset: { width: 0, height: 8 },
-        elevation: 5,
+        shadowOpacity: 0.18,
+        shadowRadius: 14,
+        shadowOffset: { width: 0, height: 5 },
+        elevation: 3,
       },
     }),
+  },
+  heroMobile: {
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  heroDesktop: {
+    paddingHorizontal: 26,
+    paddingVertical: 18,
   },
   heroGlowOne: {
     position: 'absolute',
@@ -321,21 +339,21 @@ const baseStyles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 12,
+    marginBottom: 8,
   },
   heroBrandMark: {
-    width: 28,
-    height: 28,
-    borderRadius: 9,
+    width: 24,
+    height: 24,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.16)',
   },
   heroEyebrow: {
     color: 'rgba(255,255,255,0.78)',
-    fontSize: 11,
+    fontSize: 10.5,
     fontWeight: '700',
-    letterSpacing: 1.2,
+    letterSpacing: 1,
   },
   heroTitle: {
     color: '#ffffff',
@@ -345,37 +363,25 @@ const baseStyles = StyleSheet.create({
     letterSpacing: -0.4,
   },
   heroTitleDesktop: {
-    fontSize: 34,
-    lineHeight: 44,
+    fontSize: 28,
+    lineHeight: 36,
+  },
+  heroTitleMobile: {
+    fontSize: 22,
+    lineHeight: 29,
   },
   heroSubtitle: {
-    marginTop: 10,
-    maxWidth: 610,
+    marginTop: 4,
+    maxWidth: 520,
     color: 'rgba(255,255,255,0.82)',
-    fontSize: 13.5,
-    lineHeight: 20,
-  },
-  heroTags: {
-    marginTop: 16,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  heroTag: {
-    color: '#ffffff',
-    fontSize: 11,
-    fontWeight: '600',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    overflow: 'hidden',
+    fontSize: 12.5,
+    lineHeight: 18,
   },
   heroArt: {
-    width: 92,
-    height: 92,
-    marginLeft: 20,
-    borderRadius: 46,
+    width: 68,
+    height: 68,
+    marginLeft: 18,
+    borderRadius: 34,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)',
