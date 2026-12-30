@@ -16,7 +16,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { aiApi } from '@/api/ai';
 import { AiConversationHistory } from '@/components/AiConversationHistory';
+import { AiConversationSidebar } from '@/components/AiConversationSidebar';
 import { AiMessageContent } from '@/components/AiMessageContent';
+import { useResponsive } from '@/responsive';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type {
@@ -59,6 +61,7 @@ export default function AiScreen() {
   const router = useRouter();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 900;
+  const { isDesktop: isWideDesktop } = useResponsive();
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const idRef = useRef(0);
   const requestIdRef = useRef(0);
@@ -76,6 +79,7 @@ export default function AiScreen() {
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
   const [historyVisible, setHistoryVisible] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
+  const [desktopHistoryOpen, setDesktopHistoryOpen] = useState(true);
   const [openingConversation, setOpeningConversation] = useState(false);
   const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>({});
 
@@ -289,6 +293,10 @@ export default function AiScreen() {
   }
 
   function openHistory() {
+    if (isWideDesktop) {
+      setDesktopHistoryOpen(true);
+      return;
+    }
     setHistoryVisible(true);
     void loadConversations();
   }
@@ -444,13 +452,44 @@ export default function AiScreen() {
       style={styles.screen}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View
-        style={[
-          styles.header,
-          isDesktop && styles.headerDesktop,
-          { paddingTop: insets.top + 22 },
-        ]}
-      >
+      <View style={styles.workspace}>
+        {isWideDesktop ? (
+          desktopHistoryOpen ? (
+            <AiConversationSidebar
+              conversations={conversations}
+              loading={historyLoading}
+              currentConversationId={conversationId}
+              onSelect={(conversation) => {
+                void handleSelectConversation(conversation);
+              }}
+              onNewChat={resetConversation}
+              onCollapse={() => setDesktopHistoryOpen(false)}
+            />
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="展开最近对话"
+              onPress={() => setDesktopHistoryOpen(true)}
+              style={({ pressed }) => [
+                styles.historyRail,
+                { marginTop: Math.max(insets.top + 22, 26) },
+                pressed && styles.pressed,
+              ]}
+            >
+              <MaterialCommunityIcons name="history" size={20} color={COLORS.primary} />
+              <MaterialCommunityIcons name="chevron-double-right" size={16} color={COLORS.textMuted} />
+            </Pressable>
+          )
+        ) : null}
+
+        <View style={styles.chatColumn}>
+          <View
+            style={[
+              styles.header,
+              isDesktop && styles.headerDesktop,
+              { paddingTop: insets.top + 22 },
+            ]}
+          >
         <View style={styles.headerLeft}>
           <Pressable
             onPress={openHistory}
@@ -617,6 +656,9 @@ export default function AiScreen() {
         >
           {stopMode ? '停止' : '发送'}
         </Button>
+          </View>
+
+        </View>
       </View>
 
       <AiConversationHistory
@@ -641,6 +683,33 @@ const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: COLORS.background,
+  },
+  workspace: {
+    flex: 1,
+    flexDirection: 'row',
+    minHeight: 0,
+  },
+  chatColumn: {
+    flex: 1,
+    minWidth: 0,
+  },
+  historyRail: {
+    width: 44,
+    alignSelf: 'flex-start',
+    marginLeft: 18,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    shadowColor: '#0f172a',
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 2,
   },
   header: {
     flexDirection: 'row',
