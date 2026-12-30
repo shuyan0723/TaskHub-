@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, Text } from 'react-native-paper';
 
 import { BookCover } from '@/components/BookCover';
 import { coverHeightFor } from '@/components/BookCard';
 import { useRecommendations } from '@/hooks/useRecommendations';
+import { useResponsive } from '@/responsive';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { RecommendationItem } from '@/types/recommendation';
@@ -15,25 +16,24 @@ export function BookRecommendations() {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const { items, page, hasMore, loading, error, refresh, nextBatch } = useRecommendations();
+  const { bookColumns, isMobile } = useResponsive();
   const canShuffle = hasMore || page > 0;
 
   const columns = useMemo(() => {
-    const left: RecommendationItem[] = [];
-    const right: RecommendationItem[] = [];
-    let leftHeight = 0;
-    let rightHeight = 0;
+    const buckets: RecommendationItem[][] = Array.from({ length: bookColumns }, () => []);
+    const heights = Array.from({ length: bookColumns }, () => 0);
     for (const item of items) {
-      const estimatedHeight = coverHeightFor(item.book) + 128;
-      if (leftHeight <= rightHeight) {
-        left.push(item);
-        leftHeight += estimatedHeight;
-      } else {
-        right.push(item);
-        rightHeight += estimatedHeight;
+      let target = 0;
+      for (let index = 1; index < buckets.length; index += 1) {
+        if (heights[index] < heights[target]) {
+          target = index;
+        }
       }
+      buckets[target].push(item);
+      heights[target] += coverHeightFor(item.book) + 128;
     }
-    return { left, right };
-  }, [items]);
+    return buckets;
+  }, [bookColumns, items]);
 
   if (loading && items.length === 0) {
     return (
@@ -112,25 +112,18 @@ export function BookRecommendations() {
         </Text>
       ) : null}
 
-      <View style={styles.columns}>
-        <View style={styles.column}>
-          {columns.left.map((item) => (
-            <RecommendationCard
-              key={item.book.id}
-              item={item}
-              onPress={() => router.push(`/book/${item.book.id}`)}
-            />
-          ))}
-        </View>
-        <View style={styles.column}>
-          {columns.right.map((item) => (
-            <RecommendationCard
-              key={item.book.id}
-              item={item}
-              onPress={() => router.push(`/book/${item.book.id}`)}
-            />
-          ))}
-        </View>
+      <View style={[styles.columns, { gap: isMobile ? 8 : 16 }]}>
+        {columns.map((column, index) => (
+          <View key={`recommendation-column-${index}`} style={styles.column}>
+            {column.map((item) => (
+              <RecommendationCard
+                key={item.book.id}
+                item={item}
+                onPress={() => router.push(`/book/${item.book.id}`)}
+              />
+            ))}
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -222,14 +215,27 @@ const baseStyles = StyleSheet.create({
   },
   column: {
     flex: 1,
+    minWidth: 0,
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: 6,
-    marginBottom: 8,
+    borderRadius: 18,
+    padding: 8,
+    marginBottom: 10,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 26px rgba(15, 23, 42, 0.05)',
+      },
+      default: {
+        shadowColor: '#0f172a',
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 2,
+      },
+    }),
   },
   pressed: {
     opacity: 0.82,

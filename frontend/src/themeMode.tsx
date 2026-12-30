@@ -95,6 +95,13 @@ export function ColorModeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+    document.documentElement.dataset.theme = mode;
+  }, [mode]);
+
   const toggleMode = useCallback(() => {
     const next: ThemeMode = mode === 'dark' ? 'light' : 'dark';
     setActivePalette(next);

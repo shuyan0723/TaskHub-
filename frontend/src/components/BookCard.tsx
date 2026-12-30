@@ -1,5 +1,5 @@
 import React, { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 
 import { BookCover } from '@/components/BookCover';
@@ -53,17 +53,30 @@ export const BookCard = memo(function BookCard({ book, onPress }: BookCardProps)
 const baseStyles = StyleSheet.create({
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: 6,
-    marginBottom: 8,
+    borderRadius: 18,
+    padding: 8,
+    marginBottom: 0,
     borderWidth: 1,
     borderColor: COLORS.border,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 26px rgba(15, 23, 42, 0.05)',
+      },
+      default: {
+        shadowColor: '#0f172a',
+        shadowOpacity: 0.08,
+        shadowRadius: 12,
+        shadowOffset: { width: 0, height: 4 },
+        elevation: 2,
+      },
+    }),
   },
   pressed: {
-    opacity: 0.82,
+    opacity: 0.86,
+    transform: [{ scale: 0.985 }],
   },
   title: {
-    marginTop: 8,
+    marginTop: 10,
     fontWeight: '700',
     color: COLORS.text,
     lineHeight: 20,
@@ -76,7 +89,7 @@ const baseStyles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
     gap: 6,
   },
   tag: {

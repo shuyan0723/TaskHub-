@@ -404,6 +404,9 @@ export default function BookshelfScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: 1280,
+    alignSelf: 'center',
     backgroundColor: COLORS.background,
   },
   header: {

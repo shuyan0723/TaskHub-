@@ -409,6 +409,9 @@ export default function BookDetailScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: 1100,
+    alignSelf: 'center',
     backgroundColor: COLORS.background,
   },
   center: {

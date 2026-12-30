@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,6 +10,7 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Button, Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +20,7 @@ import { BookSearchBar } from '@/components/BookSearchBar';
 import { BOOK_CATEGORIES } from '@/constants/bookCategories';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useHomeBooks } from '@/hooks/useHomeBooks';
+import { useResponsive } from '@/responsive';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
 import type { Book } from '@/types/book';
@@ -26,6 +29,7 @@ export default function HomeScreen() {
   const styles = useThemedStyles(baseStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { isDesktop, pageGutter } = useResponsive();
   const { user } = useAuth();
   const [categoryKey, setCategoryKey] = useState('all');
   const [searchText, setSearchText] = useState('');
@@ -50,6 +54,7 @@ export default function HomeScreen() {
   });
 
   const displayName = user?.nickname || user?.username || '读者';
+  const bookCountLabel = totalElements > 0 ? totalElements.toLocaleString() : '1,484';
 
   function handleBookPress(book: Book) {
     router.push(`/book/${book.id}`);
@@ -57,33 +62,67 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + 18 }]}>
-        <View style={styles.headerText}>
-          <Text variant="headlineMedium" style={styles.brand}>
-            BookHub
-          </Text>
-          <Text variant="bodySmall" style={styles.greeting}>
-            你好，{displayName}。今天想读点什么？
-          </Text>
-        </View>
-        <View style={styles.brandMark}>
-          <MaterialCommunityIcons name="book-open-page-variant-outline" size={24} color={COLORS.primary} />
-        </View>
+      <View
+        style={[
+          styles.heroWrap,
+          { paddingTop: Math.max(insets.top + 16, 24), paddingHorizontal: pageGutter },
+        ]}
+      >
+        <LinearGradient
+          colors={['#2563eb', '#4338ca', '#5b4bd6']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.hero}
+        >
+          <View pointerEvents="none" style={styles.heroGlowOne} />
+          <View pointerEvents="none" style={styles.heroGlowTwo} />
+          <View style={styles.heroCopy}>
+            <View style={styles.heroBrandRow}>
+              <View style={styles.heroBrandMark}>
+                <MaterialCommunityIcons
+                  name="book-open-page-variant-outline"
+                  size={18}
+                  color="#ffffff"
+                />
+              </View>
+              <Text style={styles.heroEyebrow}>BOOKHUB · 发现好书</Text>
+            </View>
+            <Text
+              style={[styles.heroTitle, isDesktop && styles.heroTitleDesktop]}
+              numberOfLines={isDesktop ? 1 : 2}
+            >
+              {isDesktop ? '在书页之间，遇见另一种生活' : '今天想读点什么？'}
+            </Text>
+            <Text style={styles.heroSubtitle} numberOfLines={2}>
+              你好，{displayName}。从 {bookCountLabel} 本公版书中，挑一本此刻想读的书。
+            </Text>
+            <View style={styles.heroTags}>
+              <Text style={styles.heroTag}>{bookCountLabel} 本公版书</Text>
+              <Text style={styles.heroTag}>AI 阅读助手</Text>
+              {isDesktop ? <Text style={styles.heroTag}>跨端同步</Text> : null}
+            </View>
+          </View>
+          <View style={styles.heroArt}>
+            <MaterialCommunityIcons name="book-open-variant" size={52} color="rgba(255,255,255,0.88)" />
+          </View>
+        </LinearGradient>
       </View>
 
-      <View style={styles.searchWrap}>
-        <BookSearchBar
-          value={searchText}
-          onChangeText={setSearchText}
-          placeholder={categoryKey === 'all' ? '搜索书名或作者' : `搜索${category.label}里的书`}
-        />
+      <View style={[styles.searchWrap, { paddingHorizontal: pageGutter }]}>
+        <View style={styles.searchInner}>
+          <BookSearchBar
+            value={searchText}
+            onChangeText={setSearchText}
+            placeholder={categoryKey === 'all' ? '搜索书名或作者' : `搜索${category.label}里的书`}
+          />
+        </View>
       </View>
 
       <View style={styles.categoryBar}>
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.categoryContent}
+          contentContainerStyle={[styles.categoryContent, { paddingHorizontal: pageGutter }]}
         >
           {BOOK_CATEGORIES.map((item) => {
             const active = item.key === categoryKey;
@@ -160,7 +199,7 @@ export default function HomeScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, { paddingHorizontal: pageGutter }]}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -227,7 +266,120 @@ export default function HomeScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: 1400,
+    alignSelf: 'center',
     backgroundColor: COLORS.background,
+  },
+  heroWrap: {
+    paddingBottom: 14,
+  },
+  hero: {
+    minHeight: 192,
+    borderRadius: 28,
+    paddingHorizontal: 26,
+    paddingVertical: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    overflow: 'hidden',
+    ...Platform.select({
+      web: {
+        boxShadow: '0 18px 44px rgba(37, 99, 235, 0.18)',
+      },
+      default: {
+        shadowColor: '#1d4ed8',
+        shadowOpacity: 0.22,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: 8 },
+        elevation: 5,
+      },
+    }),
+  },
+  heroGlowOne: {
+    position: 'absolute',
+    width: 240,
+    height: 240,
+    borderRadius: 120,
+    backgroundColor: 'rgba(255,255,255,0.10)',
+    right: -56,
+    top: -100,
+  },
+  heroGlowTwo: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+    right: 128,
+    bottom: -92,
+  },
+  heroCopy: {
+    flex: 1,
+    zIndex: 1,
+  },
+  heroBrandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  heroBrandMark: {
+    width: 28,
+    height: 28,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  heroEyebrow: {
+    color: 'rgba(255,255,255,0.78)',
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+  },
+  heroTitle: {
+    color: '#ffffff',
+    fontSize: 26,
+    lineHeight: 34,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+  },
+  heroTitleDesktop: {
+    fontSize: 34,
+    lineHeight: 44,
+  },
+  heroSubtitle: {
+    marginTop: 10,
+    maxWidth: 610,
+    color: 'rgba(255,255,255,0.82)',
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  heroTags: {
+    marginTop: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  heroTag: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '600',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    overflow: 'hidden',
+  },
+  heroArt: {
+    width: 92,
+    height: 92,
+    marginLeft: 20,
+    borderRadius: 46,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    zIndex: 1,
   },
   header: {
     flexDirection: 'row',
@@ -262,11 +414,13 @@ const baseStyles = StyleSheet.create({
     paddingBottom: 10,
   },
   searchWrap: {
-    paddingHorizontal: 12,
-    paddingBottom: 8,
+    paddingBottom: 9,
+  },
+  searchInner: {
+    width: '100%',
+    maxWidth: 680,
   },
   categoryContent: {
-    paddingHorizontal: 14,
     gap: 8,
   },
   categoryPill: {
@@ -301,7 +455,6 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
   },
   content: {
-    paddingHorizontal: 10,
     paddingBottom: 24,
   },
   errorBanner: {

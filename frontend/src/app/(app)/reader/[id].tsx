@@ -168,6 +168,7 @@ export default function ReaderScreen() {
   const params = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
+  const readingWidth = Math.min(width, 880);
   const bookId = Number(params.id);
   const contentRequestRef = useRef(0);
   const pageListRef = useRef<FlatList<string>>(null);
@@ -287,7 +288,7 @@ export default function ReaderScreen() {
   const charsPerLine = Math.max(
     isChinese ? 8 : 14,
     Math.floor(
-      (width - 44) / (isChinese ? readerFontSize : readerFontSize * 0.51),
+      (readingWidth - 44) / (isChinese ? readerFontSize : readerFontSize * 0.51),
     ),
   );
   const linesPerPage = Math.max(8, Math.floor((height - 320) / readerLineHeight));
@@ -426,16 +427,16 @@ export default function ReaderScreen() {
             return;
           }
           const x = event.nativeEvent.locationX;
-          if (x < width / 3) {
+    if (x < readingWidth / 3) {
             handlePrevPage();
-          } else if (x > (width * 2) / 3) {
+    } else if (x > (readingWidth * 2) / 3) {
             handleNextPage();
           } else {
             openMenu();
           }
         },
       }),
-    [handleNextPage, handlePrevPage, openMenu, width],
+    [handleNextPage, handlePrevPage, openMenu, readingWidth],
   );
 
   const currentChapterTitle = content?.title ?? chapters[chapterIndex]?.title ?? '正文';
@@ -567,7 +568,7 @@ export default function ReaderScreen() {
                   data={pages}
                   keyExtractor={(_, index) => String(index)}
                   renderItem={({ item }) => (
-                    <View style={[styles.page, { width }]}>
+                    <View style={[styles.page, { width: readingWidth }]}>
                       <Text
                         style={[
                           styles.text,
@@ -588,8 +589,8 @@ export default function ReaderScreen() {
                   bounces={false}
                   showsHorizontalScrollIndicator={false}
                   getItemLayout={(_, index) => ({
-                    length: width,
-                    offset: width * index,
+                    length: readingWidth,
+                    offset: readingWidth * index,
                     index,
                   })}
                   initialNumToRender={1}
@@ -972,6 +973,9 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
   },
   topMeta: {
+    width: '100%',
+    maxWidth: 880,
+    alignSelf: 'center',
     paddingHorizontal: 22,
     paddingTop: 14,
     paddingBottom: 12,
@@ -994,6 +998,9 @@ const baseStyles = StyleSheet.create({
   },
   pageList: {
     flex: 1,
+    width: '100%',
+    maxWidth: 880,
+    alignSelf: 'center',
   },
   gestureLayer: {
     position: 'absolute',
@@ -1036,6 +1043,9 @@ const baseStyles = StyleSheet.create({
     lineHeight: PAGE_LINE_HEIGHT,
   },
   bottomBar: {
+    width: '100%',
+    maxWidth: 880,
+    alignSelf: 'center',
     paddingHorizontal: 22,
     paddingTop: 8,
   },

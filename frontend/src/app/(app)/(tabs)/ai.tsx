@@ -489,6 +489,7 @@ export default function AiScreen() {
         contentContainerStyle={[
           styles.messagesContent,
           isDesktop && styles.messagesContentDesktop,
+          messages.length === 0 && styles.messagesContentEmpty,
         ]}
         keyboardShouldPersistTaps="handled"
         onContentSizeChange={() => {
@@ -503,7 +504,7 @@ export default function AiScreen() {
             </Text>
           </View>
         ) : messages.length === 0 ? (
-          <View>
+          <View style={styles.emptyState}>
             <View style={styles.welcomeCard}>
               <Text variant="titleMedium" style={styles.welcomeTitle}>
                 今天想读点什么？
@@ -659,12 +660,12 @@ const baseStyles = StyleSheet.create({
   },
   centerDesktop: {
     width: '100%',
-    maxWidth: 980,
+    maxWidth: 1120,
     alignSelf: 'center',
   },
   headerDesktop: {
     width: '100%',
-    maxWidth: 980,
+    maxWidth: 1120,
     alignSelf: 'center',
     paddingHorizontal: 0,
   },
@@ -695,9 +696,17 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 14,
   },
+  messagesContentEmpty: {
+    flexGrow: 1,
+  },
+  emptyState: {
+    flex: 1,
+    justifyContent: 'center',
+    paddingBottom: 24,
+  },
   messagesContentDesktop: {
     width: '100%',
-    maxWidth: 980,
+    maxWidth: 1120,
     alignSelf: 'center',
     paddingHorizontal: 0,
     paddingBottom: 24,
@@ -930,7 +939,7 @@ const baseStyles = StyleSheet.create({
   },
   composerDesktop: {
     width: '100%',
-    maxWidth: 980,
+    maxWidth: 1120,
     alignSelf: 'center',
     paddingHorizontal: 0,
     paddingTop: 12,

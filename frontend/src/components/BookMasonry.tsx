@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { BookCard, coverHeightFor } from '@/components/BookCard';
+import { useResponsive } from '@/responsive';
 import type { Book } from '@/types/book';
 
 interface BookMasonryProps {
@@ -9,37 +10,37 @@ interface BookMasonryProps {
   onPress: (book: Book) => void;
 }
 
+/**
+ * Responsive masonry. Mobile keeps two columns; tablets grow to three and
+ * desktop / wide screens use four or five columns with balanced heights.
+ */
 export function BookMasonry({ books, onPress }: BookMasonryProps) {
-  const { left, right } = useMemo(() => {
-    const leftColumn: Book[] = [];
-    const rightColumn: Book[] = [];
-    let leftHeight = 0;
-    let rightHeight = 0;
+  const { bookColumns, isMobile } = useResponsive();
+  const columns = useMemo(() => {
+    const buckets: Book[][] = Array.from({ length: bookColumns }, () => []);
+    const heights = Array.from({ length: bookColumns }, () => 0);
     for (const book of books) {
-      const estimatedHeight = coverHeightFor(book) + 104;
-      if (leftHeight <= rightHeight) {
-        leftColumn.push(book);
-        leftHeight += estimatedHeight;
-      } else {
-        rightColumn.push(book);
-        rightHeight += estimatedHeight;
+      let target = 0;
+      for (let index = 1; index < buckets.length; index += 1) {
+        if (heights[index] < heights[target]) {
+          target = index;
+        }
       }
+      buckets[target].push(book);
+      heights[target] += coverHeightFor(book) + 128;
     }
-    return { left: leftColumn, right: rightColumn };
-  }, [books]);
+    return buckets;
+  }, [bookColumns, books]);
 
   return (
-    <View style={styles.columns}>
-      <View style={styles.column}>
-        {left.map((book) => (
-          <BookCard key={book.id} book={book} onPress={onPress} />
-        ))}
-      </View>
-      <View style={styles.column}>
-        {right.map((book) => (
-          <BookCard key={book.id} book={book} onPress={onPress} />
-        ))}
-      </View>
+    <View style={[styles.columns, { gap: isMobile ? 8 : 16 }]}>
+      {columns.map((column, index) => (
+        <View key={`book-column-${index}`} style={[styles.column, { gap: isMobile ? 4 : 6 }]}>
+          {column.map((book) => (
+            <BookCard key={book.id} book={book} onPress={onPress} />
+          ))}
+        </View>
+      ))}
     </View>
   );
 }
@@ -47,10 +48,10 @@ export function BookMasonry({ books, onPress }: BookMasonryProps) {
 const styles = StyleSheet.create({
   columns: {
     flexDirection: 'row',
-    gap: 4,
     alignItems: 'flex-start',
   },
   column: {
     flex: 1,
+    minWidth: 0,
   },
 });

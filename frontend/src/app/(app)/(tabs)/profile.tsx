@@ -336,6 +336,9 @@ export default function ProfileScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: 1040,
+    alignSelf: 'center',
     backgroundColor: COLORS.background,
   },
   scroll: {

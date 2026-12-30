@@ -27,6 +27,7 @@ import { RewardReadingGarden } from '@/components/RewardReadingGarden';
 import { useRewardAccent } from '@/components/rewardAccent';
 import { COLORS } from '@/theme';
 import { useThemedStyles } from '@/themedStyles';
+import { useResponsive } from '@/responsive';
 import { useColorMode } from '@/themeMode';
 import type { RewardSummary, RewardTransaction } from '@/types/reward';
 import { showMessage } from '@/utils/dialogs';
@@ -74,7 +75,10 @@ export default function RewardsScreen() {
   const accent = useRewardAccent();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width: viewportWidth } = useWindowDimensions();
+  const { showSidebar, sidebarWidth } = useResponsive();
+  const availableWidth = viewportWidth - (showSidebar ? sidebarWidth : 0);
+  const pageWidth = Math.min(availableWidth, 1080);
   const [summary, setSummary] = useState<RewardSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -149,7 +153,7 @@ export default function RewardsScreen() {
     }
     const index = Math.max(0, REWARD_TABS.findIndex((item) => item.key === tab));
     setActiveTab(tab);
-    pagerRef.current?.scrollTo({ x: index * width, animated: true });
+    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
   }
 
   function handleOrderCreated() {
@@ -172,12 +176,12 @@ export default function RewardsScreen() {
         scrollEndTimer.current = null;
         const index = Math.min(
           REWARD_TABS.length - 1,
-          Math.max(0, Math.round(offsetX / Math.max(1, width))),
+          Math.max(0, Math.round(offsetX / Math.max(1, pageWidth))),
         );
         setActiveTab(REWARD_TABS[index].key);
       }, 160);
     },
-    [width],
+    [pageWidth],
   );
 
   const hasSummary = summary !== null;
@@ -187,10 +191,10 @@ export default function RewardsScreen() {
       return;
     }
     const index = Math.max(0, REWARD_TABS.findIndex((tab) => tab.key === activeTab));
-    pagerRef.current?.scrollTo({ x: index * width, animated: false });
+    pagerRef.current?.scrollTo({ x: index * pageWidth, animated: false });
     // 只在首次出现或尺寸变化时定位到当前 tab；点击/滑动由对应处理函数维护位置。
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasSummary, pagerHeight, width]);
+  }, [hasSummary, pagerHeight, pageWidth]);
 
   useEffect(() => {
     return () => {
@@ -280,7 +284,7 @@ export default function RewardsScreen() {
           onLayout={handlePagerLayout}
           style={styles.pager}
         >
-          <View style={{ width, height: pagerHeight || undefined }}>
+        <View style={{ width: pageWidth, height: pagerHeight || undefined }}>
             <ScrollView
               style={styles.pageScroll}
               contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}
@@ -485,13 +489,13 @@ export default function RewardsScreen() {
           </Card>
             </ScrollView>
           </View>
-          <View style={{ width, height: pagerHeight || undefined }}>
+          <View style={{ width: pageWidth, height: pagerHeight || undefined }}>
             <RewardMall
               coinBalance={summary.coinBalance}
               onOrderCreated={handleOrderCreated}
             />
           </View>
-          <View style={{ width, height: pagerHeight || undefined }}>
+          <View style={{ width: pageWidth, height: pagerHeight || undefined }}>
             <RewardOrders active={activeTab === 'orders'} />
           </View>
         </ScrollView>
@@ -503,6 +507,9 @@ export default function RewardsScreen() {
 const baseStyles = StyleSheet.create({
   screen: {
     flex: 1,
+    width: '100%',
+    maxWidth: 1080,
+    alignSelf: 'center',
     backgroundColor: COLORS.background,
   },
   header: {
