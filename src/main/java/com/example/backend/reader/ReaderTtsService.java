@@ -156,7 +156,7 @@ public class ReaderTtsService {
             if (encoded.isBlank()) {
                 throw new BusinessException(ErrorCode.INTERNAL_ERROR, "语音生成结果为空");
             }
-            byte[] audio = Base64.getDecoder().decode(encoded);
+            byte[] audio = decodeAudio(encoded);
             if (audio.length == 0) {
                 throw new BusinessException(ErrorCode.INTERNAL_ERROR, "语音生成结果为空");
             }
@@ -182,6 +182,32 @@ public class ReaderTtsService {
         } catch (NoSuchAlgorithmException exception) {
             return HexFormat.of().formatHex(ByteBuffer.allocate(16).putLong(System.nanoTime()).array());
         }
+    }
+
+    /**
+     * MiniMax returns the non-streaming audio payload as a hex-encoded string.
+     * Keep a Base64 fallback so the endpoint remains usable if the provider
+     * changes its encoding.
+     */
+    static byte[] decodeAudio(String encoded) {
+        String trimmed = encoded.trim();
+        if (trimmed.length() > 0 && (trimmed.length() & 1) == 0 && isHex(trimmed)) {
+            return HexFormat.of().parseHex(trimmed);
+        }
+        return Base64.getDecoder().decode(trimmed);
+    }
+
+    private static boolean isHex(String value) {
+        for (int index = 0; index < value.length(); index++) {
+            char character = value.charAt(index);
+            boolean digit = character >= '0' && character <= '9';
+            boolean lower = character >= 'a' && character <= 'f';
+            boolean upper = character >= 'A' && character <= 'F';
+            if (!digit && !lower && !upper) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static String firstNonBlank(String... values) {
