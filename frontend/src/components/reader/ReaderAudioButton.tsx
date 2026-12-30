@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { synthesizePageAudio } from '@/api/readerAudio';
 
 const AUDIO_BUTTON_BOTTOM = 92;
 
@@ -13,7 +15,172 @@ interface ReaderAudioButtonProps {
 
 type SpeechPhase = 'idle' | 'speaking' | 'paused';
 
-export function ReaderAudioButton({
+export function ReaderAudioButton(props: ReaderAudioButtonProps) {
+  return Platform.OS === 'web'
+    ? <WebReaderAudioButton {...props} />
+    : <NativeReaderAudioButton {...props} />;
+}
+
+function WebReaderAudioButton({
+  pageKey,
+  pageText,
+  language,
+}: ReaderAudioButtonProps) {
+  const insets = useSafeAreaInsets();
+  const [phase, setPhase] = useState<SpeechPhase>('idle');
+  const [loading, setLoading] = useState(false);
+  const phaseRef = useRef<SpeechPhase>('idle');
+  const activeRef = useRef(false);
+  const requestRef = useRef(0);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  const releaseAudio = useCallback(() => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.src = '';
+    }
+    audioRef.current = null;
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  }, []);
+
+  const stopAudio = useCallback(() => {
+    requestRef.current += 1;
+    releaseAudio();
+    activeRef.current = false;
+    setLoading(false);
+    setPhase('idle');
+  }, [releaseAudio]);
+
+  const startAudio = useCallback(async (text: string) => {
+    if (!text.trim()) {
+      stopAudio();
+      return;
+    }
+    const requestId = requestRef.current + 1;
+    requestRef.current = requestId;
+    releaseAudio();
+    activeRef.current = true;
+    setPhase('idle');
+    setLoading(true);
+    try {
+      const blob = await synthesizePageAudio(text, language);
+      if (requestRef.current !== requestId) {
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      objectUrlRef.current = url;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        if (audioRef.current !== audio) {
+          return;
+        }
+        activeRef.current = false;
+        setPhase('idle');
+        releaseAudio();
+      };
+      audio.onerror = () => {
+        if (audioRef.current !== audio) {
+          return;
+        }
+        activeRef.current = false;
+        setPhase('idle');
+        releaseAudio();
+      };
+      await audio.play();
+      if (requestRef.current === requestId) {
+        setPhase('speaking');
+      }
+    } catch {
+      if (requestRef.current === requestId) {
+        activeRef.current = false;
+        setPhase('idle');
+      }
+    } finally {
+      if (requestRef.current === requestId) {
+        setLoading(false);
+      }
+    }
+  }, [language, releaseAudio, stopAudio]);
+
+  useEffect(() => {
+    if (!activeRef.current) {
+      return;
+    }
+    if (phaseRef.current === 'speaking') {
+      void startAudio(pageText);
+    } else if (phaseRef.current === 'paused') {
+      stopAudio();
+    }
+  }, [pageKey, pageText, startAudio, stopAudio]);
+
+  useEffect(() => {
+    return () => {
+      requestRef.current += 1;
+      releaseAudio();
+    };
+  }, [releaseAudio]);
+
+  const togglePlayback = useCallback(() => {
+    if (loading) {
+      return;
+    }
+    const audio = audioRef.current;
+    if (phase === 'speaking' && audio) {
+      audio.pause();
+      setPhase('paused');
+      return;
+    }
+    if (phase === 'paused' && audio) {
+      void audio.play()
+        .then(() => setPhase('speaking'))
+        .catch(() => setPhase('paused'));
+      return;
+    }
+    void startAudio(pageText);
+  }, [loading, pageText, phase, startAudio]);
+
+  const accessibilityLabel = loading
+    ? '正在生成语音'
+    : phase === 'speaking'
+      ? '暂停听书'
+      : phase === 'paused'
+        ? '继续听书'
+        : '开始听书';
+
+  return (
+    <View
+      pointerEvents="box-none"
+      style={[styles.wrap, { bottom: Math.max(insets.bottom, 10) + AUDIO_BUTTON_BOTTOM }]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={togglePlayback}
+        style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color="#334155" />
+        ) : (
+          <Text style={styles.label}>听</Text>
+        )}
+      </Pressable>
+    </View>
+  );
+}
+
+function NativeReaderAudioButton({
   pageKey,
   pageText,
   language,
