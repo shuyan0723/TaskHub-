@@ -491,6 +491,7 @@ export default function RewardsScreen() {
           </View>
           <View style={{ width: pageWidth, height: pagerHeight || undefined }}>
             <RewardMall
+              active={activeTab === 'mall'}
               coinBalance={summary.coinBalance}
               onOrderCreated={handleOrderCreated}
             />
