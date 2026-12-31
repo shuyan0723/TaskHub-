@@ -159,10 +159,10 @@ const baseStyles = StyleSheet.create({
     paddingBottom: 12,
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 30px rgba(15, 23, 42, 0.06)',
+        boxShadow: '0 10px 30px rgba(43, 29, 22, 0.06)',
       },
       default: {
-        shadowColor: '#0f172a',
+        shadowColor: '#2b1d16',
         shadowOpacity: 0.1,
         shadowRadius: 16,
         shadowOffset: { width: 0, height: 5 },
@@ -204,7 +204,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#f1f5f9',
+    backgroundColor: '#f7efe5',
   },
   newChatButton: {
     marginBottom: 15,
@@ -249,8 +249,8 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
   },
   itemActive: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    backgroundColor: '#fff7ed',
+    borderColor: '#fed7aa',
   },
   itemHeader: {
     flexDirection: 'row',

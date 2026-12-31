@@ -66,7 +66,7 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
         style={[styles.brandRow, compact && styles.brandRowCompact]}
       >
         <LinearGradient
-          colors={isDark ? ['#2563eb', '#4338ca'] : ['#3b82f6', '#4f46e5']}
+          colors={isDark ? ['#b45309', '#b45309'] : ['#d97706', '#c2410c']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.brandMark}
@@ -105,7 +105,7 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
                 styles.navItem,
                 compact && styles.navItemCompact,
                 active && {
-                  backgroundColor: isDark ? '#172554' : '#eff6ff',
+                  backgroundColor: isDark ? '#3a2212' : '#fff7ed',
                 },
                 pressed && styles.pressed,
               ]}
@@ -138,7 +138,7 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
           style={[
             styles.sidebarNote,
             {
-              backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+              backgroundColor: isDark ? '#2b1d16' : '#fbf6ef',
               borderColor: colors.border,
             },
           ]}
@@ -159,7 +159,7 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
           compact && styles.themeButtonCompact,
           {
             borderColor: colors.border,
-            backgroundColor: isDark ? '#111827' : '#ffffff',
+            backgroundColor: isDark ? '#2b1d16' : '#ffffff',
           },
           pressed && styles.pressed,
         ]}
@@ -184,7 +184,7 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
           styles.userCard,
           compact && styles.userCardCompact,
           {
-            backgroundColor: isDark ? '#0f172a' : '#f8fafc',
+            backgroundColor: isDark ? '#2b1d16' : '#fbf6ef',
             borderColor: colors.border,
           },
           pressed && styles.pressed,
@@ -193,10 +193,10 @@ function Sidebar({ compact, width }: { compact: boolean; width: number }) {
         <View
           style={[
             styles.avatar,
-            { backgroundColor: isDark ? '#1e3a8a' : '#dbeafe' },
+            { backgroundColor: isDark ? '#7c2d12' : '#ffedd5' },
           ]}
         >
-          <Text style={[styles.avatarText, { color: isDark ? '#bfdbfe' : '#2563eb' }]}>
+          <Text style={[styles.avatarText, { color: isDark ? '#fed7aa' : '#b45309' }]}>
             {initial}
           </Text>
         </View>
@@ -254,7 +254,7 @@ function BottomTabBar() {
             <View
               style={[
                 styles.tabIconWrap,
-                active && { backgroundColor: isDark ? '#172554' : '#eff6ff' },
+                active && { backgroundColor: isDark ? '#3a2212' : '#fff7ed' },
               ]}
             >
               <MaterialCommunityIcons name={item.icon} size={21} color={color} />

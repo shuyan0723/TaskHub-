@@ -511,7 +511,7 @@ const baseStyles = StyleSheet.create({
     marginTop: 8,
   },
   statusChip: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#f8efe3',
   },
   progressLabel: {
     flex: 1,
@@ -539,7 +539,7 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
   },
   statusOptionActive: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
     borderColor: COLORS.primary,
   },
   statusOptionPressed: {
@@ -570,7 +570,7 @@ const baseStyles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(43, 29, 22, 0.45)',
   },
   modalCard: {
     width: '100%',

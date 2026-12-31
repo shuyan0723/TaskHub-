@@ -207,13 +207,13 @@ export default function HomeScreen() {
         style={[
           styles.heroWrap,
           {
-            paddingTop: Math.max(insets.top + (isMobile ? 10 : 14), isMobile ? 16 : 20),
+            paddingTop: Math.max(insets.top + (isMobile ? 6 : 8), isMobile ? 10 : 12),
             paddingHorizontal: pageGutter,
           },
         ]}
       >
         <LinearGradient
-          colors={['#2563eb', '#4338ca', '#5b4bd6']}
+          colors={['#d97706', '#b45309', '#7c2d12']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={[
@@ -225,27 +225,17 @@ export default function HomeScreen() {
           <View pointerEvents="none" style={styles.heroGlowOne} />
           <View pointerEvents="none" style={styles.heroGlowTwo} />
           <View style={styles.heroCopy}>
-            <View style={styles.heroBrandRow}>
-              <View style={styles.heroBrandMark}>
-                <MaterialCommunityIcons
-                  name="book-open-page-variant-outline"
-                  size={15}
-                  color="#ffffff"
-                />
-              </View>
-              <Text style={styles.heroEyebrow}>BOOKHUB · 发现好书</Text>
-            </View>
             <Text
               style={[
                 styles.heroTitle,
                 isDesktop && styles.heroTitleDesktop,
                 isMobile && styles.heroTitleMobile,
               ]}
-              numberOfLines={isDesktop ? 1 : 2}
+              numberOfLines={1}
             >
               {isDesktop ? '在书页之间，遇见另一种生活' : '今天想读点什么？'}
             </Text>
-            <Text style={styles.heroSubtitle} numberOfLines={2}>
+            <Text style={styles.heroSubtitle} numberOfLines={1}>
               {isMobile
                 ? `你好，${displayName}。挑一本此刻想读的书。`
                 : `你好，${displayName}。从 ${bookCountLabel} 本公版书中，挑一本此刻想读的书。`}
@@ -253,7 +243,7 @@ export default function HomeScreen() {
           </View>
           {!isMobile ? (
             <View style={styles.heroArt}>
-              <MaterialCommunityIcons name="book-open-variant" size={40} color="rgba(255,255,255,0.88)" />
+              <MaterialCommunityIcons name="book-open-variant" size={28} color="rgba(255,255,255,0.88)" />
             </View>
           ) : null}
         </LinearGradient>
@@ -307,21 +297,21 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   heroWrap: {
-    paddingBottom: 10,
+    paddingBottom: 8,
   },
   hero: {
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 18,
+    borderRadius: 18,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     overflow: 'hidden',
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 28px rgba(37, 99, 235, 0.14)',
+        boxShadow: '0 10px 28px rgba(180, 83, 9, 0.14)',
       },
       default: {
-        shadowColor: '#1d4ed8',
+        shadowColor: '#9a3412',
         shadowOpacity: 0.18,
         shadowRadius: 14,
         shadowOffset: { width: 0, height: 5 },
@@ -330,13 +320,13 @@ const baseStyles = StyleSheet.create({
     }),
   },
   heroMobile: {
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
   },
   heroDesktop: {
-    paddingHorizontal: 26,
-    paddingVertical: 18,
+    paddingHorizontal: 22,
+    paddingVertical: 10,
   },
   heroGlowOne: {
     position: 'absolute',
@@ -360,53 +350,33 @@ const baseStyles = StyleSheet.create({
     flex: 1,
     zIndex: 1,
   },
-  heroBrandRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  heroBrandMark: {
-    width: 24,
-    height: 24,
-    borderRadius: 8,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.16)',
-  },
-  heroEyebrow: {
-    color: 'rgba(255,255,255,0.78)',
-    fontSize: 10.5,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
   heroTitle: {
     color: '#ffffff',
-    fontSize: 26,
-    lineHeight: 34,
+    fontSize: 22,
+    lineHeight: 28,
     fontWeight: '800',
     letterSpacing: -0.4,
   },
   heroTitleDesktop: {
-    fontSize: 28,
-    lineHeight: 36,
+    fontSize: 24,
+    lineHeight: 30,
   },
   heroTitleMobile: {
-    fontSize: 22,
-    lineHeight: 29,
+    fontSize: 18,
+    lineHeight: 24,
   },
   heroSubtitle: {
-    marginTop: 4,
-    maxWidth: 520,
+    marginTop: 2,
+    maxWidth: 620,
     color: 'rgba(255,255,255,0.82)',
-    fontSize: 12.5,
-    lineHeight: 18,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
   heroArt: {
-    width: 68,
-    height: 68,
-    marginLeft: 18,
-    borderRadius: 34,
+    width: 48,
+    height: 48,
+    marginLeft: 14,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.12)',
@@ -432,10 +402,10 @@ const baseStyles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     ...Platform.select({
       web: {
-        boxShadow: '0 10px 28px rgba(15, 23, 42, 0.05)',
+        boxShadow: '0 10px 28px rgba(43, 29, 22, 0.05)',
       },
       default: {
-        shadowColor: '#0f172a',
+        shadowColor: '#2b1d16',
         shadowOpacity: 0.08,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 4 },
@@ -497,7 +467,7 @@ const baseStyles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 16,
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
     alignItems: 'center',
     justifyContent: 'center',
   },

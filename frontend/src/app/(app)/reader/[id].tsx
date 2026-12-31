@@ -48,11 +48,11 @@ interface ReaderPalette {
 }
 
 const READER_PALETTES = {
-  dayCool: { background: '#f5f8fc', text: '#1f2937' },
-  dayNeutral: { background: PAPER_BACKGROUND, text: '#1f2937' },
+  dayCool: { background: '#fffbf5', text: '#3b2a1e' },
+  dayNeutral: { background: PAPER_BACKGROUND, text: '#3b2a1e' },
   dayWarm: { background: '#f5ead2', text: '#3b2f1f' },
-  nightCool: { background: '#111827', text: '#e2e8f0' },
-  nightNeutral: { background: '#18181b', text: '#f1f5f9' },
+  nightCool: { background: '#2b1d16', text: '#eadccf' },
+  nightNeutral: { background: '#18181b', text: '#f7efe5' },
   nightWarm: { background: '#1f1813', text: '#f0e6d2' },
 } as const;
 
@@ -969,7 +969,7 @@ const baseStyles = StyleSheet.create({
   errorText: {
     marginTop: 8,
     marginBottom: 18,
-    color: '#64748b',
+    color: '#8a6a55',
     textAlign: 'center',
   },
   topMeta: {
@@ -985,13 +985,13 @@ const baseStyles = StyleSheet.create({
     marginBottom: 8,
   },
   chapterTitle: {
-    color: '#1f2937',
+    color: '#3b2a1e',
     fontWeight: '700',
     lineHeight: 30,
   },
   chapterMeta: {
     marginTop: 6,
-    color: '#94a3b8',
+    color: '#b59b86',
   },
   body: {
     flex: 1,
@@ -1038,7 +1038,7 @@ const baseStyles = StyleSheet.create({
     textAlign: 'center',
   },
   text: {
-    color: '#1f2937',
+    color: '#3b2a1e',
     fontSize: 18,
     lineHeight: PAGE_LINE_HEIGHT,
   },
@@ -1060,7 +1060,7 @@ const baseStyles = StyleSheet.create({
   },
   navIndex: {
     minWidth: 86,
-    color: '#64748b',
+    color: '#8a6a55',
     fontSize: 13,
     textAlign: 'center',
   },
@@ -1074,7 +1074,7 @@ const baseStyles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(43, 29, 22, 0.45)',
   },
   sheetWrap: {
     paddingHorizontal: 16,
@@ -1123,7 +1123,7 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#f8efe3',
   },
   menuText: {
     flex: 1,
@@ -1199,11 +1199,11 @@ const baseStyles = StyleSheet.create({
     borderRadius: 12,
   },
   chapterRowActive: {
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#f8efe3',
   },
   chapterNumber: {
     width: 26,
-    color: '#94a3b8',
+    color: '#b59b86',
     fontSize: 12,
     textAlign: 'right',
   },

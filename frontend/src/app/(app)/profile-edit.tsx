@@ -325,7 +325,7 @@ export default function ProfileEditScreen() {
                     ]}
                   >
                     <View style={styles.avatarOptionIcon}>
-                      <MaterialCommunityIcons name="image-outline" size={22} color="#2563eb" />
+                      <MaterialCommunityIcons name="image-outline" size={22} color="#b45309" />
                     </View>
                     <View style={styles.avatarOptionText}>
                       <Text style={styles.avatarOptionTitle}>上传头像</Text>
@@ -348,7 +348,7 @@ export default function ProfileEditScreen() {
                     ]}
                   >
                     <View style={[styles.avatarOptionIcon, styles.avatarAiIcon]}>
-                      <MaterialCommunityIcons name="creation" size={22} color="#7c3aed" />
+                      <MaterialCommunityIcons name="creation" size={22} color="#b45309" />
                     </View>
                     <View style={styles.avatarOptionText}>
                       <Text style={styles.avatarOptionTitle}>AI 生成头像</Text>
@@ -542,10 +542,10 @@ const baseStyles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   avatar: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   avatarLabel: {
     color: COLORS.primary,
@@ -582,7 +582,7 @@ const baseStyles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     paddingHorizontal: 20,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(43, 29, 22, 0.45)',
   },
   avatarMenuCard: {
     backgroundColor: COLORS.surface,
@@ -628,11 +628,11 @@ const baseStyles = StyleSheet.create({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     marginRight: 12,
   },
   avatarAiIcon: {
-    backgroundColor: '#f5f3ff',
+    backgroundColor: '#fff4e8',
   },
   avatarOptionText: {
     flex: 1,
@@ -682,9 +682,9 @@ const baseStyles = StyleSheet.create({
     marginTop: 10,
     padding: 12,
     borderRadius: 12,
-    backgroundColor: '#f5f3ff',
+    backgroundColor: '#fff4e8',
     borderWidth: 1,
-    borderColor: '#ede9fe',
+    borderColor: '#ffe5d2',
   },
   promptExampleHeader: {
     flexDirection: 'row',
@@ -693,7 +693,7 @@ const baseStyles = StyleSheet.create({
     marginBottom: 6,
   },
   promptExampleLabel: {
-    color: '#6d28d9',
+    color: '#9a3412',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -701,15 +701,15 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
-    backgroundColor: '#ede9fe',
+    backgroundColor: '#ffe5d2',
   },
   promptExampleFill: {
-    color: '#6d28d9',
+    color: '#9a3412',
     fontSize: 11,
     fontWeight: '600',
   },
   promptExampleText: {
-    color: '#475569',
+    color: '#6b5140',
     fontSize: 12,
     lineHeight: 18,
   },
@@ -730,7 +730,7 @@ const baseStyles = StyleSheet.create({
     height: 132,
     borderRadius: 66,
     overflow: 'hidden',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   previewAvatarImage: {
     width: '100%',
@@ -744,7 +744,7 @@ const baseStyles = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: 'rgba(43, 29, 22, 0.35)',
   },
   previewTitle: {
     marginTop: 12,
@@ -782,7 +782,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     marginRight: 12,
   },
   switchText: {

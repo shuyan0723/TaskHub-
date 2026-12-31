@@ -119,7 +119,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     marginRight: 10,
   },
   title: {
@@ -128,7 +128,7 @@ const baseStyles = StyleSheet.create({
   },
   body: {
     marginTop: 10,
-    color: '#475569',
+    color: '#6b5140',
     lineHeight: 21,
   },
 });

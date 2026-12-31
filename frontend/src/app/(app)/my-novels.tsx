@@ -392,7 +392,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   summaryStats: {
     flexDirection: 'row',
@@ -427,7 +427,7 @@ const baseStyles = StyleSheet.create({
   },
   tabActive: {
     borderColor: COLORS.primary,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   tabText: {
     color: COLORS.textMuted,

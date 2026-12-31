@@ -14,25 +14,25 @@ export interface AppColors {
 }
 
 export const lightColors: AppColors = {
-  background: '#f3f6fb',
+  background: '#fbf6ee',
   surface: '#ffffff',
-  primary: '#2563eb',
-  header: '#2563eb',
+  primary: '#b45309',
+  header: '#b45309',
   danger: '#dc2626',
-  text: '#0f172a',
-  textMuted: '#64748b',
-  border: '#e2e8f0',
+  text: '#2b1d16',
+  textMuted: '#8a6a55',
+  border: '#eadccf',
 };
 
 export const darkColors: AppColors = {
-  background: '#0b1120',
-  surface: '#111827',
-  primary: '#60a5fa',
-  header: '#1e293b',
+  background: '#17110e',
+  surface: '#221a15',
+  primary: '#fbbf24',
+  header: '#7c2d12',
   danger: '#f87171',
-  text: '#f8fafc',
-  textMuted: '#94a3b8',
-  border: '#334155',
+  text: '#fbf1e6',
+  textMuted: '#c6ab97',
+  border: '#3e3027',
 };
 
 let activeMode: ThemeMode = 'light';
@@ -90,16 +90,16 @@ export function createPaperTheme(mode: ThemeMode): MD3Theme {
     colors: {
       ...base.colors,
       primary: palette.primary,
-      onPrimary: '#ffffff',
-      primaryContainer: mode === 'dark' ? '#1e3a8a' : '#dbeafe',
-      onPrimaryContainer: mode === 'dark' ? '#dbeafe' : '#1e3a8a',
-      secondary: mode === 'dark' ? '#a78bfa' : '#7c3aed',
-      onSecondary: '#ffffff',
+      onPrimary: mode === 'dark' ? '#2b1d16' : '#ffffff',
+      primaryContainer: mode === 'dark' ? '#4a2a18' : '#ffedd5',
+      onPrimaryContainer: mode === 'dark' ? '#fed7aa' : '#7c2d12',
+      secondary: mode === 'dark' ? '#fbbf24' : '#c2410c',
+      onSecondary: mode === 'dark' ? '#2b1d16' : '#ffffff',
       background: palette.background,
       onBackground: palette.text,
       surface: palette.surface,
       onSurface: palette.text,
-      surfaceVariant: mode === 'dark' ? '#1e293b' : '#eef2ff',
+      surfaceVariant: mode === 'dark' ? '#33261e' : '#f6ebdd',
       onSurfaceVariant: palette.textMuted,
       outline: palette.border,
       outlineVariant: palette.border,

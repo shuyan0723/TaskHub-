@@ -269,7 +269,7 @@ const baseStyles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(43, 29, 22, 0.45)',
   },
   sheetWrap: {
     paddingHorizontal: 12,
@@ -343,7 +343,7 @@ const baseStyles = StyleSheet.create({
   },
   chipActive: {
     borderColor: COLORS.primary,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   chipText: {
     color: COLORS.textMuted,

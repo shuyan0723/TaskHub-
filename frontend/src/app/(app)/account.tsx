@@ -61,7 +61,7 @@ export default function AccountScreen() {
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}
             >
               <View style={styles.rowIcon}>
-                <MaterialCommunityIcons name="post-outline" size={22} color="#2563eb" />
+                <MaterialCommunityIcons name="post-outline" size={22} color="#b45309" />
               </View>
               <Text style={styles.rowTitle}>我的帖子</Text>
               <MaterialCommunityIcons name="chevron-right" size={22} color={COLORS.textMuted} />
@@ -123,10 +123,10 @@ const baseStyles = StyleSheet.create({
     borderRadius: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   avatarText: {
-    color: '#2563eb',
+    color: '#b45309',
     fontSize: 26,
     fontWeight: '700',
   },
@@ -160,7 +160,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     marginRight: 12,
   },
   logoutIcon: {

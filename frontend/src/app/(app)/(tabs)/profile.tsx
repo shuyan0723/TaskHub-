@@ -21,8 +21,8 @@ const GRID_ITEMS = [
     label: '我的书架',
     icon: 'bookshelf',
     route: '/bookshelf',
-    color: '#2563eb',
-    tint: '#dbeafe',
+    color: '#b45309',
+    tint: '#ffedd5',
   },
   {
     key: 'coins',
@@ -53,16 +53,16 @@ const GRID_ITEMS = [
     label: '我的小说',
     icon: 'notebook-edit-outline',
     route: '/my-novels',
-    color: '#7c3aed',
-    tint: '#ede9fe',
+    color: '#b45309',
+    tint: '#ffe5d2',
   },
   {
     key: 'home',
     label: '发现好书',
     icon: 'book-open-page-variant-outline',
     route: '/',
-    color: '#0e7490',
-    tint: '#cffafe',
+    color: '#a16207',
+    tint: '#fef3c7',
   },
   {
     key: 'history',
@@ -77,16 +77,16 @@ const GRID_ITEMS = [
     label: '趣味测试',
     icon: 'puzzle-outline',
     route: '/fun-tests',
-    color: '#475569',
-    tint: '#e2e8f0',
+    color: '#6b5140',
+    tint: '#eadccf',
   },
   {
     key: 'about',
     label: '关于 BookHub',
     icon: 'information-outline',
     route: '/about',
-    color: '#4338ca',
-    tint: '#e0e7ff',
+    color: '#b45309',
+    tint: '#fde7d0',
   },
 ] as const;
 
@@ -321,7 +321,7 @@ export default function ProfileScreen() {
         ]}
       >
         <LinearGradient
-          colors={isDark ? ['#3b82f6', '#6366f1'] : ['#2563eb', '#4f46e5']}
+          colors={isDark ? ['#d97706', '#d97706'] : ['#b45309', '#c2410c']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.postFabGradient}
@@ -357,8 +357,8 @@ const baseStyles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2563eb',
-    shadowColor: '#1d4ed8',
+    backgroundColor: '#b45309',
+    shadowColor: '#9a3412',
     shadowOpacity: 0.3,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
@@ -415,7 +415,7 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   editPillText: {
     color: COLORS.primary,
@@ -428,13 +428,13 @@ const baseStyles = StyleSheet.create({
     top: 18,
   },
   avatar: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   avatarImage: {
     width: 86,
     height: 86,
     borderRadius: 43,
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   avatarLabel: {
     color: COLORS.primary,
@@ -451,7 +451,7 @@ const baseStyles = StyleSheet.create({
   },
   bio: {
     marginTop: 10,
-    color: '#475569',
+    color: '#6b5140',
     textAlign: 'center',
     lineHeight: 20,
   },
@@ -528,7 +528,7 @@ const baseStyles = StyleSheet.create({
     borderBottomColor: COLORS.border,
   },
   gridItemPressed: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#fbf6ef',
   },
   gridIcon: {
     width: 46,

@@ -193,7 +193,7 @@ const baseStyles = StyleSheet.create({
   },
   body: {
     marginTop: 12,
-    color: '#475569',
+    color: '#6b5140',
     lineHeight: 23,
   },
 });

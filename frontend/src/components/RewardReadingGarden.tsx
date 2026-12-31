@@ -36,7 +36,7 @@ const FINAL_PLANTS: { icon: IconName; light: string; dark: string; size: number 
   { icon: 'flower-poppy', light: '#ec4899', dark: '#f9a8d4', size: 38 },
   { icon: 'flower-tulip', light: '#f59e0b', dark: '#fcd34d', size: 44 },
   { icon: 'tree', light: '#16a34a', dark: '#4ade80', size: 58 },
-  { icon: 'pine-tree', light: '#0d9488', dark: '#5eead4', size: 58 },
+  { icon: 'pine-tree', light: '#d97706', dark: '#fbbf24', size: 58 },
 ];
 
 const OUTLINE_PLANTS: { icon: IconName; size: number }[] = [
@@ -69,7 +69,7 @@ function getPlantAppearance(index: number, progress: number, isDark: boolean): P
     };
   }
   if (progress <= 0) {
-    return { icon: 'seed-outline', color: isDark ? '#94a3b8' : '#64748b', size: 22 };
+    return { icon: 'seed-outline', color: isDark ? '#b59b86' : '#8a6a55', size: 22 };
   }
   if (progress < 0.4) {
     return { icon: 'sprout', color: isDark ? '#86efac' : '#22c55e', size: 30 };
@@ -192,11 +192,11 @@ export function RewardReadingGarden({
     : 0;
 
   const sceneColors = isDark
-    ? (['#0f2a33', '#0f2a24', '#111827'] as const)
-    : (['#dff6ff', '#e9fbef', '#f8fffb'] as const);
+    ? (['#2f2218', '#2f2618', '#2b1d16'] as const)
+    : (['#fff3e2', '#ffe9ce', '#fde0bb'] as const);
   const progressColors = isDark
-    ? (['#4ade80', '#2dd4bf'] as const)
-    : (['#34d399', '#14b8a6'] as const);
+    ? (['#fbbf24', '#fb923c'] as const)
+    : (['#f59e0b', '#d97706'] as const);
 
   const butterflyStyle = {
     transform: [
@@ -224,7 +224,7 @@ export function RewardReadingGarden({
               <MaterialCommunityIcons
                 name="book-open-page-variant-outline"
                 size={17}
-                color={isDark ? '#34d399' : '#059669'}
+                color={isDark ? '#fbbf24' : '#d97706'}
               />
             </View>
             <Text variant="titleMedium" style={styles.title}>
@@ -235,7 +235,7 @@ export function RewardReadingGarden({
             <MaterialCommunityIcons
               name="clock-outline"
               size={13}
-              color={isDark ? '#34d399' : '#047857'}
+              color={isDark ? '#fbbf24' : '#b45309'}
             />
             <Text style={styles.timeText}>{formatDuration(summary.todayReadingSeconds)}</Text>
           </View>
@@ -245,7 +245,7 @@ export function RewardReadingGarden({
           <MaterialCommunityIcons
             name="sprout"
             size={15}
-            color={isDark ? '#4ade80' : '#16a34a'}
+            color={isDark ? '#fbbf24' : '#d97706'}
           />
           <Text style={styles.hintText}>{hint}</Text>
         </View>
@@ -276,19 +276,19 @@ export function RewardReadingGarden({
           <MaterialCommunityIcons
             name="cloud"
             size={34}
-            color={isDark ? '#334155' : '#ffffff'}
+            color={isDark ? '#4d3a2c' : '#ffffff'}
             style={styles.cloud}
           />
           <View
             style={[
               styles.hillBack,
-              { backgroundColor: isDark ? 'rgba(20,83,45,0.85)' : '#c6f1dc' },
+              { backgroundColor: isDark ? 'rgba(120,83,45,0.85)' : '#d9b382' },
             ]}
           />
           <View
             style={[
               styles.hillFront,
-              { backgroundColor: isDark ? 'rgba(22,101,52,0.85)' : '#a5e5bf' },
+              { backgroundColor: isDark ? 'rgba(146,98,54,0.85)' : '#c79a63' },
             ]}
           />
           <View style={styles.plantRow}>
@@ -395,7 +395,7 @@ const baseStyles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 9,
-    backgroundColor: '#ecfdf5',
+    backgroundColor: '#fff4e2',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -410,10 +410,10 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#d1fae5',
+    backgroundColor: '#ffedd5',
   },
   timeText: {
-    color: '#047857',
+    color: '#b45309',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -434,7 +434,7 @@ const baseStyles = StyleSheet.create({
     marginTop: 10,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#d1fae5',
+    borderColor: '#f3d5b0',
     overflow: 'hidden',
   },
   sun: {
@@ -520,7 +520,7 @@ const baseStyles = StyleSheet.create({
     height: 8,
     marginTop: 8,
     borderRadius: 8,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#eadccf',
     overflow: 'hidden',
   },
   progressFill: {

@@ -155,7 +155,7 @@ export default function EarnCenterScreen() {
                     <MaterialCommunityIcons
                       name={day.checked ? 'check-circle' : 'circle-outline'}
                       size={20}
-                      color={day.checked ? '#059669' : '#cbd5e1'}
+                      color={day.checked ? '#059669' : '#d8c4b2'}
                     />
                     <Text style={styles.dayReward}>+{day.reward}</Text>
                   </View>
@@ -182,8 +182,8 @@ export default function EarnCenterScreen() {
                 其他赚钱方法
               </Text>
               <View style={styles.methodRow}>
-                <View style={[styles.methodIcon, { backgroundColor: '#dbeafe' }]}>
-                  <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#2563eb" />
+                <View style={[styles.methodIcon, { backgroundColor: '#ffedd5' }]}>
+                  <MaterialCommunityIcons name="book-open-page-variant-outline" size={20} color="#b45309" />
                 </View>
                 <View style={styles.methodText}>
                   <Text style={styles.methodTitle}>阅读赚金币</Text>
@@ -274,7 +274,7 @@ const baseStyles = StyleSheet.create({
     paddingTop: 14,
   },
   balanceCard: {
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#9a3412',
     borderRadius: 22,
     padding: 20,
     marginBottom: 14,
@@ -286,7 +286,7 @@ const baseStyles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   balanceLabel: {
-    color: '#dbeafe',
+    color: '#ffedd5',
     fontSize: 14,
   },
   balanceValue: {
@@ -325,13 +325,13 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 8,
     borderRadius: 10,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#fbf6ef',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#eadccf',
   },
   dayBoxToday: {
-    borderColor: '#93c5fd',
-    backgroundColor: '#eff6ff',
+    borderColor: '#f6c9a0',
+    backgroundColor: '#fff7ed',
   },
   dayLabel: {
     color: COLORS.textMuted,
@@ -374,7 +374,7 @@ const baseStyles = StyleSheet.create({
   },
   ruleText: {
     marginTop: 8,
-    color: '#475569',
+    color: '#6b5140',
     fontSize: 13,
   },
   errorBanner: {

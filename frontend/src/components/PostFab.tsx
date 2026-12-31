@@ -28,7 +28,7 @@ export function PostFab() {
       ]}
     >
       <LinearGradient
-        colors={isDark ? ['#3b82f6', '#6366f1'] : ['#2563eb', '#4f46e5']}
+        colors={isDark ? ['#d97706', '#d97706'] : ['#b45309', '#c2410c']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.gradient}
@@ -47,8 +47,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#2563eb',
-    shadowColor: '#1d4ed8',
+    backgroundColor: '#b45309',
+    shadowColor: '#9a3412',
     shadowOpacity: 0.3,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },

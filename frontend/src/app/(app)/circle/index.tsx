@@ -24,12 +24,12 @@ import { getErrorMessage } from '@/utils/error';
 const PAGE_SIZE = 20;
 
 const POST_PALETTES: [string, string][] = [
-  ['#7dd3fc', '#c4b5fd'],
-  ['#5eead4', '#7dd3fc'],
+  ['#fbbf24', '#fde3c8'],
+  ['#f59e0b', '#fcd34d'],
   ['#fdba74', '#f9a8d4'],
-  ['#a5b4fc', '#67e8f9'],
-  ['#6ee7b7', '#5eead4'],
-  ['#d8b4fe', '#f9a8d4'],
+  ['#f6cfa5', '#fb923c'],
+  ['#fcd34d', '#fdba74'],
+  ['#fcd9b6', '#f9a8d4'],
 ];
 
 function coverHeightFor(post: CirclePost): number {
@@ -296,7 +296,7 @@ function CirclePostCard({ post, onPress }: { post: CirclePost; onPress: () => vo
         <MaterialCommunityIcons
           name="book-open-page-variant-outline"
           size={72}
-          color="rgba(15,23,42,0.08)"
+          color="rgba(43,29,22,0.08)"
           style={styles.coverIcon}
         />
         <View style={styles.coverTag}>
@@ -368,7 +368,7 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 12,
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   composerTextWrap: {
     flex: 1,
@@ -448,12 +448,12 @@ const baseStyles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.55)',
   },
   coverTagText: {
-    color: '#1e293b',
+    color: '#3a2a20',
     fontSize: 10,
     fontWeight: '700',
   },
   coverTitle: {
-    color: '#1e293b',
+    color: '#3a2a20',
     fontSize: 17,
     fontWeight: '800',
     lineHeight: 23,

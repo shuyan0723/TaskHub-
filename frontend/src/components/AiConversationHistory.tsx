@@ -204,7 +204,7 @@ export function AiConversationHistory({
 const baseStyles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: 'rgba(43, 29, 22, 0.35)',
   },
   drawer: {
     position: 'absolute',
@@ -276,13 +276,13 @@ const baseStyles = StyleSheet.create({
     padding: 11,
     marginBottom: 8,
     borderRadius: 13,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#fbf6ef',
     borderWidth: 1,
     borderColor: COLORS.border,
   },
   itemActive: {
-    backgroundColor: '#eff6ff',
-    borderColor: '#bfdbfe',
+    backgroundColor: '#fff7ed',
+    borderColor: '#fed7aa',
   },
   pressed: {
     opacity: 0.8,

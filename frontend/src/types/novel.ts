@@ -93,13 +93,13 @@ export interface NovelCoverTheme {
 }
 
 export const NOVEL_COVER_THEMES: NovelCoverTheme[] = [
-  { key: 'blue', label: '星夜蓝', colors: ['#2563eb', '#1e3a8a'] },
-  { key: 'purple', label: '暮光紫', colors: ['#7c3aed', '#4c1d95'] },
-  { key: 'emerald', label: '森林绿', colors: ['#059669', '#064e3b'] },
+  { key: 'blue', label: '暖琥珀', colors: ['#b45309', '#7c2d12'] },
+  { key: 'purple', label: '赤陶', colors: ['#c2410c', '#7c2d12'] },
+  { key: 'emerald', label: '橄榄绿', colors: ['#4d7c0f', '#365314'] },
   { key: 'amber', label: '暖阳橙', colors: ['#d97706', '#7c2d12'] },
   { key: 'rose', label: '玫瑰红', colors: ['#e11d48', '#881337'] },
-  { key: 'cyan', label: '晴空青', colors: ['#0891b2', '#164e63'] },
-  { key: 'slate', label: '墨色灰', colors: ['#475569', '#1e293b'] },
+  { key: 'cyan', label: '麦浪金', colors: ['#d97706', '#92400e'] },
+  { key: 'slate', label: '暖墨褐', colors: ['#5b4336', '#2b1d16'] },
 ];
 
 export function getNovelCoverColors(key: string | null | undefined): [string, string] {

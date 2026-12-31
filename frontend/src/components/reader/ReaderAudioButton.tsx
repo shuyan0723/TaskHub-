@@ -171,7 +171,7 @@ function WebReaderAudioButton({
         style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
       >
         {loading ? (
-          <ActivityIndicator size="small" color="#334155" />
+          <ActivityIndicator size="small" color="#4d3a2c" />
         ) : (
           <Text style={styles.label}>听</Text>
         )}
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#e5e7eb',
+    backgroundColor: '#eadfd3',
     shadowColor: '#000000',
     shadowOpacity: 0.22,
     shadowRadius: 8,
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
     opacity: 0.78,
   },
   label: {
-    color: '#334155',
+    color: '#4d3a2c',
     fontSize: 22,
     fontWeight: '700',
   },

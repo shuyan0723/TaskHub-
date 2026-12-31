@@ -15,22 +15,22 @@ export function useRewardAccent(): RewardAccent {
   const { isDark } = useColorMode();
   if (isDark) {
     return {
-      primary: '#0f766e',
+      primary: '#b45309',
       onPrimary: '#ffffff',
-      link: '#5eead4',
-      soft: '#123a30',
-      onSoft: '#5eead4',
+      link: '#fbbf24',
+      soft: '#3a2415',
+      onSoft: '#fdba74',
       gold: '#fbbf24',
       goldSoft: '#3b2f12',
       onGoldSoft: '#fbbf24',
     };
   }
   return {
-    primary: '#0f766e',
+    primary: '#b45309',
     onPrimary: '#ffffff',
-    link: '#0f766e',
-    soft: '#d1fae5',
-    onSoft: '#065f46',
+    link: '#b45309',
+    soft: '#ffedd5',
+    onSoft: '#7c2d12',
     gold: '#b45309',
     goldSoft: '#fef3c7',
     onGoldSoft: '#92400e',

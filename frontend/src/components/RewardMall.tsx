@@ -903,7 +903,7 @@ const baseStyles = StyleSheet.create({
     width: 76,
     height: 76,
     borderRadius: 14,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#eadccf',
   },
   cartInfo: {
     flex: 1,
@@ -1060,7 +1060,7 @@ const baseStyles = StyleSheet.create({
   },
   productImage: {
     width: '100%',
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#eadccf',
   },
   categoryPill: {
     position: 'absolute',
@@ -1109,7 +1109,7 @@ const baseStyles = StyleSheet.create({
   },
   checkoutHero: {
     height: 190,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#eadccf',
   },
   checkoutImage: {
     width: '100%',

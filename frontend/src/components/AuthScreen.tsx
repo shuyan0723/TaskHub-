@@ -41,7 +41,7 @@ export function AuthScreen({ title, subtitle, children }: AuthScreenProps) {
         >
           {isDesktop ? (
             <LinearGradient
-              colors={['#1d4ed8', '#4338ca', '#5b4bd6']}
+              colors={['#9a3412', '#b45309', '#c2410c']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.heroPanel}
@@ -220,10 +220,10 @@ const baseStyles = StyleSheet.create({
     borderColor: COLORS.border,
     ...Platform.select({
       web: {
-        boxShadow: '0 18px 54px rgba(15, 23, 42, 0.08)',
+        boxShadow: '0 18px 54px rgba(43, 29, 22, 0.08)',
       },
       default: {
-        shadowColor: '#0f172a',
+        shadowColor: '#2b1d16',
         shadowOpacity: 0.1,
         shadowRadius: 18,
         shadowOffset: { width: 0, height: 8 },

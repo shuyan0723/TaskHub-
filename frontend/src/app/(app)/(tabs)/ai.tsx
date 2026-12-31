@@ -705,7 +705,7 @@ const baseStyles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    shadowColor: '#0f172a',
+    shadowColor: '#2b1d16',
     shadowOpacity: 0.08,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -744,7 +744,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   headerText: {
     flex: 1,
@@ -784,9 +784,9 @@ const baseStyles = StyleSheet.create({
     marginTop: 10,
     padding: 18,
     borderRadius: 18,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     borderWidth: 1,
-    borderColor: '#dbeafe',
+    borderColor: '#ffedd5',
   },
   welcomeTitle: {
     fontWeight: '700',
@@ -794,7 +794,7 @@ const baseStyles = StyleSheet.create({
   },
   welcomeText: {
     marginTop: 8,
-    color: '#475569',
+    color: '#6b5140',
     lineHeight: 21,
   },
   welcomeHint: {
@@ -836,7 +836,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   suggestionText: {
     flex: 1,
@@ -864,7 +864,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 9,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
     marginRight: 7,
   },
   bubble: {
@@ -932,9 +932,9 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     borderWidth: 1,
-    borderColor: '#bfdbfe',
+    borderColor: '#fed7aa',
   },
   bookRefIcon: {
     width: 34,
@@ -942,7 +942,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   bookRefText: {
     flex: 1,
@@ -974,9 +974,9 @@ const baseStyles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     borderWidth: 1,
-    borderColor: '#bfdbfe',
+    borderColor: '#fed7aa',
   },
   chipText: {
     color: COLORS.primary,

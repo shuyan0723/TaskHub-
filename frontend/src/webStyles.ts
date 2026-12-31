@@ -5,14 +5,14 @@
  */
 export const WEB_GLOBAL_CSS = `
 :root {
-  --bh-app-bg: #f3f6fb;
-  --bh-ink: #0f172a;
-  --bh-primary: #2563eb;
+  --bh-app-bg: #fbf6ee;
+  --bh-ink: #2b1d16;
+  --bh-primary: #b45309;
 }
 html[data-theme="dark"] {
-  --bh-app-bg: #0b1120;
-  --bh-ink: #f8fafc;
-  --bh-primary: #60a5fa;
+  --bh-app-bg: #17110e;
+  --bh-ink: #fbf1e6;
+  --bh-primary: #fbbf24;
   color-scheme: dark;
 }
 html, body, #root {
@@ -28,7 +28,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 * { box-sizing: border-box; }
-::selection { background: rgba(37, 99, 235, 0.18); }
+::selection { background: rgba(180, 83, 9, 0.18); }
 :focus-visible {
   outline: 2px solid var(--bh-primary);
   outline-offset: 2px;
@@ -36,13 +36,13 @@ body {
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.25);
+  background: rgba(138, 106, 85, 0.28);
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: content-box;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.42);
+  background: rgba(138, 106, 85, 0.46);
   border: 2px solid transparent;
   background-clip: content-box;
 }
@@ -54,8 +54,8 @@ body {
   html, body { min-height: 100vh; }
 }
 @media (min-width: 1200px) {
-  :root { --bh-app-bg: #eef2f8; }
-  html[data-theme="dark"] { --bh-app-bg: #080d18; }
+  :root { --bh-app-bg: #f7f0e6; }
+  html[data-theme="dark"] { --bh-app-bg: #100b08; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

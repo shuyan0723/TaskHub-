@@ -359,8 +359,8 @@ export default function RewardsScreen() {
           >
             <LinearGradient
               colors={isDark
-                ? (['#123a30', '#111827'] as const)
-                : (['#e8fbf3', '#f7fefb', '#ffffff'] as const)}
+                ? (['#2e2b18', '#2b1d16'] as const)
+                : (['#fff3df', '#fff9f2', '#ffffff'] as const)}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
               style={styles.gameEntryGradient}
@@ -434,7 +434,7 @@ export default function RewardsScreen() {
                 </Text>
               </View>
               <View style={styles.ruleRow}>
-                <MaterialCommunityIcons name="clock-outline" size={18} color="#0f766e" />
+                <MaterialCommunityIcons name="clock-outline" size={18} color="#b45309" />
                 <Text style={styles.ruleText}>
                   每日最多 {summary.dailyCoinLimit} 金币（约 {summary.dailyReadingMinutes} 分钟）
                 </Text>
@@ -446,7 +446,7 @@ export default function RewardsScreen() {
                 </Text>
               </View>
               <View style={styles.ruleRow}>
-                <MaterialCommunityIcons name="cash-multiple" size={18} color="#7c3aed" />
+                <MaterialCommunityIcons name="cash-multiple" size={18} color="#b45309" />
                 <Text style={styles.ruleText}>
                   {summary.coinsPerYuan} 金币 ≈ ¥1.00，可在福利商城抵扣
                 </Text>
@@ -707,7 +707,7 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 16,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#d1fae5',
+    borderColor: '#f3d5b0',
     overflow: 'hidden',
   },
   gameGlow: {
@@ -787,7 +787,7 @@ const baseStyles = StyleSheet.create({
   },
   ruleText: {
     flex: 1,
-    color: '#475569',
+    color: '#6b5140',
     fontSize: 13,
   },
   emptyText: {
@@ -804,7 +804,7 @@ const baseStyles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 12,
-    backgroundColor: '#d1fae5',
+    backgroundColor: '#ffedd5',
     alignItems: 'center',
     justifyContent: 'center',
   },

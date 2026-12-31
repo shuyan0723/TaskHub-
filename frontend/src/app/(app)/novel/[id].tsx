@@ -491,7 +491,7 @@ const baseStyles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 999,
     overflow: 'hidden',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
     color: COLORS.primary,
     fontSize: 11,
     fontWeight: '600',

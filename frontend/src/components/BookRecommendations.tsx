@@ -226,10 +226,10 @@ const baseStyles = StyleSheet.create({
     borderColor: COLORS.border,
     ...Platform.select({
       web: {
-        boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 26px rgba(15, 23, 42, 0.05)',
+        boxShadow: '0 1px 2px rgba(43, 29, 22, 0.03), 0 10px 26px rgba(43, 29, 22, 0.05)',
       },
       default: {
-        shadowColor: '#0f172a',
+        shadowColor: '#2b1d16',
         shadowOpacity: 0.08,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 4 },

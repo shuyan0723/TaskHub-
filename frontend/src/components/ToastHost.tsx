@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: '#1f2937',
+    backgroundColor: '#3b2a1e',
     shadowColor: '#000000',
     shadowOpacity: 0.18,
     shadowRadius: 10,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   },
   message: {
     marginTop: 2,
-    color: '#f8fafc',
+    color: '#fbf6ef',
     fontSize: 12,
   },
   actionButton: {

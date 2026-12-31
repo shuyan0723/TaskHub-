@@ -347,7 +347,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#fff7ed',
   },
   summaryGrid: {
     flexDirection: 'row',

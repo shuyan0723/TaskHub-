@@ -24,11 +24,11 @@ import { translateBookTag } from '@/utils/bookTags';
 import { showMessage } from '@/utils/dialogs';
 import { getErrorMessage } from '@/utils/error';
 
-const DETAIL_HEADER_BG = '#dbeafe';
-const DETAIL_HEADER_TEXT = '#1e3a8a';
-const DETAIL_ACTION_BG = '#e5e7eb';
-const DETAIL_ACTION_TEXT = '#334155';
-const DETAIL_ACCENT = '#3b82f6';
+const DETAIL_HEADER_BG = '#ffedd5';
+const DETAIL_HEADER_TEXT = '#7c2d12';
+const DETAIL_ACTION_BG = '#eadfd3';
+const DETAIL_ACTION_TEXT = '#4d3a2c';
+const DETAIL_ACCENT = '#d97706';
 
 export default function BookDetailScreen() {
   const styles = useThemedStyles(baseStyles);
@@ -455,20 +455,20 @@ const baseStyles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: '#ffffff',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#eadccf',
   },
   metaPillText: {
-    color: '#475569',
+    color: '#6b5140',
     fontSize: 12,
   },
   tagPill: {
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 999,
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#f8efe3',
   },
   tagLabel: {
-    color: '#4338ca',
+    color: '#b45309',
     fontSize: 12,
   },
   card: {
@@ -487,7 +487,7 @@ const baseStyles = StyleSheet.create({
   },
   description: {
     flex: 1,
-    color: '#475569',
+    color: '#6b5140',
     lineHeight: 19,
   },
   descriptionRow: {
@@ -512,7 +512,7 @@ const baseStyles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(43, 29, 22, 0.45)',
   },
   sheetWrap: {
     paddingHorizontal: 16,
@@ -545,7 +545,7 @@ const baseStyles = StyleSheet.create({
     borderRadius: 18,
   },
   descriptionFull: {
-    color: '#334155',
+    color: '#4d3a2c',
     fontSize: 15,
     lineHeight: 25,
   },
@@ -576,10 +576,10 @@ const baseStyles = StyleSheet.create({
     marginTop: 6,
   },
   shelfChip: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#fbf6ef',
   },
   shelfChipActive: {
-    backgroundColor: '#dbeafe',
+    backgroundColor: '#ffedd5',
   },
   shelfHint: {
     marginTop: 6,
