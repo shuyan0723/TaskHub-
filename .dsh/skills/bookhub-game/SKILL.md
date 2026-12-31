@@ -66,6 +66,10 @@ description: Use when working on the BookHub game center "夜话书场", its thr
    - 点选项后的结果：闪屏已去除，保留打字机 + 配音，读完后才出现「轻按屏幕继续」。
    - 选项和「轻按屏幕继续」都静音。
    - 不要为了“优化”而恢复闪屏、短促点击音或提前显示提示。
+7. **首屏「正在展开卷宗」不能太长。**
+   - 只优先加载标题/开场首图 `fire`、`corpse`、`jinyiwei`；启动后最多 1000ms 必须显示标题，`hideLoader()` 立即退场。
+   - 其余背景与语音在标题出现后后台加载；`ensureBackground()` 对缺失背景按需补齐。不要恢复成等待全部 29 张图片。
+   - `window.JinYe.assetsReady` 只表示全部素材后台加载完成，不阻塞入卷；测试 `GAME_TEST_FILTER=LOADER` 必须保留。
 
 ## 当前定稿真相（继续创作时不得矛盾）
 
@@ -107,6 +111,7 @@ description: Use when working on the BookHub game center "夜话书场", its thr
 
 ## 实机验收清单
 
+- 加载页：用 `GAME_TEST_FILTER=LOADER` 或 DevTools Fast 4G 慢图检查，标题在约 2 秒内出现，加载页不再等全部图片；标题/入卷按钮可见。
 - 选择选项：无 `screen-flash.is-flashing`；结果文本按语音逐字显示，提示在语音与打字完成后出现。
 - 普通按钮点击计数为 0：进入西苑、人物点击、下一幕、回到扉页、从头再来、选项、继续、弹窗按钮。
 - 旁白/角色旁白：打字前中后 `story-text` 与 `story-narration` 顶部坐标一致；内容完成不掉落。
