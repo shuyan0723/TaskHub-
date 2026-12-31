@@ -565,9 +565,9 @@ test('ASSETS — 29 image cards and 119 audio clips decode', async () => {
 });
 
 // ---------------------------------------------------------------------------
-// LOADER: first screen must not wait for the full art set, cap ~2 seconds.
+// LOADER: first screen must not wait for the full art set.
 // ---------------------------------------------------------------------------
-test('LOADER — title appears within about 2 seconds while art is still loading', async () => {
+test('LOADER — title appears immediately without waiting for art', async () => {
   const context = await makeContext();
   const page = await context.newPage();
   wirePage(page, 'loader');
@@ -598,11 +598,16 @@ test('LOADER — title appears within about 2 seconds while art is still loading
       };
     });
     const visibleFor = elapsed - view.firstPaint;
-    assert.ok(visibleFor < 2200, `loader stayed ${Math.round(visibleFor)}ms after first paint; expected about 2s at most`);
+    assert.ok(visibleFor < 2000, `loader stayed ${Math.round(visibleFor)}ms after first paint; expected under 2s`);
     assert.equal(view.titleHidden, false, 'title screen should be shown after the loader');
     assert.equal(view.entryDisabled, false, 'entry button should be usable after the title appears');
     assert.equal(view.assetsReady, false, 'art should still be loading while the title is already visible');
     assert.ok(!view.loaderText.includes('失败'), 'loader should not show an asset error');
+
+    await page.evaluate(() => document.getElementById('enter-btn').click());
+    await page.waitForFunction(() => !document.getElementById('screen-intro').classList.contains('hidden'), null, {
+      timeout: 4000,
+    });
     counters.loader = visibleFor;
     console.log(`    LOADER: title visible ~${Math.round(visibleFor)}ms after first paint while art remains in background`);
   } finally {

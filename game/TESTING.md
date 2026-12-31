@@ -48,8 +48,8 @@ test-game-e2e:    groups=15/15
                   results=73   deaths=8
                   chapterEnds=3 mainEndings=4
                   clues=27 images=29 audio=119 intro=8
-                  LOADER: title visible ~1108ms after first paint
-                  elapsed=311.2s
+                  LOADER: title visible ~269ms after first paint
+                  elapsed=247.4s
 ```
 
 浏览器运行过程中没有页面异常或控制台错误。
@@ -161,10 +161,10 @@ $env:GAME_TEST_FILTER='LOADER'; node game/tools/test-game-e2e.mjs
 - 打字前、打字中、选项出现后的旁白容器和文本顶部坐标一致；
 - 防止打字光标预留高度导致的整体上移或末尾回落。
 
-### 11. LOADER — 首屏约 2 秒上限
+### 11. LOADER — 标题不等全部图片
 
 - 把 `assets/art/` 下所有图片延迟 5 秒响应，确认原标题、开场和其余图片不会阻塞首屏；
-- 加载页必须在约 2 秒内消失，标题页可见、入卷按钮可用，此时全部图片仍未加载完；
+- 标题界面就绪后加载页立即消失，标题页可见、入卷按钮可用，此时全部图片仍未加载完；
 - 未加载完的背景由节点按需补齐，不再让「正在展开卷宗」一直停在黑屏上。
 
 ## 逐节点覆盖表

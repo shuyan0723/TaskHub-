@@ -296,12 +296,8 @@
     return textureLoads[key];
   }
 
-  function loadTextureKeys(keys) {
-    return Promise.all(keys.map(loadTexture));
-  }
-
   function loadTextures() {
-    return loadTextureKeys(Object.keys(IMAGES));
+    return Promise.all(Object.keys(IMAGES).map(loadTexture));
   }
 
   function getCoverScale(tex, width, height) {
@@ -2230,52 +2226,23 @@
       return;
     }
 
-    // 首屏只等标题和开场要用到的 3 张图；其余素材进标题后继续后台加载。
-    // 启动后最多 1000ms 出标题；加载页立即退场，配合脚本启动时间，首屏约 2 秒。
-    var revealed = false;
-    var remainingStarted = false;
-    var revealTimer = null;
+    // 标题界面一就绪就立即显示；首图、其余背景与开场语音全部在后台加载。
+    state.ready = true;
+    showTitle();
+    hideLoader();
+    preloadVoices();
 
-    function startRemainingPreload() {
-      if (remainingStarted) {
-        return;
-      }
-      remainingStarted = true;
-      loadTextures()
-        .then(function () {
-          if (window.JinYe) {
-            window.JinYe.assetsReady = true;
-          }
-        })
-        .catch(function (error) {
-          console.error('[JinYe] 其余素材加载失败', error);
-          if (window.JinYe) {
-            window.JinYe.assetsReady = true;
-          }
-        });
-    }
-
-    function revealTitle() {
-      if (revealed) {
-        return;
-      }
-      revealed = true;
-      if (revealTimer) {
-        window.clearTimeout(revealTimer);
-        revealTimer = null;
-      }
-      state.ready = true;
-      showTitle();
-      hideLoader();
-      preloadVoices();
-      startRemainingPreload();
-    }
-
-    revealTimer = window.setTimeout(revealTitle, 1000);
-    loadTextureKeys(['fire', 'corpse', 'jinyiwei'])
-      .then(revealTitle)
+    loadTextures()
+      .then(function () {
+        if (window.JinYe) {
+          window.JinYe.assetsReady = true;
+        }
+      })
       .catch(function (error) {
-        console.error('[JinYe] 首屏素材加载失败，仍按 2 秒上限展开卷宗', error);
+        console.error('[JinYe] 背景素材加载失败', error);
+        if (window.JinYe) {
+          window.JinYe.assetsReady = true;
+        }
       });
   }
 
