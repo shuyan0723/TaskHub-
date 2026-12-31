@@ -48,8 +48,8 @@ test-game-e2e:    groups=15/15
                   results=73   deaths=8
                   chapterEnds=3 mainEndings=4
                   clues=27 images=29 audio=119 intro=8
-                  LOADER: title visible at 1734ms
-                  elapsed=244.1s
+                  LOADER: title visible ~1108ms after first paint
+                  elapsed=311.2s
 ```
 
 浏览器运行过程中没有页面异常或控制台错误。

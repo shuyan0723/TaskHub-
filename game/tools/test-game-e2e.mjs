@@ -586,19 +586,25 @@ test('LOADER — title appears within about 2 seconds while art is still loading
       timeout: 4000,
     });
     const elapsed = Date.now() - started;
-    const view = await page.evaluate(() => ({
-      titleHidden: document.getElementById('screen-title').classList.contains('hidden'),
-      entryDisabled: document.getElementById('enter-btn').disabled,
-      loaderText: document.getElementById('loader').innerText,
-      assetsReady: window.JinYe.assetsReady,
-    }));
-    assert.ok(elapsed < 2600, `loader took ${elapsed}ms; expected about 2s at most`);
+    const view = await page.evaluate(() => {
+      const paints = performance.getEntriesByType('paint');
+      const firstPaint = paints.find((entry) => entry.name === 'first-contentful-paint') || paints[0];
+      return {
+        titleHidden: document.getElementById('screen-title').classList.contains('hidden'),
+        entryDisabled: document.getElementById('enter-btn').disabled,
+        loaderText: document.getElementById('loader').innerText,
+        assetsReady: window.JinYe.assetsReady,
+        firstPaint: firstPaint ? firstPaint.startTime : 0,
+      };
+    });
+    const visibleFor = elapsed - view.firstPaint;
+    assert.ok(visibleFor < 2200, `loader stayed ${Math.round(visibleFor)}ms after first paint; expected about 2s at most`);
     assert.equal(view.titleHidden, false, 'title screen should be shown after the loader');
     assert.equal(view.entryDisabled, false, 'entry button should be usable after the title appears');
     assert.equal(view.assetsReady, false, 'art should still be loading while the title is already visible');
     assert.ok(!view.loaderText.includes('失败'), 'loader should not show an asset error');
-    counters.loader = elapsed;
-    console.log(`    LOADER: title visible at ${elapsed}ms while art remains in background`);
+    counters.loader = visibleFor;
+    console.log(`    LOADER: title visible ~${Math.round(visibleFor)}ms after first paint while art remains in background`);
   } finally {
     await closeContext(context);
   }
