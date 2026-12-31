@@ -2211,9 +2211,7 @@
 
   function hideLoader() {
     els.loader.classList.add('is-hiding');
-    setTimeout(function () {
-      els.loader.classList.add('hidden');
-    }, 520);
+    els.loader.classList.add('hidden');
   }
 
   function boot() {
@@ -2233,7 +2231,7 @@
     }
 
     // 首屏只等标题和开场要用到的 3 张图；其余素材进标题后继续后台加载。
-    // 1000ms 后强制出标题，配合 520ms 淡出和脚本启动时间，首屏约 2 秒。
+    // 启动后最多 1000ms 出标题；加载页立即退场，配合脚本启动时间，首屏约 2 秒。
     var revealed = false;
     var remainingStarted = false;
     var revealTimer = null;
