@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -23,6 +23,7 @@ import { getErrorMessage } from '@/utils/error';
 interface RewardMallProps {
   coinBalance: number;
   onOrderCreated: () => void;
+  active: boolean;
 }
 
 function formatYuan(cents: number): string {
@@ -344,7 +345,7 @@ function MallCartView({
   );
 }
 
-export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
+export function RewardMall({ coinBalance, onOrderCreated, active }: RewardMallProps) {
   const styles = useThemedStyles(baseStyles);
   const accent = useRewardAccent();
   const [products, setProducts] = useState<MallProduct[]>([]);
@@ -359,6 +360,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   const [coinsInput, setCoinsInput] = useState('0');
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const loadedOnce = useRef(false);
 
   const load = useCallback(async (mode: 'initial' | 'refresh') => {
     if (mode === 'initial') {
@@ -369,6 +371,7 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
     setError(null);
     try {
       setProducts(await mallApi.products());
+      loadedOnce.current = true;
     } catch (err) {
       setError(getErrorMessage(err, '加载商品失败'));
     } finally {
@@ -378,8 +381,11 @@ export function RewardMall({ coinBalance, onOrderCreated }: RewardMallProps) {
   }, []);
 
   useEffect(() => {
+    if (!active || loadedOnce.current) {
+      return;
+    }
     void load('initial');
-  }, [load]);
+  }, [active, load]);
 
   const columns = useMemo(() => splitIntoColumns(products), [products]);
 

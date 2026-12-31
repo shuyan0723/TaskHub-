@@ -809,7 +809,11 @@ function CoverArtwork({ theme, height, compact }: CoverArtworkProps) {
 
 export function BookCover({ book, height, radius = 18, width, compact = false }: BookCoverProps) {
   const theme = getCoverTheme(book);
-  const customCoverUri = book.source === 'AI' ? resolveAssetUrl(book.coverUrl) : undefined;
+  const coverUrl = book.source === 'AI' ? resolveAssetUrl(book.coverUrl) : undefined;
+  const coverWidth = height <= 120 ? 240 : height <= 200 ? 400 : 600;
+  const customCoverUri = coverUrl
+    ? `${coverUrl}${coverUrl.includes('?') ? '&' : '?'}w=${coverWidth}`
+    : undefined;
   const monogram = coverMonogram(book.title, compact);
   const icon = COVER_ICONS[theme.key] as keyof typeof MaterialCommunityIcons.glyphMap;
   const titleSize = compact ? 12 : height >= 240 ? 26 : 18;
