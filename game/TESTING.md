@@ -38,17 +38,18 @@
 
 ## 最近一次全量运行
 
-2026-12-26 在本机验证通过：
+2026-12-31 在本机验证通过：
 
 ```text
 test-game-assets: 2057/2057 checks passed
 test-demos:       1042/1042 checks passed
-test-game-e2e:    groups=14/14
+test-game-e2e:    groups=15/15
                   nodes=27/27  choices=81/81
                   results=73   deaths=8
                   chapterEnds=3 mainEndings=4
                   clues=27 images=29 audio=119 intro=8
-                  elapsed=140.9s
+                  LOADER: title visible at 1734ms
+                  elapsed=244.1s
 ```
 
 浏览器运行过程中没有页面异常或控制台错误。
@@ -86,6 +87,7 @@ E2E 脚本会自己在随机端口启动静态服务器，不依赖也不会打�
 ```powershell
 $env:GAME_TEST_FILTER='INTRO'; node game/tools/test-game-e2e.mjs
 $env:GAME_TEST_FILTER='STORY'; node game/tools/test-game-e2e.mjs
+$env:GAME_TEST_FILTER='LOADER'; node game/tools/test-game-e2e.mjs
 ```
 
 ## 用例分组
@@ -158,6 +160,12 @@ $env:GAME_TEST_FILTER='STORY'; node game/tools/test-game-e2e.mjs
 - 真实计时、人物旁白场景；
 - 打字前、打字中、选项出现后的旁白容器和文本顶部坐标一致；
 - 防止打字光标预留高度导致的整体上移或末尾回落。
+
+### 11. LOADER — 首屏约 2 秒上限
+
+- 把 `assets/art/` 下所有图片延迟 5 秒响应，确认原标题、开场和其余图片不会阻塞首屏；
+- 加载页必须在约 2 秒内消失，标题页可见、入卷按钮可用，此时全部图片仍未加载完；
+- 未加载完的背景由节点按需补齐，不再让「正在展开卷宗」一直停在黑屏上。
 
 ## 逐节点覆盖表
 

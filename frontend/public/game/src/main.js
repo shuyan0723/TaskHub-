@@ -217,6 +217,8 @@
 
   var app = null;
   var textures = {};
+  var textureLoads = {};
+  var pendingBackground = null;
   var bg = { key: null, tex: null, sprite: null };
   var camera = { u: 0.5, v: 0.5, zoom: 1 };
   var camTween = null;
@@ -272,15 +274,34 @@
     });
   }
 
-  function loadTextures() {
-    var keys = Object.keys(IMAGES);
-    return Promise.all(
-      keys.map(function (key) {
-        return loadImage(IMAGES[key]).then(function (texture) {
+  function loadTexture(key) {
+    if (textures[key]) {
+      return Promise.resolve(textures[key]);
+    }
+    if (!IMAGES[key]) {
+      return Promise.reject(new Error('未知图片：' + key));
+    }
+    if (!textureLoads[key]) {
+      textureLoads[key] = loadImage(IMAGES[key]).then(
+        function (texture) {
           textures[key] = texture;
-        });
-      })
-    );
+          return texture;
+        },
+        function (error) {
+          delete textureLoads[key];
+          throw error;
+        }
+      );
+    }
+    return textureLoads[key];
+  }
+
+  function loadTextureKeys(keys) {
+    return Promise.all(keys.map(loadTexture));
+  }
+
+  function loadTextures() {
+    return loadTextureKeys(Object.keys(IMAGES));
   }
 
   function getCoverScale(tex, width, height) {
@@ -348,8 +369,23 @@
 
   function ensureBackground(key, target) {
     if (!textures[key]) {
+      if (!IMAGES[key]) {
+        return;
+      }
+      pendingBackground = { key: key, target: target };
+      loadTexture(key)
+        .then(function () {
+          if (pendingBackground && pendingBackground.key === key) {
+            pendingBackground = null;
+            ensureBackground(key, target);
+          }
+        })
+        .catch(function (error) {
+          console.error('[JinYe] 背景加载失败：' + key, error);
+        });
       return;
     }
+    pendingBackground = null;
     if (bg.key === key) {
       var next = clampCameraForTexture(textures[key], target || { u: 0.5, v: 0.5, zoom: 1 });
       camera.u = next.u;
@@ -1579,7 +1615,7 @@
         if (!state.introRunning) {
           return;
         }
-        setBackground(beat.image, { u: 0.5, v: 0.5, zoom: 1.06 });
+        ensureBackground(beat.image, { u: 0.5, v: 0.5, zoom: 1.06 });
         enableDrift({ u: 0.5, v: 0.5, zoom: 1.06 }, 0.0012, 0.0008, 0.026);
         els.introContent.classList.remove('hidden');
         runBeat();
@@ -2182,7 +2218,6 @@
 
   function boot() {
     initParticles();
-    preloadVoices();
     bindEvents();
 
     if (!PIXI) {
@@ -2197,14 +2232,52 @@
       return;
     }
 
-    loadTextures()
-      .then(function () {
-        state.ready = true;
-        showTitle();
-        hideLoader();
-      })
-      .catch(function () {
-        showLoaderError('故事素材加载失败，请刷新后重试。');
+    // 首屏只等标题和开场要用到的 3 张图；其余素材进标题后继续后台加载。
+    // 1000ms 后强制出标题，配合 520ms 淡出和脚本启动时间，首屏约 2 秒。
+    var revealed = false;
+    var remainingStarted = false;
+    var revealTimer = null;
+
+    function startRemainingPreload() {
+      if (remainingStarted) {
+        return;
+      }
+      remainingStarted = true;
+      loadTextures()
+        .then(function () {
+          if (window.JinYe) {
+            window.JinYe.assetsReady = true;
+          }
+        })
+        .catch(function (error) {
+          console.error('[JinYe] 其余素材加载失败', error);
+          if (window.JinYe) {
+            window.JinYe.assetsReady = true;
+          }
+        });
+    }
+
+    function revealTitle() {
+      if (revealed) {
+        return;
+      }
+      revealed = true;
+      if (revealTimer) {
+        window.clearTimeout(revealTimer);
+        revealTimer = null;
+      }
+      state.ready = true;
+      showTitle();
+      hideLoader();
+      preloadVoices();
+      startRemainingPreload();
+    }
+
+    revealTimer = window.setTimeout(revealTitle, 1000);
+    loadTextureKeys(['fire', 'corpse', 'jinyiwei'])
+      .then(revealTitle)
+      .catch(function (error) {
+        console.error('[JinYe] 首屏素材加载失败，仍按 2 秒上限展开卷宗', error);
       });
   }
 
@@ -2226,6 +2299,7 @@
     AudioFX: AudioFX,
     refreshSoundBtn: updateSoundBtn,
     state: state,
+    assetsReady: false,
   };
 
   boot();

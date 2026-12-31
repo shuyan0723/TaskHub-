@@ -298,6 +298,9 @@ async function waitLoader(page) {
   await page.waitForFunction(() => document.getElementById('loader')?.classList.contains('hidden'), null, {
     timeout: 30000,
   });
+  await page.waitForFunction(() => window.JinYe?.assetsReady === true, null, {
+    timeout: 30000,
+  });
 }
 
 async function boot(page) {
@@ -559,6 +562,46 @@ test('ASSETS — 29 image cards and 119 audio clips decode', async () => {
   counters.assetsImages = result.imageResults.length;
   counters.assetsAudio = result.audioResults.length;
   await closeContext(context);
+});
+
+// ---------------------------------------------------------------------------
+// LOADER: first screen must not wait for the full art set, cap ~2 seconds.
+// ---------------------------------------------------------------------------
+test('LOADER — title appears within about 2 seconds while art is still loading', async () => {
+  const context = await makeContext();
+  const page = await context.newPage();
+  wirePage(page, 'loader');
+  await page.route('**/assets/art/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    try {
+      await route.continue();
+    } catch (error) {
+      // The test closes the context while the delayed images are still pending.
+    }
+  });
+  try {
+    const started = Date.now();
+    await page.goto(`${BASE_URL}/game/index.html`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => document.getElementById('loader')?.classList.contains('hidden'), null, {
+      timeout: 4000,
+    });
+    const elapsed = Date.now() - started;
+    const view = await page.evaluate(() => ({
+      titleHidden: document.getElementById('screen-title').classList.contains('hidden'),
+      entryDisabled: document.getElementById('enter-btn').disabled,
+      loaderText: document.getElementById('loader').innerText,
+      assetsReady: window.JinYe.assetsReady,
+    }));
+    assert.ok(elapsed < 2600, `loader took ${elapsed}ms; expected about 2s at most`);
+    assert.equal(view.titleHidden, false, 'title screen should be shown after the loader');
+    assert.equal(view.entryDisabled, false, 'entry button should be usable after the title appears');
+    assert.equal(view.assetsReady, false, 'art should still be loading while the title is already visible');
+    assert.ok(!view.loaderText.includes('失败'), 'loader should not show an asset error');
+    counters.loader = elapsed;
+    console.log(`    LOADER: title visible at ${elapsed}ms while art remains in background`);
+  } finally {
+    await closeContext(context);
+  }
 });
 
 // ---------------------------------------------------------------------------
